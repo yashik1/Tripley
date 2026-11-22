@@ -207,7 +207,7 @@ Tripley runs in the Railway project **tripley**: the open-source Supabase stack 
 | `db` | Postgres (Supabase image) with a volume |
 | `auth`, `rest`, `realtime`, `storage`, `meta` | Supabase's sign-in, REST API, live updates, file storage (volume), dashboard backend |
 | `functions` | This repo's edge functions on Supabase's edge runtime, built from `supabase/functions/Dockerfile` (Dockerfile path and watch pattern `supabase/functions/**` set on the service; healthcheck `/_internal/health`) |
-| `ollama` | The AI model server, built from `ollama/Dockerfile` (watch pattern `ollama/**`, healthcheck `/api/version`); private network only, model on a volume at `/root/.ollama` |
+| `ollama` | The AI model server, built from `ollama/Dockerfile` (watch pattern `ollama/**`, healthcheck `/api/version`, variable `PORT=11434` so the healthcheck finds it); private network only, model on a volume at `/root/.ollama` |
 | `studio` | The Supabase dashboard |
 | `supabase` | Gateway: the public API URL (`https://supabase-production-….up.railway.app`), and Studio behind a login |
 | `web` | This repo: built with `npm run export:web` (copies the map worker into `public/`, runs `expo export --platform web`, then lists every file for the service worker with `scripts/precache-manifest.cjs`), served by `scripts/serve-web.cjs` |

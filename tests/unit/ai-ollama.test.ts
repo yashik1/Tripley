@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { aiConfig, askOllama, usablePdfText, type AiConfig, type AiJob } from '../../supabase/functions/_shared/ai.ts';
 import { answerOrContinue } from '../../supabase/functions/_shared/ai-job.ts';
-import { keyFromMap } from '../../supabase/functions/_shared/keys.ts';
+import { keyFromMap, resolveKeys, signJwt } from '../../supabase/functions/_shared/keys.ts';
 
 const cfg: AiConfig = aiConfig(() => undefined);
 const schema = { type: 'object', properties: { merchant: { type: 'string' } }, required: ['merchant'] };
@@ -51,6 +51,34 @@ describe('settings', () => {
     expect(keyFromMap('{"default":"sb_secret_abc"}')).toBe('sb_secret_abc');
     expect(keyFromMap('{"other":"sb_publishable_x"}')).toBe('sb_publishable_x');
     for (const bad of [undefined, '', 'not json', '{"default":""}', 'null', '{}']) expect(keyFromMap(bad)).toBeUndefined();
+  });
+});
+
+describe('the functions’ own API keys', () => {
+  it('signs HS256 tokens exactly as the JWT standard does', async () => {
+    // The well-known example from jwt.io.
+    expect(await signJwt({ sub: '1234567890', name: 'John Doe', iat: 1516239022 }, 'your-256-bit-secret')).toBe(
+      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c',
+    );
+  });
+
+  it('uses the key variables when they’re set', async () => {
+    const env: Record<string, string> = { SUPABASE_SECRET_KEYS: '{"default":"sb_secret_x"}', SUPABASE_ANON_KEY: 'anon-key', JWT_SECRET: 's' };
+    expect(await resolveKeys((k) => env[k])).toEqual({ service: 'sb_secret_x', anon: 'anon-key', sources: { service: 'SUPABASE_SECRET_KEYS', anon: 'SUPABASE_ANON_KEY' } });
+  });
+
+  it('otherwise makes the classic keys from JWT_SECRET, valid for an hour', async () => {
+    const env: Record<string, string> = { SUPABASE_SECRET_KEYS: '{"default":""}', JWT_SECRET: 'super-secret-jwt-token-with-at-least-32-characters' };
+    const keys = await resolveKeys((k) => env[k], 1_800_000_000);
+    expect(keys.sources).toEqual({ service: 'JWT_SECRET', anon: 'JWT_SECRET' });
+    const claims = (jwt?: string) => JSON.parse(Buffer.from(jwt!.split('.')[1], 'base64url').toString());
+    expect(claims(keys.service)).toEqual({ role: 'service_role', iss: 'supabase', iat: 1_800_000_000, exp: 1_800_003_600 });
+    expect(claims(keys.anon).role).toBe('anon');
+    expect(keys.service).toBe(await signJwt(claims(keys.service), env.JWT_SECRET));
+  });
+
+  it('no keys and no secret: none', async () => {
+    expect(await resolveKeys(() => undefined)).toEqual({ service: undefined, anon: undefined, sources: { service: 'none', anon: 'none' } });
   });
 });
 
