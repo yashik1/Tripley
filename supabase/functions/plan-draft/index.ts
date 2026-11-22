@@ -88,7 +88,6 @@ Deno.serve((req) => {
       draft,
       today: () => new Date().toISOString().slice(0, 10),
       maxDays: MAX_DAYS,
-      strictSchema: smallModel,
       background: backgroundRunner(),
       inlineWaitMs: inlineWaitMs(),
       ipAllowed,

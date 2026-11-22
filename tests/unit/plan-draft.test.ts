@@ -5,7 +5,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 
-import { chooseDays, cleanDraft, draftDays, draftSchemaFor, handlePlanDraft, planPrompt, type PlanContext, type PlanDeps } from '../../supabase/functions/_shared/plan-draft.ts';
+import { chooseDays, cleanDraft, draftDays, draftSchemaFor, fromSlots, handlePlanDraft, planPrompt, type PlanContext, type PlanDeps } from '../../supabase/functions/_shared/plan-draft.ts';
 import type { ReserveResult } from '../../supabase/functions/_shared/scan.ts';
 
 const TRIP = '3f1c2a4e-1111-4222-8333-444455556666';
@@ -109,38 +109,75 @@ describe('plan drafts', () => {
     expect(retry.status).toBe(202);
   });
 
-  it('the schema allows only the trip’s dates and open ideas, and never an empty plan', () => {
+  it('the schema needs every date, each with its first two time slots filled', () => {
     const days = ['2026-12-01', '2026-12-02'];
-    type S = { properties: { days: { minItems: number; maxItems?: number; items: { properties: { day: { enum: string[] }; stops: { minItems: number; maxItems?: number; items: { properties: { suggestion_id: unknown } } } } } } } };
-    const strict = draftSchemaFor(days, [IDEA], 'relaxed', true) as unknown as S;
-    const d = strict.properties.days;
-    expect(d.items.properties.day.enum).toEqual(days);
-    expect([d.minItems, d.maxItems]).toEqual([2, 2]);
-    expect([d.items.properties.stops.minItems, d.items.properties.stops.maxItems]).toEqual([1, 3]);
-    expect(d.items.properties.stops.items.properties.suggestion_id).toMatchObject({ anyOf: [{ type: 'string', enum: [IDEA] }, { type: 'null' }] });
-    // No open ideas: suggestion_id can only be null.
-    const none = draftSchemaFor(days, [], 'balanced', true) as unknown as S;
-    expect(none.properties.days.items.properties.stops.items.properties.suggestion_id).toMatchObject({ type: 'null' });
-    // For Claude: the same rules without exact counts.
-    const loose = draftSchemaFor(days, [IDEA], 'packed', false) as unknown as S;
-    expect([loose.properties.days.minItems, loose.properties.days.maxItems]).toEqual([1, undefined]);
-    expect(loose.properties.days.items.properties.stops.maxItems).toBeUndefined();
-    expect(loose.properties.days.items.properties.day.enum).toEqual(days);
+    type Obj = { required: string[]; properties: Record<string, any> };
+    const schema = draftSchemaFor(days, [IDEA], 'relaxed') as unknown as Obj;
+    expect(schema.required).toEqual([...days, 'notes']);
+    const day = schema.properties['2026-12-01'] as Obj;
+    expect(day.required).toEqual(['morning', 'afternoon', 'evening']);
+    expect(day.properties.morning.required).toContain('title');
+    expect(day.properties.afternoon.required).toContain('title');
+    expect(day.properties.evening.anyOf[1]).toEqual({ type: 'null' });
+    expect(day.properties.morning.properties.suggestion_id).toMatchObject({ anyOf: [{ type: 'string', enum: [IDEA] }, { type: 'null' }] });
+    // Slots by pace; with no open ideas, suggestion_id can only be null.
+    const packed = draftSchemaFor(days, [], 'packed') as unknown as Obj;
+    expect((packed.properties['2026-12-02'] as Obj).required).toEqual(['breakfast', 'morning', 'lunch', 'afternoon', 'dinner', 'evening']);
+    expect((packed.properties['2026-12-02'] as Obj).properties.morning.properties.suggestion_id).toMatchObject({ type: 'null' });
+    expect(((draftSchemaFor(days, [], 'balanced') as unknown as Obj).properties['2026-12-01'] as Obj).required).toEqual(['morning', 'lunch', 'afternoon', 'evening']);
   });
 
-  it('asks the AI with that schema (open ideas only), and logs why an empty answer was unusable', async () => {
+  it('turns a slot answer back into days of stops, in date order, without empty slots', () => {
+    const stop = (title: string) => ({ title, starts_at: null, ends_at: null, place_name: null, notes: null, suggestion_id: null });
+    const answer = {
+      '2026-12-02': { morning: stop('Castle'), afternoon: stop('Market'), evening: null },
+      '2026-12-01': { morning: stop('Walk'), afternoon: stop('Museum'), evening: stop('Fado') },
+      notes: 'Easy pace.',
+    };
+    expect(fromSlots(answer, ['2026-12-01', '2026-12-02'], 'relaxed')).toEqual({
+      days: [
+        { day: '2026-12-01', stops: [stop('Walk'), stop('Museum'), stop('Fado')] },
+        { day: '2026-12-02', stops: [stop('Castle'), stop('Market')] },
+      ],
+      notes: 'Easy pace.',
+    });
+    // The list form (and anything else) passes through untouched.
+    expect(fromSlots(raw, ['2026-12-01'], 'relaxed')).toBe(raw);
+  });
+
+  it('asks the AI with that schema, reads its slot answer, and logs why an unusable one failed', async () => {
     let schema: Record<string, unknown> = {};
+    const stop = (title: string, at: string) => ({ title, starts_at: at, ends_at: null, place_name: null, notes: null, suggestion_id: null });
+    const d = deps({
+      draft: async (_p, s) => (
+        (schema = s),
+        {
+          ok: true,
+          data: {
+            '2026-12-01': { morning: stop('Walk', '09:30'), afternoon: stop('Museum', '14:00'), evening: null },
+            '2026-12-02': { morning: stop('Castle', '10:00'), afternoon: stop('Market', '15:00'), evening: null },
+            '2026-12-03': { morning: stop('Beach', '10:00'), afternoon: stop('Lunch', '13:00'), evening: stop('Fado', '21:00') },
+            notes: null,
+          },
+        }
+      ),
+    });
+    const res = await handlePlanDraft(post({ trip_id: TRIP, request_id: REQ, pace: 'relaxed' }), d);
+    expect(res.status).toBe(200);
+    expect((schema as { required: string[] }).required).toEqual(['2026-12-01', '2026-12-02', '2026-12-03', 'notes']);
+    const body = await res.json();
+    expect(body.draft.days.map((x: { day: string; stops: unknown[] }) => [x.day, x.stops.length])).toEqual([
+      ['2026-12-01', 2],
+      ['2026-12-02', 2],
+      ['2026-12-03', 3],
+    ]);
+
     const lines: string[] = [];
     const empty = deps({
-      draft: async (_p, s) => ((schema = s), { ok: true, data: { days: [{ day: '2030-01-01', stops: [{ title: 'x', starts_at: null, ends_at: null, place_name: null, notes: null, suggestion_id: null }] }], notes: null } }),
-      strictSchema: true,
+      draft: async () => ({ ok: true, data: { days: [{ day: '2030-01-01', stops: [stop('x', '10:00')] }], notes: null } }),
       log: (e, f) => lines.push(JSON.stringify({ e, ...f })),
     });
     expect((await handlePlanDraft(post({ trip_id: TRIP, request_id: REQ, pace: 'relaxed' }), empty)).status).toBe(422);
-    const days = (schema as { properties: { days: { minItems: number; items: { properties: { day: { enum: string[] }; stops: { items: { properties: { suggestion_id: { anyOf: { enum?: string[] }[] } } } } } } } } }).properties.days;
-    expect(days.items.properties.day.enum).toEqual(['2026-12-01', '2026-12-02', '2026-12-03']);
-    expect(days.minItems).toBe(3);
-    expect(days.items.properties.stops.items.properties.suggestion_id.anyOf[0].enum).toEqual([IDEA]);
     expect(lines.find((l) => l.includes('plan_unusable'))).toContain('"returned_days":1,"on_trip_dates":0,"returned_stops":1');
   });
 

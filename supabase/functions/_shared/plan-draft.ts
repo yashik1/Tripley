@@ -12,7 +12,22 @@ import type { AiReadResult, ReserveResult } from './scan.ts';
 
 export const PACES = ['relaxed', 'balanced', 'packed'] as const;
 export type Pace = (typeof PACES)[number];
-const STOPS_PER_DAY: Record<Pace, number> = { relaxed: 3, balanced: 4, packed: 6 };
+/** A day's time slots by pace. The first two always get a stop; the rest when they fit. */
+export const SLOTS: Record<Pace, readonly string[]> = {
+  relaxed: ['morning', 'afternoon', 'evening'],
+  balanced: ['morning', 'lunch', 'afternoon', 'evening'],
+  packed: ['breakfast', 'morning', 'lunch', 'afternoon', 'dinner', 'evening'],
+};
+const REQUIRED_SLOTS = 2;
+const SLOT_TIMES: Record<string, string> = {
+  breakfast: '08:00-09:30',
+  morning: '09:00-12:00',
+  lunch: '12:00-14:00',
+  afternoon: '14:00-18:00',
+  dinner: '19:00-21:00',
+  evening: '18:30-22:00',
+};
+const STOPS_PER_DAY: Record<Pace, number> = { relaxed: SLOTS.relaxed.length, balanced: SLOTS.balanced.length, packed: SLOTS.packed.length };
 export const MAX_DRAFT_DAYS = 14;
 
 /** What the plan is drafted from (read as the user, so only what they may see). */
@@ -85,41 +100,50 @@ export const draftJsonSchema = {
 } as const;
 
 /**
- * The draft's JSON schema for one request: only the chosen dates, only the
- * trip's open bucket-list ideas, and never an empty plan. A small model
- * follows the schema token by token, so without this it can answer with no
- * days or with dates that aren't the trip's. `strict` (Ollama) also fixes how
- * many days there are and caps the stops a day; Claude gets the simpler form
- * its structured output accepts.
+ * The draft's JSON schema for one request: one required entry per date, each
+ * with required time slots, so the answer covers every day. (Ollama follows
+ * required fields and enums exactly but ignores minItems, so a list of days
+ * could come back short or empty.) Stops may only name the trip's open
+ * bucket-list ideas. Claude accepts the same shape. fromSlots() turns the
+ * answer back into the usual list of days.
  */
-export function draftSchemaFor(days: string[], ideaIds: string[], pace: Pace, strict: boolean): Record<string, unknown> {
-  const base = draftJsonSchema.properties.days.items;
-  const stopItem = base.properties.stops.items;
+export function draftSchemaFor(days: string[], ideaIds: string[], pace: Pace): Record<string, unknown> {
+  const stopItem = draftJsonSchema.properties.days.items.properties.stops.items;
   const suggestion = ideaIds.length
     ? { anyOf: [{ type: 'string', enum: ideaIds }, { type: 'null' }], description: 'The id of the bucket-list idea this is, exactly as given, else null' }
     : { type: 'null', description: 'Always null: there are no open bucket-list ideas' };
+  const stop = { ...stopItem, properties: { ...stopItem.properties, suggestion_id: suggestion } };
+  const slots = SLOTS[pace];
+  const day = (date: string) => ({
+    type: 'object',
+    additionalProperties: false,
+    required: [...slots],
+    description: `The plan for ${date}`,
+    properties: Object.fromEntries(
+      slots.map((slot, i) => [
+        slot,
+        i < REQUIRED_SLOTS ? { ...stop, description: `${slot} (${SLOT_TIMES[slot]})` } : { anyOf: [stop, { type: 'null' }], description: `${slot} (${SLOT_TIMES[slot]}), or null` },
+      ]),
+    ),
+  });
   return {
-    ...draftJsonSchema,
-    properties: {
-      ...draftJsonSchema.properties,
-      days: {
-        type: 'array',
-        minItems: strict ? days.length : 1,
-        ...(strict ? { maxItems: days.length } : {}),
-        items: {
-          ...base,
-          properties: {
-            day: { type: 'string', enum: days, description: 'One of the trip days, YYYY-MM-DD' },
-            stops: {
-              type: 'array',
-              minItems: 1,
-              ...(strict ? { maxItems: STOPS_PER_DAY[pace] } : {}),
-              items: { ...stopItem, properties: { ...stopItem.properties, suggestion_id: suggestion } },
-            },
-          },
-        },
-      },
-    },
+    type: 'object',
+    additionalProperties: false,
+    required: [...days, 'notes'],
+    properties: { ...Object.fromEntries(days.map((d) => [d, day(d)])), notes: draftJsonSchema.properties.notes },
+  };
+}
+
+/** An answer in draftSchemaFor's shape as { days: [{ day, stops }], notes }; other shapes pass through. */
+export function fromSlots(raw: unknown, days: string[], pace: Pace): unknown {
+  if (!raw || typeof raw !== 'object' || Array.isArray((raw as { days?: unknown }).days)) return raw;
+  const r = raw as Record<string, unknown>;
+  const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+  return {
+    days: days
+      .filter((d) => isObject(r[d]))
+      .map((d) => ({ day: d, stops: SLOTS[pace].map((slot) => (r[d] as Record<string, unknown>)[slot]).filter(isObject) })),
+    notes: typeof r.notes === 'string' ? r.notes : null,
   };
 }
 
@@ -156,7 +180,7 @@ export function planPrompt(ctx: PlanContext, days: string[], pace: Pace, notes: 
   return `You draft a day-by-day plan for a group trip. The group reviews your draft and adds the stops they like to their shared plan.
 
 Rules:
-- Plan only these days: ${days.join(', ')}. Use each day at most once, in order. Every day gets at least one stop.
+- Plan only these days: ${days.join(', ')}. Each date has time slots: ${SLOTS[pace].map((slot) => `${slot} (${SLOT_TIMES[slot]})`).join(', ')}. ${SLOTS[pace][0]} and ${SLOTS[pace][1]} always get a stop; fill the other slots when they fit, else null. A stop's times fall in its slot.
 - Pace: ${pace}. At most ${STOPS_PER_DAY[pace]} stops a day, including meals. Leave the time around existing plans and bookings free.
 - Prefer the bucket-list ideas, most-voted first, and the group's decisions. When a stop is one of the ideas, set suggestion_id to that idea's id exactly; otherwise null. Ideas marked "already planned" must not be suggested again.
 ${ctx.trip.destination ? "- Every stop is at the trip's destination (given below) or an easy day trip from it. Don't plan other cities or regions.\n" : ''}- Group nearby places on the same day. Times are local, 24-hour HH:MM; leave realistic travel time between stops. Nothing before 08:00 or after 23:00.
@@ -253,8 +277,6 @@ export interface PlanDeps {
   loadContext: (authorization: string, tripId: string) => Promise<PlanContext | null>;
   /** Asks the AI, with the JSON schema the answer must follow (see draftSchemaFor). */
   draft: (prompt: string, schema: Record<string, unknown>) => Promise<AiReadResult>;
-  /** Fix the number of days and cap stops in the schema (small models; see draftSchemaFor). */
-  strictSchema?: boolean;
   today: () => string;
   /** The most days in one draft (default 14). */
   maxDays?: number;
@@ -345,7 +367,7 @@ export async function handlePlanDraft(req: Request, deps: PlanDeps, ip = 'unknow
   const job = (async (): Promise<Response> => {
     try {
       const openIdeas = ctx.ideas.filter((i) => !i.planned).map((i) => i.id);
-      const res = await deps.draft(planPrompt(ctx, days, pace, notes), draftSchemaFor(days, openIdeas, pace, deps.strictSchema ?? false));
+      const res = await deps.draft(planPrompt(ctx, days, pace, notes), draftSchemaFor(days, openIdeas, pace));
       if (!res.ok) {
         switch (res.reason) {
           case 'busy':
@@ -358,7 +380,7 @@ export async function handlePlanDraft(req: Request, deps: PlanDeps, ip = 'unknow
             return await giveBack(502, 'ai_error', 'Couldn’t draft a plan right now.');
         }
       }
-      const parsed = DraftSchema.safeParse(res.data);
+      const parsed = DraftSchema.safeParse(fromSlots(res.data, days, pace));
       if (!parsed.success) {
         log('plan_unusable', { parsed: false });
         return await giveBack(422, 'unreadable', 'Couldn’t draft a plan this time. Try again.');
