@@ -7,19 +7,30 @@ import type { PurchasesPackage } from 'react-native-purchases';
 import { Icon } from '@/components/Icon';
 import { LegalLinks } from '@/components/Legal';
 import { Banner, Button, Card, Row, Screen, Stack, Text } from '@/components/ui';
+import { AI_FREE_MONTHLY, AI_PRO_MONTHLY, aiAccess } from '@/lib/ai-access';
 import { isPro } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
-import { keys, useAccount } from '@/lib/queries';
+import { keys, useAccount, useFunCatalogue } from '@/lib/queries';
 import { useAuth } from '@/providers/AuthProvider';
 import { buyPackage, getProPackages, manageSubscriptionUrl, purchasesAvailable, restorePurchases, setupPurchases } from '@/purchases/purchases';
 import { space, useTheme } from '@/theme';
 
-const FEATURES = [
-  'Snap a receipt and Tripley reads every item, price, tax and tip',
-  'Works with receipts in most languages and currencies',
-  'Just tap who had what. No typing.',
-  'Up to 60 receipts a month',
-];
+/** What Pro adds. While the AI helpers are free for everyone, Pro gets more of them. */
+function features(aiFree: boolean): string[] {
+  return aiFree
+    ? [
+        `AI helpers are free for everyone for now (${AI_FREE_MONTHLY} a month). Pro gets ${AI_PRO_MONTHLY} a month.`,
+        'Snap a receipt and Tripley reads every item, price, tax and tip',
+        'Booking confirmations read for you, and a first-draft plan from your bucket list',
+        'Just tap who had what. No typing.',
+      ]
+    : [
+        'Snap a receipt and Tripley reads every item, price, tax and tip',
+        'Booking confirmations read for you, and a first-draft plan from your bucket list',
+        'Just tap who had what. No typing.',
+        `Up to ${AI_PRO_MONTHLY} AI reads a month`,
+      ];
+}
 
 export default function Pro() {
   const t = useTheme();
@@ -27,6 +38,8 @@ export default function Pro() {
   const { user } = useAuth();
   const account = useAccount();
   const pro = isPro(account.data);
+  // What an account without Pro gets right now.
+  const aiFree = aiAccess(useFunCatalogue().data, false).canUse;
   const available = purchasesAvailable();
   const packages = useQuery({
     queryKey: ['pro-packages', user?.id],
@@ -58,7 +71,7 @@ export default function Pro() {
       const synced = await waitForPro();
       setMessage(
         synced
-          ? { tone: 'success', text: 'Welcome to Pro! Receipt reading is on.' }
+          ? { tone: 'success', text: `Welcome to Pro! You have ${AI_PRO_MONTHLY} AI reads a month.` }
           : { tone: 'info', text: 'Purchase complete. Pro will switch on in a minute.' },
       );
     } catch (e) {
@@ -93,7 +106,7 @@ export default function Pro() {
         <Text muted center>Stop typing bills in. Take a photo and you&apos;re done.</Text>
       </Stack>
       <Card>
-        {FEATURES.map((f) => (
+        {features(aiFree).map((f) => (
           <Row key={f} gap={space.sm} align="flex-start">
             <Icon name="check" size={18} color={t.success} />
             <Text style={{ flex: 1 }}>{f}</Text>
@@ -106,7 +119,7 @@ export default function Pro() {
 
       {pro ? (
         <Stack>
-          <Banner tone="success" title="You have Pro">AI receipt reading is on for your account.</Banner>
+          <Banner tone="success" title="You have Pro">{`${AI_PRO_MONTHLY} AI reads a month: receipts, bookings and plan drafts.`}</Banner>
           <Button
             title="Manage subscription"
             kind="secondary"

@@ -147,11 +147,7 @@ async function addStop(page, tripId, title, from, to) {
     ok('Ben gets the reminder');
     expect((await ben.goto(`${BASE}/trip/${tripId}/balances`), (await ben.getByTestId('remind-settle').count()) === 0), 'Ben, who owes, has no reminder button');
 
-    console.log('5. Tripley Pro drafts the plan from the bucket list');
-    await db.query(
-      `update public.accounts set plan = 'pro', plan_expires_at = now() + interval '30 days' where user_id = (select id from auth.users where email = $1)`,
-      [anaEmail],
-    );
+    console.log('5. AI drafts the plan from the bucket list (free for now, no Pro needed)');
     await ben.goto(`${BASE}/trip/${tripId}/idea/new`);
     await ben.getByTestId('idea-name').fill('Port wine cellar');
     await ben.getByTestId('save-idea').click();

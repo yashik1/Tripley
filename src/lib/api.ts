@@ -417,29 +417,60 @@ export class ScanError extends Error {
   }
 }
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 /**
- * Reads a receipt photo with AI. `requestId` stays the same for the same photo,
- * so a retry after a dropped connection returns the first result and isn't
- * charged again. One automatic retry on a network error.
+ * Calls an AI function (receipt, booking, plan draft). A small model can take a
+ * minute or two, so the function may answer { status: "working" } and finish in
+ * the background; then this checks back (ai_request_status) until it's done.
+ * `requestId` stays the same for the same file, so a retry after a dropped
+ * connection returns the first result and isn't charged again. One automatic
+ * retry on a network error.
  */
-export async function scanReceipt(
-  path: string,
-  tripId: string,
-  currencyHint: string,
-  requestId: string,
-): Promise<{ receipt: ScannedReceipt; scans_left: number }> {
+async function callAi<T>(fn: string, body: Record<string, unknown>, resultKey: string, requestId: string, unreachable: string): Promise<T> {
   for (let attempt = 0; ; attempt++) {
-    const { data, error } = await supabase.functions.invoke('scan-receipt', {
-      body: { path, trip_id: tripId, currency_hint: currencyHint, request_id: requestId },
-    });
-    if (!error) return data as { receipt: ScannedReceipt; scans_left: number };
-    if (error instanceof FunctionsHttpError) {
-      const body = (await error.context.json().catch(() => null)) as { error?: { code: string; message: string } } | null;
-      if (body?.error) throw new ScanError(body.error.code, body.error.message);
+    const { data, error } = await supabase.functions.invoke(fn, { body: { ...body, request_id: requestId } });
+    if (!error) {
+      if ((data as { status?: string } | null)?.status === 'working') return (await waitForAi(requestId, resultKey, unreachable)) as T;
+      return data as T;
     }
-    if (attempt >= 1) throw new ScanError('network', 'Could not reach receipt reading. You can type the items in.');
-    await new Promise((r) => setTimeout(r, 1500));
+    if (error instanceof FunctionsHttpError) {
+      const err = (await error.context.json().catch(() => null)) as { error?: { code: string; message: string } } | null;
+      if (err?.error) throw new ScanError(err.error.code, err.error.message);
+    }
+    if (attempt >= 1) throw new ScanError('network', unreachable);
+    await sleep(1500);
   }
+}
+
+/** The most the app waits for a slow AI answer (the server gives up sooner). */
+export const AI_MAX_WAIT_MS = 9 * 60_000;
+
+/** Checks back on an AI request every few seconds until it's done or failed. */
+export async function waitForAi(requestId: string, resultKey: string, unreachable: string, opts: { intervalMs?: number; maxMs?: number } = {}): Promise<Record<string, unknown>> {
+  const deadline = Date.now() + (opts.maxMs ?? AI_MAX_WAIT_MS);
+  let misses = 0;
+  while (Date.now() < deadline) {
+    await sleep(opts.intervalMs ?? 3000);
+    const { data, error } = await supabase.rpc('ai_request_status', { p_request: requestId });
+    if (error) {
+      // A few blips in a row are fine (patchy signal); many mean we've lost the connection.
+      if (++misses >= 5) throw new ScanError('network', unreachable);
+      continue;
+    }
+    misses = 0;
+    const s = data as { status: string; result?: unknown; scans_left?: number; code?: string; message?: string };
+    if (s.status === 'working') continue;
+    if (s.status === 'done') return { [resultKey]: s.result, scans_left: s.scans_left ?? 0 };
+    if (s.status === 'failed') throw new ScanError(s.code ?? 'ai_error', s.message ?? 'Something went wrong. Try again.');
+    throw new ScanError('ai_error', 'Something went wrong. Try again.');
+  }
+  throw new ScanError('timeout', 'This is taking longer than usual. Try again in a few minutes.');
+}
+
+/** Reads a receipt photo with AI (see callAi). */
+export function scanReceipt(path: string, tripId: string, currencyHint: string, requestId: string): Promise<{ receipt: ScannedReceipt; scans_left: number }> {
+  return callAi('scan-receipt', { path, trip_id: tripId, currency_hint: currencyHint }, 'receipt', requestId, 'Could not reach receipt reading. You can type the items in.');
 }
 
 // ---------------------------------------------------------------- balances
@@ -1103,25 +1134,9 @@ export async function documentUrl(path: string): Promise<string | null> {
   return data?.signedUrl ?? null;
 }
 
-/** Tripley Pro: read a booking confirmation (PDF or image already in the trip's documents). */
-export async function readBooking(
-  tripId: string,
-  path: string,
-  context: string,
-  requestId: string,
-): Promise<{ booking: ReadBooking; scans_left: number }> {
-  for (let attempt = 0; ; attempt++) {
-    const { data, error } = await supabase.functions.invoke('read-booking', {
-      body: { path, trip_id: tripId, context, request_id: requestId },
-    });
-    if (!error) return data as { booking: ReadBooking; scans_left: number };
-    if (error instanceof FunctionsHttpError) {
-      const body = (await error.context.json().catch(() => null)) as { error?: { code: string; message: string } } | null;
-      if (body?.error) throw new ScanError(body.error.code, body.error.message);
-    }
-    if (attempt >= 1) throw new ScanError('network', 'Could not reach booking reading. You can type it in.');
-    await new Promise((r) => setTimeout(r, 1500));
-  }
+/** Read a booking confirmation (PDF or image already in the trip's documents) with AI (see callAi). */
+export function readBooking(tripId: string, path: string, context: string, requestId: string): Promise<{ booking: ReadBooking; scans_left: number }> {
+  return callAi('read-booking', { path, trip_id: tripId, context }, 'booking', requestId, 'Could not reach booking reading. You can type it in.');
 }
 
 /** Someone who is owed money nudges everyone who owes (once a day per trip). Returns how many. */
@@ -1132,15 +1147,9 @@ export async function remindToSettle(tripId: string): Promise<number> {
 export type DraftStop = { title: string; starts_at: string | null; ends_at: string | null; place_name: string | null; notes: string | null; suggestion_id: string | null };
 export type PlanDraft = { days: { day: string; stops: DraftStop[] }[]; notes: string | null };
 
-/** Tripley Pro: a first-draft plan for the trip's days, to review before adding. */
-export async function draftPlan(tripId: string, pace: 'relaxed' | 'balanced' | 'packed', notes: string, requestId: string): Promise<{ draft: PlanDraft; scans_left: number }> {
-  const { data, error } = await supabase.functions.invoke('plan-draft', { body: { trip_id: tripId, request_id: requestId, pace, notes } });
-  if (!error) return data as { draft: PlanDraft; scans_left: number };
-  if (error instanceof FunctionsHttpError) {
-    const body = (await error.context.json().catch(() => null)) as { error?: { code: string; message: string } } | null;
-    if (body?.error) throw new ScanError(body.error.code, body.error.message);
-  }
-  throw new ScanError('network', 'Could not reach plan drafting. Check your connection.');
+/** A first-draft plan for the trip's days, to review before adding (see callAi). */
+export function draftPlan(tripId: string, pace: 'relaxed' | 'balanced' | 'packed', notes: string, requestId: string): Promise<{ draft: PlanDraft; scans_left: number }> {
+  return callAi('plan-draft', { trip_id: tripId, pace, notes }, 'draft', requestId, 'Could not reach plan drafting. Check your connection.');
 }
 
 // ---------------------------------------------------------------- templates

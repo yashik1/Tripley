@@ -1,6 +1,6 @@
 /**
- * Add or edit a bill. The payer types the items (or scans the receipt with
- * Pro), taps who had what, and the split engine works out everyone's share.
+ * Add or edit a bill. The payer types the items (or has AI read them from the
+ * receipt), taps who had what, and the split engine works out everyone's share.
  * ?billId=... edits an existing bill.
  */
 import { useQueryClient } from '@tanstack/react-query';
@@ -15,7 +15,8 @@ import { CurrencyPicker } from '@/components/CurrencyPicker';
 import { DateTimeField } from '@/components/DateTimeField';
 import { Icon } from '@/components/Icon';
 import { Avatar, Banner, Button, Card, Chip, Field, IconButton, Loading, Row, Screen, SectionTitle, Segmented, Stack, Text } from '@/components/ui';
-import { isPro, receiptUrl, saveBill, ScanError, scanReceipt, updateStay, uploadReceipt, type SaveBillPayload } from '@/lib/api';
+import { AI_WAIT_HINT, type AiAccess } from '@/lib/ai-access';
+import { receiptUrl, saveBill, ScanError, scanReceipt, updateStay, uploadReceipt, type SaveBillPayload } from '@/lib/api';
 import { decodePrefill, type BillPrefill } from '@/lib/stays';
 import { convertMinor, fetchExchangeRate, formatMoney, minorToInput, parseAmount } from '@/lib/currency';
 import { errorMessage, isNetworkError } from '@/lib/errors';
@@ -23,7 +24,7 @@ import { firstName, isISODate, todayISO } from '@/lib/format';
 import { nearbyPeople } from '@/lib/geo';
 import { newClientId } from '@/lib/ids';
 import { queueBill } from '@/lib/outbox';
-import { keys, useAccount, useBill, useKitties, useLocations } from '@/lib/queries';
+import { keys, useAiAccess, useBill, useKitties, useLocations } from '@/lib/queries';
 import { receiptToDraft } from '@/lib/receipt';
 import { computeSplit, convertShares, describeIssue, type SplitResult } from '@/lib/split';
 import { useTripId } from '@/lib/trip-context';
@@ -42,7 +43,7 @@ export default function BillEditor() {
   const id = useTripId();
   const { billId, kitty, prefill } = useLocalSearchParams<{ billId?: string; kitty?: string; prefill?: string }>();
   const { trip, me, members, loading } = useTripData(id);
-  const account = useAccount();
+  const ai = useAiAccess();
   const existing = useBill(billId ?? '');
   const kittyList = useKitties(id);
 
@@ -55,7 +56,7 @@ export default function BillEditor() {
       trip={trip}
       me={me}
       members={members}
-      pro={isPro(account.data)}
+      ai={ai}
       initial={billId ? existing.data ?? null : null}
       initialKittyId={kitty}
       prefill={billId ? null : decodePrefill(prefill, members.map((m) => m.user_id))}
@@ -69,7 +70,7 @@ function BillForm({
   trip,
   me,
   members,
-  pro,
+  ai,
   initial: b,
   initialKittyId,
   prefill,
@@ -79,7 +80,8 @@ function BillForm({
   trip: Trip;
   me: string;
   members: Member[];
-  pro: boolean;
+  /** Whether AI can read the receipt (free for now, Pro only, or off). */
+  ai: AiAccess;
   initial: BillDetail | null;
   initialKittyId?: string;
   /** Items worked out elsewhere (e.g. a stay split by room), to review and save. */
@@ -299,7 +301,7 @@ function BillForm({
   };
 
   const scan = async () => {
-    if (!pro) {
+    if (!ai.canUse) {
       router.push('/pro');
       return;
     }
@@ -469,14 +471,21 @@ function BillForm({
             <Image source={{ uri: photoUri }} style={{ width: 72, height: 96, borderRadius: radius.sm, backgroundColor: t.surfaceAlt }} contentFit="cover" />
             <View style={{ flex: 1, gap: space.sm }}>
               <Text variant="label">Receipt photo added</Text>
-              <Button
-                title={pro ? 'Read items with AI' : 'Read items with AI · Pro'}
-                icon="sparkles"
-                small
-                loading={scanning}
-                onPress={scan}
-                testID="scan-receipt"
-              />
+              {ai.plan !== 'off' ? (
+                <Button
+                  title={ai.canUse ? 'Read items with AI' : 'Read items with AI · Pro'}
+                  icon="sparkles"
+                  small
+                  loading={scanning}
+                  onPress={scan}
+                  testID="scan-receipt"
+                />
+              ) : null}
+              {scanning ? (
+                <Text variant="caption" faint testID="scan-wait">
+                  {AI_WAIT_HINT}
+                </Text>
+              ) : null}
               <Button title="Change photo" kind="ghost" small onPress={() => pickPhoto(false)} />
             </View>
           </Row>
@@ -490,7 +499,11 @@ function BillForm({
               <Button title={Platform.OS === 'web' ? 'Upload photo' : 'From photos'} icon="photo" kind="secondary" small onPress={() => pickPhoto(false)} style={{ flex: 1 }} />
             </Row>
             <Text variant="caption" faint>
-              {pro ? 'With Pro, Tripley reads the items and prices for you.' : 'Kept as proof. Pro can read the items for you.'}
+              {ai.canUse
+                ? 'Kept as proof, and Tripley’s AI can read the items and prices for you.'
+                : ai.plan === 'needs_pro'
+                  ? 'Kept as proof. Pro can read the items for you.'
+                  : 'Kept as proof.'}
             </Text>
           </>
         )}

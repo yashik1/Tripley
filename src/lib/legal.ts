@@ -11,7 +11,7 @@
  * people to what they can do themselves in the app.
  */
 
-export const LEGAL_UPDATED = '13 November 2026';
+export const LEGAL_UPDATED = '22 November 2026';
 
 /** One paragraph (optionally with a bold lead-in) or a bulleted list. */
 export type LegalBlock = { text: string; lead?: string } | { list: string[] };
@@ -142,7 +142,7 @@ export const PRIVACY: LegalDoc = {
           list: [
             'To run Tripley: show your trips to the people on them, put your group on the map, split bills, work out balances, and send the notifications you’ve chosen.',
             'To keep Tripley safe: limit how fast accounts can post or invite, protect accounts, and look into problems and misuse.',
-            'To read receipts, when you ask: AI receipt reading sends the photo to our AI provider to pull out the items and prices. The result is kept for one day so the bill form can use it.',
+            'To read receipts, bookings and draft plans, when you ask: an open AI model that runs on Tripley’s own servers reads the receipt photo or booking file, or drafts the plan, and the result is kept for one day so the app can use it. Nothing is sent to an outside AI company.',
             'To manage your subscription and answer your requests.',
             'To meet our legal obligations.',
           ],
@@ -160,7 +160,7 @@ export const PRIVACY: LegalDoc = {
         {
           list: [
             'Contract: most processing is needed to provide the service you signed up for.',
-            'Consent: sharing your location, AI receipt reading, and the device permissions for location, camera, photos, contacts and notifications. You can withdraw consent at any time in the app or in your device settings; this doesn’t affect what was done before.',
+            'Consent: sharing your location, the AI helpers, and the device permissions for location, camera, photos, contacts and notifications. You can withdraw consent at any time in the app or in your device settings; this doesn’t affect what was done before.',
             'Legitimate interests: keeping Tripley secure and preventing misuse, balanced against your rights.',
             'Legal obligation: where the law requires us to keep or disclose information.',
           ],
@@ -183,10 +183,11 @@ export const PRIVACY: LegalDoc = {
           text: 'These companies process data for us, only to run Tripley:',
         },
         {
+          // The AI helpers run on our own Ollama server. If AI_PROVIDER=anthropic is ever
+          // switched on (supabase/functions/_shared/ai.ts), add Anthropic here first.
           list: [
-            'Railway: hosting. Our servers, database and stored photos are in the United States.',
+            'Railway: hosting. Our servers, database and stored photos are in the United States. The AI helpers run on these servers too, using an open model (Qwen, made by Alibaba Cloud) that we run ourselves, so the model’s makers never receive what it reads.',
             'Expo, with Apple and Google: delivering push notifications. They receive your push token and the notification text.',
-            'Anthropic: the AI helpers in Tripley Pro. It receives only what you ask it to work on: a receipt photo you scan; a booking file or screenshot you ask it to read, with the trip’s destination and dates; or, for a plan draft, the trip’s name, destination and dates, its bucket list and votes, poll results, plans and the titles and times of shared bookings, and any note you add.',
             'RevenueCat, with Apple’s App Store and Google Play: subscriptions.',
             'Twilio and our email provider: sending sign-in codes and account emails, if you sign in that way.',
             'Google or Apple: if you choose to sign in with them.',
@@ -334,7 +335,7 @@ export const TERMS: LegalDoc = {
   kind: 'terms',
   title: 'Terms of Use',
   summary: [
-    'Tripley helps groups plan trips, see each other on a map and split costs. It’s free; Tripley Pro adds AI receipt reading.',
+    'Tripley helps groups plan trips, see each other on a map and split costs. It’s free, including (for now) a monthly allowance of AI helpers; Tripley Pro gets a bigger allowance.',
     'Only share your location with people who know, and never use Tripley to track someone.',
     'Tripley does the maths but never holds or moves money. Check amounts before you pay anyone.',
     'Locations can be wrong or late. In an emergency, contact local emergency services.',
@@ -393,7 +394,7 @@ export const TERMS: LegalDoc = {
             'Tripley works out splits and balances from what members enter. It’s a record-keeping tool, not a bank or payment service, and it never holds or moves money.',
             'Payments happen in other apps, such as UPI apps, Venmo, PayPal or your bank. Check the amount and the person before you pay. We aren’t responsible for payments made outside Tripley, or for disagreements between members about money.',
             'Exchange rates are published reference rates or rates entered by members, and can differ from what your bank or card charges.',
-            'AI receipt reading can make mistakes. Check the items and totals before you save.',
+            'The AI helpers can make mistakes. Check the items, totals and details before you save.',
             'A cash kitty only records who is holding the group’s cash. Tripley never holds it.',
             'Nothing in Tripley is financial, tax or legal advice.',
           ],
@@ -441,7 +442,7 @@ export const TERMS: LegalDoc = {
             'Pro is a subscription billed by Apple’s App Store, Google Play or, where offered, our web checkout, at the price shown before you buy.',
             'It renews automatically until you cancel. Cancel at least 24 hours before it renews, in your app store account settings or from Tripley’s Pro screen.',
             'Refunds follow the store’s refund policy, and you keep any rights your local consumer law gives you.',
-            'The AI helpers (receipt and booking reading, plan drafts) share a monthly allowance shown in the app. AI can make mistakes: check what it fills in before you save it.',
+            'The AI helpers (receipt and booking reading, plan drafts) share a monthly allowance shown in the app. For now everyone gets a smaller allowance for free and Pro gets a bigger one; we may make them Pro-only again, and will say so in the app first. AI can make mistakes: check what it fills in before you save it.',
             'A month of Pro from inviting friends is a gift: it ends by itself, doesn’t renew and isn’t billed.',
             'We’ll tell you before a price change, and you can cancel before it applies.',
           ],

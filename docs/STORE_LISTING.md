@@ -34,7 +34,7 @@ Avoid competitor names in keywords (Apple rejects them).
 >
 > **Trip Fun.** A shared scrapbook of the trip, day by day; a scavenger hunt with photo proof; trip awards; a soundtrack; the group's food finds; a timeline of everything that happened; and your own travel passport of countries and cities.
 >
-> Free for the whole group. Tripley Pro adds AI helpers: reading receipts and booking confirmations, and drafting a plan from your bucket list.
+> Free for the whole group, AI helpers included for now: reading receipts and booking confirmations, and drafting a plan from your bucket list. Tripley Pro gets more AI reads each month.
 
 ## Screenshots (in this order)
 
@@ -72,4 +72,4 @@ Tracking: **No** (no data used to track across other companies' apps). Data dele
 
 - Give reviewers a demo account with a trip already set up (two members, a few bills and a plan), and say that location sharing needs a second device or the demo account's trip to show others on the map.
 - Background location: explain it's only while a trip is on and sharing is on, shows on the map for the trip's members, and stops when the trip ends (Apple asks for this in the review notes and the purpose string).
-- Pro: list the products and say the AI helpers send only what the person asks them to read or draft.
+- Pro: list the products. The AI helpers run on Tripley's own servers (an open model we host), so no AI company receives what people ask them to read or draft.

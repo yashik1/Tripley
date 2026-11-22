@@ -104,7 +104,18 @@ async function choosePdf(page, testId, name) {
     await ana.getByTestId('booking-Alfa Pendular to Porto').waitFor({ timeout: 15000 });
     await ben.goto(`${BASE}/trip/${tripId}/bookings`);
     await ben.getByTestId('booking-ref-Alfa Pendular to Porto').waitFor({ timeout: 15000 });
-    expect((await ben.getByText('Tripley Pro can read a confirmation for you.').count()) === 1, 'without Pro, reading a confirmation is offered as Pro');
+    expect((await ben.getByTestId('booking-read-file').count()) === 1, 'without Pro, Ben can have a confirmation read too (AI helpers are free for now)');
+    // The switch back to Pro (one row in the feature catalogue).
+    await db.query(`update public.trip_feature_catalog set minimum_plan = 'pro' where feature_key = 'ai_helpers'`);
+    try {
+      await ben.reload();
+      await ben.getByText('Tripley Pro can read a confirmation for you.').waitFor({ timeout: 15000 });
+      expect((await ben.getByTestId('booking-read-file').count()) === 0, 'switched back to Pro: Ben is offered Pro instead');
+    } finally {
+      await db.query(`update public.trip_feature_catalog set minimum_plan = 'free' where feature_key = 'ai_helpers'`);
+    }
+    await ben.reload();
+    await ben.getByTestId('booking-ref-Alfa Pendular to Porto').waitFor({ timeout: 15000 });
     expect((await ben.getByTestId('booking-ref-Alfa Pendular to Porto').innerText()) === 'CP-77Q2', 'Ben sees the train and its code');
     expect((await ben.getByTestId('booking-edit-Alfa Pendular to Porto').count()) === 0, 'Ben can’t edit Ana’s booking');
 
@@ -157,38 +168,45 @@ async function choosePdf(page, testId, name) {
     await ben.context().setOffline(false);
     await shot(ben, 'bookings');
 
-    console.log('6. Tripley Pro reads a confirmation into a booking');
+    console.log('6. Tripley reads a confirmation into a booking (slowly: it checks back)');
     let asked = null;
+    const read = {
+      kind: 'stay',
+      title: 'Ribeira loft, 2 nights',
+      provider: 'Ribeira Lofts',
+      reference: 'RB-4410',
+      start_day: inDays(10),
+      start_time: '15:00',
+      end_day: inDays(12),
+      end_time: '11:00',
+      from_place: 'Ribeira Lofts',
+      to_place: null,
+      address: 'Cais da Ribeira 22, Porto',
+      travellers: ['ANA COSTA', 'BEN ORTIZ'],
+      notes: 'Key box code sent the day before.',
+    };
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+    // The model takes a while: the function answers "working", and the app checks back.
     await ana.route('**/functions/v1/read-booking', async (route) => {
-      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } });
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, headers: cors });
       asked = route.request().postDataJSON();
-      await route.fulfill({
-        headers: { 'access-control-allow-origin': '*' },
-        json: {
-          scans_left: 59,
-          booking: {
-            kind: 'stay',
-            title: 'Ribeira loft, 2 nights',
-            provider: 'Ribeira Lofts',
-            reference: 'RB-4410',
-            start_day: inDays(10),
-            start_time: '15:00',
-            end_day: inDays(12),
-            end_time: '11:00',
-            from_place: 'Ribeira Lofts',
-            to_place: null,
-            address: 'Cais da Ribeira 22, Porto',
-            travellers: ['ANA COSTA', 'BEN ORTIZ'],
-            notes: 'Key box code sent the day before.',
-          },
-        },
-      });
+      await route.fulfill({ status: 202, headers: { 'access-control-allow-origin': '*' }, json: { status: 'working', request_id: asked.request_id } });
+    });
+    const checks = [];
+    await ana.route('**/rest/v1/rpc/ai_request_status', async (route) => {
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, headers: cors });
+      checks.push(route.request().postDataJSON());
+      const json = checks.length < 2 ? { status: 'working' } : { status: 'done', result: read, scans_left: 14 };
+      await route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json });
     });
     await ana.goto(`${BASE}/trip/${tripId}/bookings`);
     await ana.getByTestId('booking-read-file').waitFor({ timeout: 20000 });
     await choosePdf(ana, 'booking-read-file', 'Ribeira_confirmation.pdf');
-    await ana.getByText('Read from your file').waitFor({ timeout: 20000 });
+    await ana.getByTestId('booking-read-wait').waitFor({ timeout: 20000 });
+    ok('while it reads: “This can take a minute or two”');
+    await ana.getByText('Read from your file').waitFor({ timeout: 30000 });
     expect(asked && asked.trip_id === tripId && asked.path.startsWith(`${tripId}/`) && asked.path.endsWith('.pdf'), 'the file was uploaded to the trip first, then read');
+    expect(checks.length === 2 && checks.every((c) => c.p_request === asked.request_id), `the app checked back on the same request (${checks.length} checks)`);
     expect((await ana.getByTestId('booking-reference').inputValue()) === 'RB-4410', 'the form is filled in from the confirmation');
     await shot(ana, 'read');
     await ana.getByTestId('booking-save').click();

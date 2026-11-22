@@ -1,67 +1,41 @@
-// AI first-draft plan (Tripley Pro).
+// AI first-draft plan.
 //
 // POST { trip_id: "<uuid>", request_id: "<uuid>", pace?: "relaxed" | "balanced" | "packed",
 //        notes?: "museums and food, one beach day" }
 // with the user's Authorization header. Reads the trip as the user (so only
 // what they may see): dates, bucket-list ideas and votes, decided polls, the
-// plan and shared bookings. Reserves one AI request from the monthly quota,
-// asks Claude for a day-by-day draft as structured JSON, keeps only what the
-// app can add (shared/plan-draft.ts cleanDraft) and returns { draft, scans_left }.
-// Nothing is added to the plan here: the group reviews the draft first.
+// plan and shared bookings. Reserves one AI request from the monthly allowance,
+// asks the AI (Tripley's own Ollama model by default, see _shared/ai.ts) for a
+// day-by-day draft as structured JSON, keeps only what the app can add
+// (shared/plan-draft.ts cleanDraft) and returns { draft, scans_left }. A slow
+// draft answers 202 { status: "working" } and finishes in the background; the
+// app checks back with ai_request_status. Nothing is added to the plan here:
+// the group reviews the draft first.
 //
 // Logs never include the trip's contents or tokens.
 
-import Anthropic from '@anthropic-ai/sdk';
-import { envNumber, requireEnv } from '../_shared/env.ts';
+import { aiConfig } from '../_shared/ai.ts';
+import { askAi, backgroundRunner, inlineWaitMs } from '../_shared/ai-provider.ts';
+import { quotaDeps } from '../_shared/ai-quota.ts';
+import { envNumber } from '../_shared/env.ts';
 import { clientIp, ipLimiter } from '../_shared/http.ts';
 import { draftJsonSchema, handlePlanDraft, type PlanContext } from '../_shared/plan-draft.ts';
-import type { AiReadResult, ReserveResult } from '../_shared/scan.ts';
+import type { AiReadResult } from '../_shared/scan.ts';
 import { adminClient, userClient } from '../_shared/supabase.ts';
 
-const MODEL = Deno.env.get('ANTHROPIC_MODEL') ?? 'claude-opus-5-5';
-const EFFORT = (Deno.env.get('PLAN_DRAFT_EFFORT') ?? 'medium') as 'low' | 'medium' | 'high';
-const TIMEOUT_MS = envNumber('PLAN_DRAFT_TIMEOUT_MS', 120_000);
-
-const anthropic = new Anthropic({ apiKey: requireEnv('ANTHROPIC_API_KEY'), maxRetries: 1 });
 const ipAllowed = ipLimiter(envNumber('AI_SCAN_PER_IP_PER_MINUTE', 20));
+// A small model on a CPU writes slowly, so it drafts fewer days at a time.
+const smallModel = aiConfig((name) => Deno.env.get(name)).provider === 'ollama';
+const MAX_DAYS = envNumber('PLAN_DRAFT_MAX_DAYS', smallModel ? 5 : 14);
 
-async function draft(prompt: string): Promise<AiReadResult> {
-  let response: Anthropic.Beta.Messages.BetaMessage;
-  try {
-    response = await anthropic.beta.messages.create(
-      {
-        model: MODEL,
-        max_tokens: 16000,
-        betas: ['server-side-fallback-2026-07-01'],
-        fallbacks: 'default',
-        output_config: {
-          effort: EFFORT,
-          format: { type: 'json_schema', schema: draftJsonSchema as unknown as Record<string, unknown> },
-        },
-        messages: [{ role: 'user', content: prompt }],
-      },
-      { timeout: TIMEOUT_MS },
-    );
-  } catch (err) {
-    if (err instanceof Anthropic.RateLimitError) return { ok: false, reason: 'busy' };
-    if (err instanceof Anthropic.APIConnectionTimeoutError) return { ok: false, reason: 'timeout' };
-    if (err instanceof Anthropic.APIConnectionError) return { ok: false, reason: 'failed' };
-    if (err instanceof Anthropic.APIError) {
-      console.error(JSON.stringify({ event: 'anthropic_error', status: err.status ?? 0 }));
-      return { ok: false, reason: (err.status ?? 0) >= 500 ? 'busy' : 'failed' };
-    }
-    throw err;
-  }
-  if (response.stop_reason === 'refusal' || response.stop_reason === 'max_tokens') {
-    console.warn(JSON.stringify({ event: 'plan_not_drafted', stop_reason: response.stop_reason }));
-    return { ok: false, reason: 'unreadable' };
-  }
-  const text = response.content.find((b) => b.type === 'text');
-  try {
-    return { ok: true, data: JSON.parse(text && text.type === 'text' ? text.text : '') };
-  } catch {
-    return { ok: false, reason: 'unreadable' };
-  }
+function draft(prompt: string): Promise<AiReadResult> {
+  return askAi({
+    kind: 'plan',
+    prompt,
+    schema: draftJsonSchema as unknown as Record<string, unknown>,
+    maxTokens: 4000,
+    effort: (Deno.env.get('PLAN_DRAFT_EFFORT') ?? 'medium') as 'low' | 'medium' | 'high',
+  });
 }
 
 async function loadContext(authorization: string, tripId: string): Promise<PlanContext | null> {
@@ -107,35 +81,15 @@ Deno.serve((req) => {
   return handlePlanDraft(
     req,
     {
+      ...quotaDeps(admin),
       monthlyLimit: envNumber('AI_SCAN_MONTHLY_LIMIT', 60),
       perMinute: envNumber('AI_SCAN_PER_USER_PER_MINUTE', 6),
-      userIdFor: async (jwt) => {
-        const { data, error } = await admin.auth.getUser(jwt);
-        return error || !data.user ? null : data.user.id;
-      },
-      reserve: async (a) => {
-        const { data, error } = await admin.rpc('reserve_ai_scan', {
-          p_user: a.userId,
-          p_request: a.requestId,
-          p_trip: a.tripId,
-          p_path: a.path,
-          p_limit: a.limit,
-          p_per_minute: a.perMinute,
-        });
-        if (error) throw error;
-        return data as ReserveResult;
-      },
-      finish: async (userId, requestId, result) => {
-        const { error } = await admin.rpc('finish_ai_scan', { p_user: userId, p_request: requestId, p_result: result });
-        if (error) throw error;
-      },
-      release: async (userId, requestId) => {
-        const { error } = await admin.rpc('release_ai_scan', { p_user: userId, p_request: requestId });
-        if (error) throw error;
-      },
       loadContext,
       draft,
       today: () => new Date().toISOString().slice(0, 10),
+      maxDays: MAX_DAYS,
+      background: backgroundRunner(),
+      inlineWaitMs: inlineWaitMs(),
       ipAllowed,
       log: (event, fields) => console.log(JSON.stringify({ event, ...fields })),
     },

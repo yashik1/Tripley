@@ -6,6 +6,7 @@
 
 import { z } from 'zod';
 
+import { answerOrContinue, working } from './ai-job.ts';
 import { BodyError, corsHeaders, errorResponse, isUuid, json, readJsonObject } from './http.ts';
 import type { AiReadResult, ReserveResult } from './scan.ts';
 
@@ -96,7 +97,21 @@ export function draftDays(trip: PlanContext['trip'], today: string): string[] {
   return out;
 }
 
-/** The request to Claude. Everything from the trip is quoted as data, not instructions. */
+/**
+ * At most `max` of those days. When there are more, days with nothing planned
+ * yet come first, so a second draft carries on where the first left off.
+ * Smaller models get fewer days at a time (a long answer takes them minutes).
+ */
+export function chooseDays(days: string[], stops: PlanContext['stops'], max: number): string[] {
+  const limit = Math.max(1, Math.floor(max));
+  if (days.length <= limit) return days;
+  const planned = new Set(stops.map((s) => s.day));
+  const open = days.filter((d) => !planned.has(d));
+  const busy = days.filter((d) => planned.has(d));
+  return [...open, ...busy].slice(0, limit).sort();
+}
+
+/** The request to the AI. Everything from the trip is quoted as data, not instructions. */
 export function planPrompt(ctx: PlanContext, days: string[], pace: Pace, notes: string | null): string {
   const lines = (xs: string[]) => (xs.length ? xs.map((x) => `- ${x}`).join('\n') : '- (none)');
   return `You draft a day-by-day plan for a group trip. The group reviews your draft and adds the stops they like to their shared plan.
@@ -168,11 +183,18 @@ export interface PlanDeps {
   userIdFor: (jwt: string) => Promise<string | null>;
   reserve: (a: { userId: string; requestId: string; tripId: string; path: string; limit: number; perMinute: number }) => Promise<ReserveResult>;
   finish: (userId: string, requestId: string, result: unknown) => Promise<void>;
-  release: (userId: string, requestId: string) => Promise<void>;
+  /** Gives the request back to the quota, keeping why it failed for the app to show. */
+  release: (userId: string, requestId: string, failure: { code: string; message: string }) => Promise<void>;
+  /** Keeps working after answering (EdgeRuntime.waitUntil). Without it, every answer waits for the AI. */
+  background?: (work: Promise<unknown>) => void;
+  /** How long to wait for a quick answer before replying "working", in ms. */
+  inlineWaitMs?: number;
   /** Reads the trip as the user; null if they can't see it. */
   loadContext: (authorization: string, tripId: string) => Promise<PlanContext | null>;
   draft: (prompt: string) => Promise<AiReadResult>;
   today: () => string;
+  /** The most days in one draft (default 14). */
+  maxDays?: number;
   ipAllowed?: (ip: string) => boolean;
   log?: (event: string, fields: Record<string, string | number | boolean>) => void;
 }
@@ -214,7 +236,7 @@ export async function handlePlanDraft(req: Request, deps: PlanDeps, ip = 'unknow
     return errorResponse(500, 'server_error', 'Could not read the trip. Try again.');
   }
   if (!ctx) return errorResponse(403, 'not_member', 'You are not in this trip.');
-  const days = draftDays(ctx.trip, deps.today());
+  const days = chooseDays(draftDays(ctx.trip, deps.today()), ctx.stops, deps.maxDays ?? MAX_DRAFT_DAYS);
   if (!ctx.trip.starts_on || !ctx.trip.ends_on) return errorResponse(422, 'no_dates', 'Set the trip dates first.');
   if (days.length === 0) return errorResponse(422, 'trip_over', 'This trip has ended.');
 
@@ -231,9 +253,12 @@ export async function handlePlanDraft(req: Request, deps: PlanDeps, ip = 'unknow
     case 'done':
       return json({ draft: reservation.result, scans_left: reservation.scans_left });
     case 'in_progress':
-      return errorResponse(409, 'in_progress', 'The draft is still being written. Try again in a moment.');
+      // Still being written: the app checks back for the result.
+      return working(requestId);
     case 'pro_required':
       return errorResponse(402, 'pro_required', 'AI plan drafts are part of Tripley Pro.');
+    case 'unavailable':
+      return errorResponse(503, 'unavailable', 'AI plan drafts are switched off for now.');
     case 'not_member':
       return errorResponse(403, 'not_member', 'You are not in this trip.');
     case 'quota_exceeded':
@@ -246,7 +271,7 @@ export async function handlePlanDraft(req: Request, deps: PlanDeps, ip = 'unknow
 
   const giveBack = async (status: number, code: string, message: string) => {
     try {
-      await deps.release(userId!, requestId);
+      await deps.release(userId!, requestId, { code, message });
     } catch {
       log('plan_release_failed', { code });
     }
@@ -254,28 +279,31 @@ export async function handlePlanDraft(req: Request, deps: PlanDeps, ip = 'unknow
     return errorResponse(status, code, message);
   };
 
-  try {
-    const res = await deps.draft(planPrompt(ctx, days, pace, notes));
-    if (!res.ok) {
-      switch (res.reason) {
-        case 'busy':
-          return await giveBack(503, 'busy', 'Drafting is busy. Try again in a minute.');
-        case 'timeout':
-          return await giveBack(504, 'timeout', 'The draft took too long. Try again.');
-        case 'unreadable':
-          return await giveBack(422, 'unreadable', 'Couldn’t draft a plan this time. Try again.');
-        default:
-          return await giveBack(502, 'ai_error', 'Couldn’t draft a plan right now.');
+  const job = (async (): Promise<Response> => {
+    try {
+      const res = await deps.draft(planPrompt(ctx, days, pace, notes));
+      if (!res.ok) {
+        switch (res.reason) {
+          case 'busy':
+            return await giveBack(503, 'busy', 'Drafting is busy. Try again in a minute.');
+          case 'timeout':
+            return await giveBack(504, 'timeout', 'The draft took too long. Try again.');
+          case 'unreadable':
+            return await giveBack(422, 'unreadable', 'Couldn’t draft a plan this time. Try again.');
+          default:
+            return await giveBack(502, 'ai_error', 'Couldn’t draft a plan right now.');
+        }
       }
+      const parsed = DraftSchema.safeParse(res.data);
+      if (!parsed.success) return await giveBack(422, 'unreadable', 'Couldn’t draft a plan this time. Try again.');
+      const draft = cleanDraft(parsed.data, ctx, days, pace);
+      if (draft.days.length === 0) return await giveBack(422, 'unreadable', 'Couldn’t draft a plan this time. Try again.');
+      await deps.finish(userId!, requestId, draft);
+      log('plan_done', { days: draft.days.length });
+      return json({ draft, scans_left: (reservation as { scans_left: number }).scans_left });
+    } catch {
+      return await giveBack(500, 'server_error', 'Something went wrong drafting the plan.');
     }
-    const parsed = DraftSchema.safeParse(res.data);
-    if (!parsed.success) return await giveBack(422, 'unreadable', 'Couldn’t draft a plan this time. Try again.');
-    const draft = cleanDraft(parsed.data, ctx, days, pace);
-    if (draft.days.length === 0) return await giveBack(422, 'unreadable', 'Couldn’t draft a plan this time. Try again.');
-    await deps.finish(userId, requestId, draft);
-    log('plan_done', { days: draft.days.length });
-    return json({ draft, scans_left: (reservation as { scans_left: number }).scans_left });
-  } catch {
-    return await giveBack(500, 'server_error', 'Something went wrong drafting the plan.');
-  }
+  })();
+  return answerOrContinue(job, requestId, { background: deps.background, waitMs: deps.inlineWaitMs ?? 8000 });
 }

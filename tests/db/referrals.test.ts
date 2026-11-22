@@ -57,12 +57,17 @@ describe('invite friends', () => {
     expect((await db.query(`select count(*)::int as n from public.notifications where kind = 'referral_reward'`)).rows[0].n).toBe(2);
   });
 
-  it('a bonus month counts as Pro for AI reading', async () => {
+  it('a bonus month counts as Pro for AI reading, even when AI is Pro-only', async () => {
     const trip = await createTrip(db, ben, [], 'Scan trip');
-    const r = await as(db, 'service_role', (q) =>
-      q(`select public.reserve_ai_scan($1, '00000000-0000-4000-8000-0000000000aa', $2, $3, 10, 100) as r`, [ben, trip, `${trip}/r.jpg`]),
-    );
-    expect(r.rows[0].r.status).toBe('reserved');
+    await db.query(`update public.trip_feature_catalog set minimum_plan = 'pro' where feature_key = 'ai_helpers'`);
+    try {
+      const r = await as(db, 'service_role', (q) =>
+        q(`select public.reserve_ai_scan($1, '00000000-0000-4000-8000-0000000000aa', $2, $3, 10, 100) as r`, [ben, trip, `${trip}/r.jpg`]),
+      );
+      expect(r.rows[0].r.status).toBe('reserved');
+    } finally {
+      await db.query(`update public.trip_feature_catalog set minimum_plan = 'free' where feature_key = 'ai_helpers'`);
+    }
   });
 
   it('at most 6 rewards a year for whoever invites', async () => {

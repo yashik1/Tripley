@@ -1,5 +1,5 @@
 /**
- * Tripley Pro: draft the plan with AI. Choose a pace and anything to keep in
+ * Draft the plan with AI (free for now; see ai-access). Choose a pace and anything to keep in
  * mind; the draft uses the bucket list (most-voted first), decided polls, the
  * plan so far and bookings. Nothing is added until you pick the stops you want.
  */
@@ -9,11 +9,12 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Banner, Button, Card, Chip, Field, Loading, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
-import { addItineraryItem, addSuggestionToPlan, draftPlan, isPro, ScanError, type PlanDraft } from '@/lib/api';
+import { AI_WAIT_HINT } from '@/lib/ai-access';
+import { addItineraryItem, addSuggestionToPlan, draftPlan, ScanError, type PlanDraft } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { formatDate } from '@/lib/format';
 import { newClientId } from '@/lib/ids';
-import { keys, useAccount } from '@/lib/queries';
+import { keys, useAccount, useAiAccess } from '@/lib/queries';
 import { useTripId } from '@/lib/trip-context';
 import { useTripData } from '@/lib/trip-hooks';
 import { space, useTheme } from '@/theme';
@@ -30,6 +31,7 @@ export default function DraftPlan() {
   const qc = useQueryClient();
   const { trip, loading } = useTripData(id);
   const account = useAccount();
+  const ai = useAiAccess();
   const [pace, setPace] = useState<(typeof PACES)[number]['key']>('balanced');
   const [notes, setNotes] = useState('');
   const [draft, setDraft] = useState<PlanDraft | null>(null);
@@ -38,7 +40,16 @@ export default function DraftPlan() {
   const [error, setError] = useState<string | null>(null);
   if (loading || !trip || account.isLoading) return <Loading />;
 
-  if (!isPro(account.data)) {
+  if (ai.plan === 'off') {
+    return (
+      <Screen>
+        <Banner tone="info" icon="sparkles" title="AI drafts are switched off for now">
+          You can still build the plan from your bucket list, one stop at a time.
+        </Banner>
+      </Screen>
+    );
+  }
+  if (!ai.canUse) {
     return (
       <Screen>
         <Banner tone="info" icon="sparkles" title="Draft the plan with AI">
@@ -116,7 +127,15 @@ export default function DraftPlan() {
             ))}
           </Row>
           <Field label="Anything to keep in mind? (optional)" value={notes} onChangeText={setNotes} placeholder="Museums and food, one beach day, slow mornings" maxLength={300} testID="plan-draft-notes" />
-          <Text variant="caption" faint>Uses one of your monthly AI requests. Your trip’s ideas, plans and booking times are sent to Anthropic to write it.</Text>
+          <Text variant="caption" faint>
+            Uses one of your {ai.monthly} AI requests this month. Written by an open AI model on Tripley’s own servers: your trip isn’t sent to an outside AI
+            company. Longer trips are drafted a few days at a time.
+          </Text>
+          {busy === 'draft' ? (
+            <Text variant="caption" faint testID="plan-draft-wait">
+              {AI_WAIT_HINT}
+            </Text>
+          ) : null}
         </>
       ) : (
         <>

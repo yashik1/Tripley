@@ -1,8 +1,8 @@
 /**
  * Bookings and documents: the trip's flights, trains, stays and tickets in one
  * place, each with its confirmation code and files; documents can be kept on
- * this device to open with no signal. Tripley Pro reads a confirmation (PDF,
- * screenshot or photo) and fills in the booking.
+ * this device to open with no signal. Tripley's AI reads a confirmation (PDF,
+ * screenshot or photo) and fills in the booking (free for now; see ai-access).
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
@@ -10,7 +10,8 @@ import { useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 
 import { Banner, Button, Card, Chip, Loading, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
-import { addBookingToPlan, deleteDocument, documentUrl, isPro, readBooking, ScanError, uploadDocument } from '@/lib/api';
+import { AI_WAIT_HINT } from '@/lib/ai-access';
+import { addBookingToPlan, deleteDocument, documentUrl, readBooking, ScanError, uploadDocument } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { bookingWhen, documentTitle, kindInfo, MAX_DOCUMENT_BYTES, sortBookings, type PickedDocument } from '@/lib/documents';
 import { errorMessage, isNetworkError } from '@/lib/errors';
@@ -19,7 +20,7 @@ import { newClientId } from '@/lib/ids';
 import { isSavedOffline, openOffline, removeOffline, saveOffline } from '@/lib/offline-docs';
 import { pickDocument } from '@/lib/pick-document';
 import { pickPhoto } from '@/lib/photos';
-import { keys, useAccount, useBookings, useDocuments } from '@/lib/queries';
+import { keys, useAiAccess, useBookings, useDocuments } from '@/lib/queries';
 import { useTripId } from '@/lib/trip-context';
 import { useTripData } from '@/lib/trip-hooks';
 import type { Booking, Trip, TripDocument } from '@/lib/types';
@@ -34,7 +35,7 @@ export default function Bookings() {
   const { trip, members, me, isOrganizer, active, loading } = useTripData(id);
   const bookings = useBookings(id);
   const documents = useDocuments(id);
-  const account = useAccount();
+  const ai = useAiAccess();
   const qc = useQueryClient();
   const t = useTheme();
   const [busy, setBusy] = useState<string | null>(null);
@@ -51,7 +52,6 @@ export default function Bookings() {
     networkMode: 'always',
   });
   if (loading || !trip || bookings.isLoading || documents.isLoading) return <Loading />;
-  const pro = isPro(account.data);
   const list = sortBookings(bookings.data ?? []);
   const loose = docs.filter((d) => !d.booking_id || !list.some((b) => b.id === d.booking_id));
   const nameOf = (uid: string) => (uid === me ? 'You' : firstName(members.find((m) => m.user_id === uid)?.profile.display_name || 'Friend'));
@@ -163,8 +163,8 @@ export default function Bookings() {
         <Text muted>Flights, trains, stays and tickets in one place, with their codes and files. Keep files on your phone for when there’s no signal.</Text>
       </Stack>
 
-      {active ? (
-        pro ? (
+      {active && ai.plan !== 'off' ? (
+        ai.canUse ? (
           <Card>
             <Text variant="label">Let Tripley read a confirmation</Text>
             <Text variant="caption" muted>A PDF, a screenshot or a photo of the booking email. You check it before it’s saved.</Text>
@@ -172,6 +172,11 @@ export default function Bookings() {
               <Button title="Choose a file" small icon="sparkles" loading={busy === 'read-file'} onPress={() => readConfirmation(false)} testID="booking-read-file" />
               <Button title="From photos" small kind="secondary" icon="photo" loading={busy === 'read-photo'} onPress={() => readConfirmation(true)} testID="booking-read-photo" />
             </Row>
+            {busy === 'read-file' || busy === 'read-photo' ? (
+              <Text variant="caption" faint testID="booking-read-wait">
+                {AI_WAIT_HINT}
+              </Text>
+            ) : null}
           </Card>
         ) : (
           <Text variant="caption" muted>

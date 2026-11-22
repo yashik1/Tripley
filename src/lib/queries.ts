@@ -5,6 +5,7 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
+import { aiAccess, type AiAccess } from './ai-access';
 import * as api from './api';
 import { supabase } from './supabase';
 import type { MemberLocation } from './types';
@@ -129,6 +130,12 @@ export const useChallenges = (id: string) =>
   useQuery({ queryKey: keys.challenges(id), queryFn: () => api.listChallenges(id), enabled: !!id });
 /** Trip Fun: which features are on (five minutes is fresh enough). */
 export const useFunCatalogue = () => useQuery({ queryKey: keys.funCatalogue, queryFn: api.listFunCatalogue, staleTime: 5 * 60_000 });
+/** Whether this account may use the AI helpers now (free for everyone, Pro only, or off). */
+export function useAiAccess(): AiAccess {
+  const catalogue = useFunCatalogue();
+  const account = useAccount();
+  return aiAccess(catalogue.data, api.isPro(account.data));
+}
 export const useFunEntries = (id: string) => useQuery({ queryKey: keys.tripFun(id), queryFn: () => api.listFunEntries(id), enabled: !!id });
 export const useFunVotes = (id: string) => useQuery({ queryKey: keys.tripFunVotes(id), queryFn: () => api.listFunVotes(id), enabled: !!id });
 /** All of a trip's posts, oldest first (scrapbook and timeline). */

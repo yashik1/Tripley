@@ -294,12 +294,18 @@ describe('AI receipt scan quota', () => {
     await expect(as(db, pro, (q) => q('select * from public.ai_scan_requests'))).rejects.toThrow(/permission denied/);
   });
 
-  it('needs Pro, an unexpired plan and trip membership', async () => {
-    expect((await reserve(sam, id())).status).toBe('pro_required');
-    await db.query(`update public.accounts set plan = 'pro', plan_expires_at = now() - interval '1 day' where user_id = $1`, [sam]);
-    expect((await reserve(sam, id())).status).toBe('pro_required');
-    await db.query(`update public.accounts set plan = 'pro', plan_expires_at = now() + interval '1 day' where user_id = $1`, [stranger]);
-    expect((await reserve(stranger, id())).status).toBe('not_member');
+  it('when AI is Pro-only: needs Pro, an unexpired plan and trip membership', async () => {
+    // AI helpers are free for now (tests/db/ai-free.test.ts); this is the switch set back to Pro.
+    await db.query(`update public.trip_feature_catalog set minimum_plan = 'pro' where feature_key = 'ai_helpers'`);
+    try {
+      expect((await reserve(sam, id())).status).toBe('pro_required');
+      await db.query(`update public.accounts set plan = 'pro', plan_expires_at = now() - interval '1 day' where user_id = $1`, [sam]);
+      expect((await reserve(sam, id())).status).toBe('pro_required');
+      await db.query(`update public.accounts set plan = 'pro', plan_expires_at = now() + interval '1 day' where user_id = $1`, [stranger]);
+      expect((await reserve(stranger, id())).status).toBe('not_member');
+    } finally {
+      await db.query(`update public.trip_feature_catalog set minimum_plan = 'free' where feature_key = 'ai_helpers'`);
+    }
   });
 
   it('rejects malformed requests and file names', async () => {

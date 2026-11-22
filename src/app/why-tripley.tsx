@@ -42,7 +42,7 @@ export default function WhyTripley() {
       ))}
       <SectionTitle>What it costs</SectionTitle>
       <Text muted>
-        Everything above is free. Tripley Pro adds AI helpers: reading receipts and booking confirmations, and drafting a plan from your bucket list. Invite a friend and you both get a month of Pro.
+        Everything above is free, and for now so are the AI helpers: reading receipts and booking confirmations, and drafting a plan from your bucket list. They run on an open AI model on Tripley’s own servers. Tripley Pro gets more AI reads each month. Invite a friend and you both get a month of Pro.
       </Text>
       <Stack gap={space.xs}>
         <Link href="/sign-up">

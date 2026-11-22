@@ -83,7 +83,7 @@ describe('reading a booking', () => {
     const d = deps({ read: async () => ({ ok: false, reason: 'unreadable' }) });
     const res = await handleAiRead(post({ trip_id: TRIP, path: `${TRIP}/conf.pdf`, request_id: REQ }), d, 'ip', BOOKING_SPEC);
     expect(res.status).toBe(422);
-    expect((await res.json()).error.message).toBe("Couldn't read this booking. You can type it in.");
+    expect((await res.json()).error.message).toBe("Couldn't read this booking. Try a screenshot or photo of it, or type it in.");
     expect(d.calls).toEqual(['reserve', 'release']);
   });
 

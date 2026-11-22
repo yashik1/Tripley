@@ -96,7 +96,6 @@ describe('scan-receipt handler', () => {
       [{ status: 'not_member' }, 403, 'not_member'],
       [{ status: 'quota_exceeded', limit: 60 }, 429, 'quota_exceeded'],
       [{ status: 'rate_limited' }, 429, 'rate_limited'],
-      [{ status: 'in_progress' }, 409, 'in_progress'],
     ];
     for (const [reservation, status, code] of cases) {
       const d = deps({ reserve: async () => reservation });
@@ -105,6 +104,15 @@ describe('scan-receipt handler', () => {
       expect((await res.json()).error.code).toBe(code);
       expect(d.release).not.toHaveBeenCalled();
     }
+  });
+
+  it('a retry while the scan is still being read says it’s working (the app checks back)', async () => {
+    const d = deps({ reserve: async () => ({ status: 'in_progress' }), read: vi.fn() });
+    const res = await handleScan(scan(ok), d);
+    expect(res.status).toBe(202);
+    expect(await res.json()).toEqual({ status: 'working', request_id: REQ });
+    expect(d.read).not.toHaveBeenCalled();
+    expect(d.release).not.toHaveBeenCalled();
   });
 
   it('a retry of a finished scan returns the saved result without calling the AI', async () => {
@@ -139,9 +147,52 @@ describe('scan-receipt handler', () => {
     ];
     for (const [reason, status] of cases) {
       const d = deps({ read: async () => ({ ok: false, reason }) });
-      expect((await handleScan(scan(ok), d)).status).toBe(status);
+      const res = await handleScan(scan(ok), d);
+      expect(res.status).toBe(status);
       expect(d.calls).toEqual(['reserve', 'release']);
+      // The reason is kept, so an app that's checking back can show it.
+      const { error } = await res.json();
+      expect(d.release).toHaveBeenCalledWith('user-1', REQ, { code: error.code, message: error.message });
     }
+  });
+
+  it('a slow read answers “working” and finishes in the background', async () => {
+    let finishRead!: () => void;
+    const background: Promise<unknown>[] = [];
+    const d = deps({
+      read: () => new Promise((resolve) => (finishRead = () => resolve({ ok: true, receipt: { merchant: 'Café' } }))),
+      background: (work) => void background.push(work),
+      inlineWaitMs: 20,
+    });
+    const res = await handleScan(scan(ok), d);
+    expect(res.status).toBe(202);
+    expect(await res.json()).toEqual({ status: 'working', request_id: REQ });
+    expect(background).toHaveLength(1);
+    expect(d.finish).not.toHaveBeenCalled();
+    finishRead();
+    const later = (await background[0]) as Response;
+    expect(d.finish).toHaveBeenCalledWith('user-1', REQ, { merchant: 'Café' });
+    expect(await later.json()).toEqual({ receipt: { merchant: 'Café' }, scans_left: 9 });
+  });
+
+  it('a slow read that fails is given back with its reason, in the background', async () => {
+    const background: Promise<unknown>[] = [];
+    const d = deps({
+      read: () => new Promise((resolve) => setTimeout(() => resolve({ ok: false, reason: 'timeout' }), 60)),
+      background: (work) => void background.push(work),
+      inlineWaitMs: 10,
+    });
+    expect((await handleScan(scan(ok), d)).status).toBe(202);
+    await background[0];
+    expect(d.release).toHaveBeenCalledWith('user-1', REQ, { code: 'timeout', message: 'Reading the receipt took too long. Try again.' });
+  });
+
+  it('a quick read answers straight away, even with a background runner', async () => {
+    const background = vi.fn();
+    const res = await handleScan(scan(ok), deps({ background, inlineWaitMs: 5000 }));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ receipt: { merchant: 'Café' }, scans_left: 9 });
+    expect(background).not.toHaveBeenCalled();
   });
 
   it('an unexpected error gives the scan back and hides the details', async () => {

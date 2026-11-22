@@ -60,7 +60,7 @@ One codebase (Expo / React Native) runs on iPhone, Android and the web. Backend 
                        ├──────────────────────── ├─ Realtime (map dots, bills, payments update live)
  Web app (browser) ────┘                         ├─ Storage (receipt photos, private per trip)
                                                  └─ Edge Functions
-                                                     ├─ scan-receipt ──> Claude (AI receipt reading, Pro only)
+                                                     ├─ scan-receipt, read-booking, plan-draft ──> Ollama (our own AI server)
                                                      ├─ send-push ────> Expo push (APNs / FCM)
                                                      └─ revenuecat-webhook <── RevenueCat (App Store, Google Play, Stripe)
 ```
@@ -88,7 +88,7 @@ src/providers/           auth + location-sharing state
 src/purchases/           RevenueCat (Pro)
 src/notifications/       push registration (native)
 supabase/migrations/     schema, access rules, server functions, scheduled jobs
-supabase/functions/      scan-receipt, send-push, revenuecat-webhook (Deno)
+supabase/functions/      scan-receipt, read-booking, plan-draft, send-push, revenuecat-webhook (Deno), main/ router, Dockerfile
 supabase/config.toml     auth providers, redirect URLs, function settings
 tests/unit/              split / balances / currency / pay links (Vitest)
 tests/db/                database + access rules, on a local Postgres
@@ -107,7 +107,7 @@ public/.well-known/      iOS universal links + Android app links (fill in your I
 | Apple Developer Program | iPhone app, TestFlight, Sign in with Apple, push | $99/year |
 | Google Play Console | Android app | $25 one-time |
 | Expo account (EAS) | Cloud builds for iOS/Android, push service | Free tier |
-| Anthropic API key | AI receipt reading (Pro) | ~$0.03 per receipt with `claude-opus-5-5` |
+| An Ollama server (Railway service `ollama`) | The AI helpers: receipts, bookings, plan drafts | Railway bills by use: about $10 per GB of RAM and $20 per vCPU a month while busy; the model unloads after 5 idle minutes. Optional instead: an Anthropic API key (`AI_PROVIDER=anthropic`) |
 | RevenueCat (+ Stripe for web) | Pro subscriptions on App Store, Play, web | Free up to a revenue threshold; store fees 15–30% |
 | Google Cloud OAuth client | "Continue with Google" | Free |
 | A domain (e.g. tripley.app) | Invite links that open the app | ~$10–20/year |
@@ -131,11 +131,11 @@ cp .env.example .env.local   # then fill it in (step 3)
 npx supabase login
 npx supabase link --project-ref YOUR_PROJECT_REF
 npx supabase db push                     # creates tables, access rules, functions, jobs
-npx supabase functions deploy scan-receipt send-push revenuecat-webhook
-npx supabase secrets set ANTHROPIC_API_KEY=... REVENUECAT_WEBHOOK_SECRET=... PUSH_WEBHOOK_SECRET=...
+npx supabase functions deploy scan-receipt read-booking plan-draft send-push revenuecat-webhook
+npx supabase secrets set OLLAMA_URL=http://your-ollama:11434 REVENUECAT_WEBHOOK_SECRET=... PUSH_WEBHOOK_SECRET=...
 ```
 
-Optional function settings: `ANTHROPIC_MODEL` (default `claude-opus-5-5`), `ANTHROPIC_EFFORT` (default `low`), `AI_SCAN_MONTHLY_LIMIT` (default `60`), `EXPO_ACCESS_TOKEN` (if you turn on Expo push security), `REVENUECAT_ENTITLEMENT_ID` (default `pro`).
+AI settings (see "AI helpers" below): `OLLAMA_URL`, `OLLAMA_MODEL` (default `qwen3-vl:4b-instruct`), `AI_TIMEOUT_MS` (default 240000), `AI_SCAN_MONTHLY_LIMIT` (Pro's monthly allowance, default `60`), `PLAN_DRAFT_MAX_DAYS` (default 5 with Ollama). Other optional settings: `EXPO_ACCESS_TOKEN` (if you turn on Expo push security), `REVENUECAT_ENTITLEMENT_ID` (default `pro`).
 
 In the Supabase dashboard:
 
@@ -183,7 +183,7 @@ npx expo start --dev-client
 2. In RevenueCat: entitlement **`pro`**, an offering containing those packages, and the public SDK keys above.
 3. **Integrations → Webhooks:** URL `https://YOUR_PROJECT.supabase.co/functions/v1/revenuecat-webhook`, Authorization header `Bearer <REVENUECAT_WEBHOOK_SECRET>`.
 
-The app logs in to RevenueCat with the Supabase user id; the webhook keeps `accounts.plan` in sync and `scan-receipt` checks it.
+The app logs in to RevenueCat with the Supabase user id; the webhook keeps `accounts.plan` in sync and the AI functions check it (Pro gets the bigger AI allowance).
 
 ### 6. Links that open the app
 
@@ -205,7 +205,9 @@ Tripley runs in the Railway project **tripley**: the open-source Supabase stack 
 | Service | What it is |
 |---|---|
 | `db` | Postgres (Supabase image) with a volume |
-| `auth`, `rest`, `realtime`, `storage`, `meta`, `functions` | Supabase's sign-in, REST API, live updates, file storage (volume), dashboard backend, edge runtime |
+| `auth`, `rest`, `realtime`, `storage`, `meta` | Supabase's sign-in, REST API, live updates, file storage (volume), dashboard backend |
+| `functions` | This repo's edge functions on Supabase's edge runtime, built from `supabase/functions/Dockerfile` (config: `supabase/functions/railway.json`); redeploys when `supabase/functions/**` changes |
+| `ollama` | The AI model server (private network only, model on a volume) |
 | `studio` | The Supabase dashboard |
 | `supabase` | Gateway: the public API URL (`https://supabase-production-….up.railway.app`), and Studio behind a login |
 | `web` | This repo: built with `npm run export:web` (copies the map worker into `public/`, runs `expo export --platform web`, then lists every file for the service worker with `scripts/precache-manifest.cjs`), served by `scripts/serve-web.cjs` |
@@ -374,11 +376,25 @@ Still needed before submitting to the stores:
 
 - A public contact address: set `EXPO_PUBLIC_SUPPORT_EMAIL` and redeploy.
 
+## AI helpers
+
+Receipt reading, booking reading and plan drafts run on **our own Ollama server** (Railway service `ollama`, private network only), so photos and documents never go to an outside AI company.
+
+- **Model:** `qwen3-vl:4b-instruct`, an open vision model (reads photos and text) of about 3.3 GB, kept on the `ollama` volume. Its start command downloads it if it's missing. Change it with `OLLAMA_MODEL` on `functions` (and the pull in `ollama`'s start command).
+- **Speed:** on Railway's CPUs a reply takes from a few seconds to a couple of minutes. The functions answer within 8 seconds either way: with the result, or `202 {"status":"working"}` while the model carries on in the background (`EdgeRuntime.waitUntil`). The app then checks `ai_request_status()` every 3 seconds until it's done, and shows "This can take a minute or two". A PDF booking is read as text (`unpdf`); a scanned PDF needs a screenshot instead. Plan drafts cover at most 5 days at a time (days with nothing planned first).
+- **Who can use them:** the `ai_helpers` row of `trip_feature_catalog`. Today it says free: everyone gets 15 a month, Pro gets 60. To make them Pro-only again:
+  ```sql
+  update public.trip_feature_catalog set minimum_plan = 'pro' where feature_key = 'ai_helpers';
+  ```
+  `enabled = false` turns them off for everyone. The app reads the same row, so its buttons follow.
+- **Switches on `functions`:** `AI_PROVIDER` (`ollama`, or `anthropic` for Claude with `ANTHROPIC_API_KEY`), `OLLAMA_URL` (`http://ollama.railway.internal:11434`), `OLLAMA_MODEL`, `AI_TIMEOUT_MS`, `AI_INLINE_WAIT_MS` (8000), `PLAN_DRAFT_MAX_DAYS`.
+- **Cost:** Railway bills `ollama` for the memory and CPU it actually uses. While a request runs it uses about 4–5 GB and several vCPUs; after 5 idle minutes the model unloads and it drops to almost nothing. The model volume is about 4 GB.
+
 ## Production checklist (November 2026)
 
 These need your accounts or a decision; the code is ready for them.
 
-1. **AI helpers (Pro).** The `functions` service on Railway runs a generic edge-runtime image, so `scan-receipt`, `read-booking` and `plan-draft` aren't deployed yet, and it has no `ANTHROPIC_API_KEY`. Until they are, the app says the helper can't be reached and everything else works. To turn them on: build an edge-runtime image (or mount a volume) with `supabase/functions/`, set `ANTHROPIC_API_KEY` (plus optionally `ANTHROPIC_MODEL`, `AI_SCAN_MONTHLY_LIMIT`, `PLAN_DRAFT_EFFORT`) on that service, and redeploy it whenever `supabase/functions/_shared/` changes. CI type-checks every function (`npm run functions:check`).
+1. **AI model choice.** The AI helpers run on our own Ollama server with a small vision model. If its readings aren't good enough, try a bigger model (`OLLAMA_MODEL=qwen3-vl:8b-instruct`, about 6 GB more memory on `ollama`) or switch to Claude (`AI_PROVIDER=anthropic` plus `ANTHROPIC_API_KEY` on `functions`; update the privacy policy in `src/lib/legal.ts` first).
 2. **Password length.** `GOTRUE_PASSWORD_MIN_LENGTH` is set on the `auth` service; check in Railway that it's at least 8 (the app asks for 8).
 3. **Email.** With SMTP set (see above), turn on email confirmation (`GOTRUE_MAILER_AUTOCONFIRM=false`) and `EXPO_PUBLIC_EMAIL_SENDING=on`.
 4. **Weather licence.** Packing suggestions use Open-Meteo's free API, which is for non-commercial use. Before charging for Pro, switch to their paid API: set `EXPO_PUBLIC_WEATHER_URL` / `EXPO_PUBLIC_WEATHER_ARCHIVE_URL` (the web server allows those hosts automatically).
