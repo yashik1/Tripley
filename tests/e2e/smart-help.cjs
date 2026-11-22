@@ -27,6 +27,29 @@ const inDays = (n) => {
 const START = inDays(5);
 const END = inDays(7);
 
+/**
+ * MET Norway's answer for the trip's three days (hourly, in UTC): coldest 4.1,
+ * 2.6 and 5.0 °C, warmest 12.2, 13.8 and 11.1 °C, rain 0, 6.3 and 2.2 mm. The
+ * days either side and the first hours of each day (which belong to the day
+ * before in Porto's solar time) stay in between, so they change nothing.
+ */
+function metForecast() {
+  const days = { [START]: [4.1, 12.2, 0], [inDays(6)]: [2.6, 13.8, 6.3], [END]: [5.0, 11.1, 2.2] };
+  const timeseries = [];
+  for (const day of [inDays(4), START, inDays(6), END, inDays(8)]) {
+    const [min, max, rain] = days[day] ?? [8, 8, 0];
+    for (let h = 0; h < 24; h += 1) {
+      const temp = h < 3 ? 8 : h === 5 ? min : h === 15 ? max : (min + max) / 2;
+      const mm = h >= 6 && h < 16 ? rain / 10 : 0;
+      timeseries.push({
+        time: `${day}T${String(h).padStart(2, '0')}:00:00Z`,
+        data: { instant: { details: { air_temperature: temp } }, next_1_hours: { details: { precipitation_amount: mm } }, next_6_hours: { details: { precipitation_amount: mm * 6 } } },
+      });
+    }
+  }
+  return { type: 'Feature', properties: { timeseries } };
+}
+
 let n = 0;
 const ok = (m) => console.log(`  ✓ ${m}`);
 function expect(cond, m) {
@@ -44,12 +67,9 @@ async function person(browser) {
   const ctx = await browser.newContext({ viewport: { width: 420, height: 900 } });
   await ctx.route('https://tiles.openfreemap.org/**', (r) => (r.request().url().includes('/styles/') ? r.fulfill({ json: STYLE }) : r.fulfill({ status: 404 })));
   await ctx.route('https://photon.komoot.io/**', (r) => r.fulfill({ json: { type: 'FeatureCollection', features: [] }, headers: { 'access-control-allow-origin': '*' } }));
-  await ctx.route('https://api.open-meteo.com/**', (r) => {
-    weatherAsked.push(r.request().url());
-    r.fulfill({
-      headers: { 'access-control-allow-origin': '*' },
-      json: { daily: { temperature_2m_max: [12.2, 13.8, 11.1], temperature_2m_min: [4.1, 2.6, 5.0], precipitation_sum: [0, 6.3, 2.2] } },
-    });
+  await ctx.route('https://api.met.no/**', (r) => {
+    weatherAsked.push({ url: r.request().url(), headers: r.request().headers() });
+    r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: metForecast() });
   });
   const page = await ctx.newPage();
   page.on('dialog', (d) => d.accept());
@@ -120,7 +140,9 @@ async function addStop(page, tripId, title, from, to) {
     await ana.getByTestId('pack-weather').waitFor({ timeout: 15000 });
     await ana.waitForFunction(() => document.querySelector('[data-testid="pack-weather"]')?.innerText.startsWith('Forecast'), null, { timeout: 15000 });
     expect((await ana.getByTestId('pack-weather').innerText()) === 'Forecast: 3–14 °C, rain on 2 of 3 days.', 'the forecast for Porto on the trip’s dates');
-    expect(weatherAsked.some((u) => u.includes('latitude=41.150') && u.includes(`start_date=${START}`) && !u.includes('Porto')), 'only the map point and dates were sent');
+    expect(weatherAsked.length > 0 && weatherAsked.every(({ url }) => url.endsWith('/compact?lat=41.15&lon=-8.61')), 'only the rounded map point was sent: no dates or names');
+    expect(weatherAsked.every(({ headers }) => !headers['user-agent']?.startsWith('Tripley')), 'no extra headers from the browser (MET Norway answers no preflight)');
+    expect((await ana.getByTestId('pack-weather-credit').innerText()) === 'Weather data from MET Norway', 'MET Norway is credited');
     for (const want of ['Umbrella or rain jacket', 'Warm coat', 'Hat, gloves and scarf', 'Passport or ID', '3 sets of underwear and socks']) {
       expect((await ana.getByTestId(`pack-suggest-${want}`).count()) === 1, `suggests “${want}”`);
     }

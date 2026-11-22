@@ -21,7 +21,7 @@ import { keys, useBookings, useTasks } from '@/lib/queries';
 import { useTripId } from '@/lib/trip-context';
 import { useTripData } from '@/lib/trip-hooks';
 import { tripStatus } from '@/lib/trip-status';
-import { describeWeather, fetchTripWeather } from '@/lib/weather';
+import { describeWeather, fetchTripWeather, WEATHER_CREDIT } from '@/lib/weather';
 import type { TripTask } from '@/lib/types';
 import { radius, space, useTheme } from '@/theme';
 
@@ -59,7 +59,7 @@ export default function Prepare() {
   const { trip, me, members, nameOf, isOrganizer, active } = useTripData(id);
   const tasks = useTasks(id);
   const bookings = useBookings(id);
-  // Only the destination's map point and the dates go to the weather service.
+  // Only the destination's map point goes to the weather service, and only within its forecast range.
   const weather = useQuery({
     queryKey: ['weather', trip?.destination_lat, trip?.destination_lng, trip?.starts_on, trip?.ends_on, todayISO()],
     queryFn: () => fetchTripWeather(trip!.destination_lat!, trip!.destination_lng!, trip!.starts_on!, trip!.ends_on!, todayISO()),
@@ -193,6 +193,11 @@ export default function Prepare() {
                           ? 'Checking the weather…'
                           : 'The weather isn’t available right now.'}
                 </Text>
+                {weather.data?.source === 'forecast' ? (
+                  <Text variant="caption" muted testID="pack-weather-credit">
+                    {WEATHER_CREDIT}
+                  </Text>
+                ) : null}
                 <Row gap={space.xs} style={{ flexWrap: 'wrap' }}>
                   {suggested.map((x) => (
                     <Chip key={x.title} label={`+ ${x.title}`} onPress={() => run(() => addTasks(id, 'packing', [x.title]))} testID={`pack-suggest-${x.title}`} />

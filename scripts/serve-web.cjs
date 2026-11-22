@@ -40,8 +40,7 @@ function securityHeaders(env, https) {
     // Address and place search (src/lib/geocode.ts).
     originOf(env.EXPO_PUBLIC_GEOCODER_URL) || 'https://photon.komoot.io',
     // Weather for packing suggestions (src/lib/weather.ts).
-    originOf(env.EXPO_PUBLIC_WEATHER_URL) || 'https://api.open-meteo.com',
-    originOf(env.EXPO_PUBLIC_WEATHER_ARCHIVE_URL) || 'https://archive-api.open-meteo.com',
+    originOf(env.EXPO_PUBLIC_WEATHER_URL) || 'https://api.met.no',
     // A famous photo of the trip's destination (src/lib/place-photo.ts); the photo itself is an image (img-src).
     'https://en.wikipedia.org',
     'https://commons.wikimedia.org',

@@ -194,7 +194,7 @@ export const PRIVACY: LegalDoc = {
             'OpenFreeMap: the map images. It receives your IP address and the area of the map on your screen, not the location you share.',
             'Photon by komoot: address and place search. It receives what you type into a search box, a rough area to search near (such as the trip’s destination) and your IP address, not the location you share.',
             'Frankfurter: exchange rates. No personal data is sent.',
-            'Open-Meteo: the weather for packing suggestions. It receives the map point of the trip’s destination and the trip’s dates, and your IP address, not the location you share.',
+            'MET Norway (the Norwegian Meteorological Institute): the weather forecast for packing suggestions, when a trip starts within about nine days. It receives the map point of the trip’s destination, rounded to about a kilometre, and your IP address, not the trip’s dates or the location you share.',
             'Wikipedia and Wikimedia Commons: a famous photo of the trip’s destination, shown with its photographer’s credit. They receive the destination’s name when the organizer’s device looks the photo up, and your IP address when a photo is shown, not the location you share.',
           ],
         },

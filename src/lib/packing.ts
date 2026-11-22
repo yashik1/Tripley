@@ -34,7 +34,7 @@ export function packingSuggestions(input: {
   const theme = themeInfo(input.theme);
   if (theme) for (const item of theme.packing) add(item.title, `${theme.label} trip`, item.match);
   const w = input.weather;
-  if (w) {
+  if (w?.source === 'forecast') {
     if (w.rainyDays > 0) add('Umbrella or rain jacket', `Rain on ${w.rainyDays} ${w.rainyDays === 1 ? 'day' : 'days'}`, ['umbrella', 'rain']);
     if (w.minC <= 3) {
       add('Warm coat', `Down to ${w.minC} °C`, ['coat', 'warm jacket', 'winter jacket', 'parka']);
@@ -50,6 +50,25 @@ export function packingSuggestions(input: {
       add('Sun hat', `Up to ${w.maxC} °C`, ['hat']);
     }
     if (w.maxC >= 28) add('Reusable water bottle', 'Hot days', ['water bottle', 'bottle']);
+  } else if (w?.source === 'season') {
+    // Too far ahead for a forecast: a rough guide from the season and how far from the equator.
+    const there = w.season === 'tropical' ? 'Strong sun near the equator' : `${w.season[0].toUpperCase()}${w.season.slice(1)} there`;
+    if (w.season === 'tropical' || w.season === 'summer') {
+      add('Sunscreen', there, ['sunscreen', 'sun cream']);
+      add('Sunglasses', there, ['sunglasses']);
+      if (w.absLat >= 55) add('Light jumper', `${there}, with cool evenings`, ['jumper', 'sweater', 'hoodie']);
+    } else if (w.season === 'winter') {
+      if (w.absLat >= 40) {
+        add('Warm coat', there, ['coat', 'warm jacket', 'winter jacket', 'parka']);
+        add('Hat, gloves and scarf', there, ['gloves', 'scarf']);
+      } else {
+        add('Warm jacket', there, ['warm jacket', 'coat', 'fleece']);
+      }
+    } else if (w.absLat >= 50) {
+      add('Warm jacket', there, ['warm jacket', 'coat', 'fleece']);
+    } else {
+      add('Light jumper', `${there}, with cooler evenings`, ['jumper', 'sweater', 'hoodie']);
+    }
   }
   const kinds = new Set(input.bookingKinds);
   if (kinds.has('flight')) {
