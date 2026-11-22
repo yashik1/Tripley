@@ -55,3 +55,42 @@ export async function resolveKeys(
   }
   return { service, anon, sources: { service: serviceSource, anon: anonSource } };
 }
+
+const fromBase64url = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (s.length % 4)) % 4)), (c) => c.charCodeAt(0));
+
+/** The claims of an HS256 token signed with `secret` that hasn't expired, else null. */
+export async function verifyJwt(token: string, secret: string, now = Math.floor(Date.now() / 1000)): Promise<Record<string, unknown> | null> {
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  try {
+    const header = JSON.parse(new TextDecoder().decode(fromBase64url(parts[0])));
+    if (header?.alg !== 'HS256') return null;
+    const key = await crypto.subtle.importKey('raw', text(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
+    const ok = await crypto.subtle.verify('HMAC', key, fromBase64url(parts[2]), text(`${parts[0]}.${parts[1]}`));
+    if (!ok) return null;
+    const claims = JSON.parse(new TextDecoder().decode(fromBase64url(parts[1])));
+    if (typeof claims?.exp !== 'number' || claims.exp <= now) return null;
+    return claims;
+  } catch {
+    return null;
+  }
+}
+
+/** A signed-in user's id from their access token, checked against JWT_SECRET; null otherwise. */
+export async function userIdFromJwt(token: string, secret: string, now?: number): Promise<string | null> {
+  const claims = await verifyJwt(token, secret, now);
+  if (!claims || claims.role !== 'authenticated' || typeof claims.sub !== 'string') return null;
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(claims.sub) ? claims.sub : null;
+}
+
+/** What kind of token it is, for logs: its algorithm and role, never the token. */
+export function describeJwt(token: string): { alg: string; role: string } {
+  try {
+    const [h, p] = token.split('.');
+    const alg = String(JSON.parse(new TextDecoder().decode(fromBase64url(h)))?.alg ?? '?');
+    const role = String(JSON.parse(new TextDecoder().decode(fromBase64url(p)))?.role ?? '?');
+    return { alg: alg.slice(0, 10), role: role.slice(0, 20) };
+  } catch {
+    return { alg: 'not a jwt', role: '?' };
+  }
+}

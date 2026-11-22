@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { aiConfig, askOllama, usablePdfText, type AiConfig, type AiJob } from '../../supabase/functions/_shared/ai.ts';
 import { answerOrContinue } from '../../supabase/functions/_shared/ai-job.ts';
-import { keyFromMap, resolveKeys, signJwt } from '../../supabase/functions/_shared/keys.ts';
+import { describeJwt, keyFromMap, resolveKeys, signJwt, userIdFromJwt } from '../../supabase/functions/_shared/keys.ts';
 
 const cfg: AiConfig = aiConfig(() => undefined);
 const schema = { type: 'object', properties: { merchant: { type: 'string' } }, required: ['merchant'] };
@@ -75,6 +75,23 @@ describe('the functions’ own API keys', () => {
     expect(claims(keys.service)).toEqual({ role: 'service_role', iss: 'supabase', iat: 1_800_000_000, exp: 1_800_003_600 });
     expect(claims(keys.anon).role).toBe('anon');
     expect(keys.service).toBe(await signJwt(claims(keys.service), env.JWT_SECRET));
+  });
+
+  it('knows a signed-in user from their token; refuses forged, expired and non-user tokens', async () => {
+    const secret = 'super-secret-jwt-token-with-at-least-32-characters';
+    const sub = '3f1c2a4e-1111-4222-8333-444455556666';
+    const user = await signJwt({ sub, role: 'authenticated', exp: 2_000 }, secret);
+    expect(await userIdFromJwt(user, secret, 1_000)).toBe(sub);
+    expect(await userIdFromJwt(user, secret, 2_000)).toBeNull();
+    expect(await userIdFromJwt(user, 'another-secret-another-secret-another', 1_000)).toBeNull();
+    expect(await userIdFromJwt(await signJwt({ sub, role: 'anon', exp: 2_000 }, secret), secret, 1_000)).toBeNull();
+    expect(await userIdFromJwt(await signJwt({ sub: 'not-a-uuid', role: 'authenticated', exp: 2_000 }, secret), secret, 1_000)).toBeNull();
+    const [h, , sig] = user.split('.');
+    const forged = `${h}.${Buffer.from(JSON.stringify({ sub, role: 'authenticated', exp: 9e9 })).toString('base64url')}.${sig}`;
+    expect(await userIdFromJwt(forged, secret, 1_000)).toBeNull();
+    expect(await userIdFromJwt('sb_publishable_abc', secret)).toBeNull();
+    expect(describeJwt(user)).toEqual({ alg: 'HS256', role: 'authenticated' });
+    expect(describeJwt('sb_publishable_abc')).toEqual({ alg: 'not a jwt', role: '?' });
   });
 
   it('no keys and no secret: none', async () => {
