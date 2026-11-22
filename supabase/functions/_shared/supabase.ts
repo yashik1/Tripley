@@ -13,9 +13,17 @@ function need(key: string | undefined, what: string): string {
   return key;
 }
 
-/** Service-role client: bypasses RLS. Only use after checking who the caller is. */
+/**
+ * Service-role client: bypasses RLS. Only use after checking who the caller is.
+ * With a service key signed from JWT_SECRET, the gateway gets the project's
+ * public key as `apikey` (it only accepts its own keys) and the database gets
+ * the service token in Authorization, which it checks itself.
+ */
 export function adminClient(): SupabaseClient {
-  return createClient(requireEnv('SUPABASE_URL'), need(keys.service, 'service'), {
+  const service = need(keys.service, 'service');
+  const apikey = keys.sources.service === 'JWT_SECRET' ? need(keys.anon, 'anon') : service;
+  return createClient(requireEnv('SUPABASE_URL'), apikey, {
+    global: { headers: { Authorization: `Bearer ${service}` } },
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }
