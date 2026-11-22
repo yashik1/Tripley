@@ -5,7 +5,7 @@ FROM supabase/edge-runtime:v1.79.3
 
 COPY supabase/functions /home/deno/functions
 # Only the functions themselves are served (see main/index.ts).
-RUN rm -f /home/deno/functions/Dockerfile /home/deno/functions/railway.json
+RUN rm -f /home/deno/functions/Dockerfile
 
 ENV EDGE_RUNTIME_PORT=9000
 EXPOSE 9000
