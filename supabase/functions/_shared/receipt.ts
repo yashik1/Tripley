@@ -63,7 +63,7 @@ export const receiptJsonSchema = {
 export const RECEIPT_PROMPT = `You read photos of receipts and bills for a group trip expense-splitting app. Friends will assign each line item to the people who had it, so accuracy of the items and amounts matters most.
 
 Extract:
-- items: one entry per purchased line, in the order printed. quantity as printed (1 if not shown). line_total is the amount charged for that line (quantity x unit price) as a positive number in the receipt's currency, without currency symbols or thousands separators. Translate nothing; keep item names as printed but fix obvious OCR noise.
+- items: one entry per purchased line, in the order printed. quantity as printed (1 if not shown); the name leaves the quantity out ("2 x Pastel de nata" is name "Pastel de nata", quantity 2). line_total is the amount charged for that line (quantity x unit price) as a positive number in the receipt's currency, without currency symbols or thousands separators. Translate nothing; keep item names as printed but fix obvious OCR noise.
 - Do not list subtotal, tax, service charge, tip, discount, total, change, or payment-method lines as items.
 - tax: the sum of taxes (sales tax, VAT, GST, CGST + SGST, etc.) only when they are added on top of the item prices. If prices already include tax and the receipt just states the included amount, set tax to null so it isn't counted twice.
 - service_charge: a service charge added on top, else null. tip: a tip or gratuity added, else null.

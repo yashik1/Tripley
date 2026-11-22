@@ -40,6 +40,14 @@ export type ReceiptDraft = {
   notes: string | null;
 };
 
+/** "2 x Pastel de nata" with quantity 2 is "Pastel de nata" (the app adds "×2" itself). */
+export function withoutQuantity(name: string, quantity: number): string {
+  const m = /^(\d+)\s*[x×*]\s+(.+)$/i.exec(name) ?? /^(.+?)\s+[x×*]\s*(\d+)$/i.exec(name);
+  if (!m) return name;
+  const [count, rest] = /^\d+$/.test(m[1]) ? [m[1], m[2]] : [m[2], m[1]];
+  return Number(count) === quantity && rest.trim() ? rest.trim() : name;
+}
+
 /** Turn the AI's receipt into a bill draft in minor units. */
 export function receiptToDraft(r: ScannedReceipt, fallbackCurrency: string): ReceiptDraft {
   const currency = r.currency && isCurrencyCode(r.currency.toUpperCase())
@@ -52,11 +60,10 @@ export function receiptToDraft(r: ScannedReceipt, fallbackCurrency: string): Rec
     currency,
     items: r.items
       .filter((i) => i.name?.trim() || i.line_total)
-      .map((i) => ({
-        name: i.name.trim(),
-        quantity: Number.isFinite(i.quantity) && i.quantity > 0 ? i.quantity : 1,
-        lineTotalMinor: m(i.line_total),
-      })),
+      .map((i) => {
+        const quantity = Number.isFinite(i.quantity) && i.quantity > 0 ? i.quantity : 1;
+        return { name: withoutQuantity(i.name.trim(), quantity), quantity, lineTotalMinor: m(i.line_total) };
+      }),
     taxMinor: m(r.tax),
     serviceMinor: m(r.service_charge),
     tipMinor: m(r.tip),

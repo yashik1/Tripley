@@ -130,6 +130,26 @@ describe('plan drafts', () => {
     expect(cleanDraft(raw, ctx, ['2026-12-02'], 'relaxed').days[0].stops).toHaveLength(3);
   });
 
+  it('the same place twice in one draft is kept once; notes lose ids and vote counts', () => {
+    const repeat = {
+      days: [
+        { day: '2026-12-02', stops: [
+          { title: 'Pastries at Pastelaria do Carmo', starts_at: '11:00', ends_at: null, place_name: 'Pastelaria do Carmo', notes: 'Bucket-list idea, 0 votes — great pastries. Suggestion ID: ' + IDEA, suggestion_id: null },
+          { title: 'Lunch', starts_at: '13:00', ends_at: null, place_name: null, notes: null, suggestion_id: null },
+        ] },
+        { day: '2026-12-03', stops: [
+          { title: 'More pastries', starts_at: '11:00', ends_at: null, place_name: 'pastelaria do carmo', notes: null, suggestion_id: null },
+          { title: 'Lunch', starts_at: '13:00', ends_at: null, place_name: null, notes: null, suggestion_id: null },
+          { title: 'Sé de Lisboa', starts_at: '15:00', ends_at: null, place_name: null, notes: null, suggestion_id: null },
+        ] },
+      ],
+      notes: null,
+    };
+    const d = cleanDraft(repeat, ctx, ['2026-12-02', '2026-12-03'], 'balanced');
+    expect(d.days.map((x) => x.stops.map((s) => s.title))).toEqual([['Pastries at Pastelaria do Carmo', 'Lunch'], ['Lunch', 'Sé de Lisboa']]);
+    expect(d.days[0].stops[0].notes).toBe('great pastries.');
+  });
+
   it('charges once for a draft, under its own quota path', async () => {
     const d = deps();
     const res = await handlePlanDraft(post({ trip_id: TRIP, request_id: REQ, pace: 'packed' }), d);

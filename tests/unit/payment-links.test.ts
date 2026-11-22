@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formatIban, isValidIban, normalizeHandles, paymentOptions, sepaQrPayload } from '../../src/lib/payment-links';
-import { receiptToDraft } from '../../src/lib/receipt';
+import { receiptToDraft, withoutQuantity } from '../../src/lib/receipt';
 
 describe('paymentOptions', () => {
   it('builds a UPI link with amount for INR', () => {
@@ -71,6 +71,17 @@ describe('paymentOptions', () => {
   it('returns nothing without handles', () => {
     expect(paymentOptions(null, 'X', 100, 'USD', '')).toEqual([]);
     expect(normalizeHandles({ upi: '  ', venmo: ' sam ' })).toEqual({ venmo: 'sam' });
+  });
+});
+
+describe('withoutQuantity', () => {
+  it('takes the quantity off an item name only when it matches', () => {
+    expect(withoutQuantity('2 x Pastel de nata', 2)).toBe('Pastel de nata');
+    expect(withoutQuantity('2x Vinho verde (glass)', 2)).toBe('Vinho verde (glass)');
+    expect(withoutQuantity('Espresso x 3', 3)).toBe('Espresso');
+    expect(withoutQuantity('2 x Pastel de nata', 1)).toBe('2 x Pastel de nata');
+    expect(withoutQuantity('7 Up', 1)).toBe('7 Up');
+    expect(withoutQuantity('Bacalhau', 1)).toBe('Bacalhau');
   });
 });
 
