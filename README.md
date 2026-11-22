@@ -135,7 +135,7 @@ npx supabase functions deploy scan-receipt read-booking plan-draft send-push rev
 npx supabase secrets set OLLAMA_URL=http://your-ollama:11434 REVENUECAT_WEBHOOK_SECRET=... PUSH_WEBHOOK_SECRET=...
 ```
 
-AI settings (see "AI helpers" below): `OLLAMA_URL`, `OLLAMA_MODEL` (default `qwen3-vl:4b-instruct`), `AI_TIMEOUT_MS` (default 240000), `AI_SCAN_MONTHLY_LIMIT` (Pro's monthly allowance, default `60`), `PLAN_DRAFT_MAX_DAYS` (default 5 with Ollama). Other optional settings: `EXPO_ACCESS_TOKEN` (if you turn on Expo push security), `REVENUECAT_ENTITLEMENT_ID` (default `pro`).
+AI settings (see "AI helpers" below): `OLLAMA_URL`, `OLLAMA_MODEL` (default `qwen3-vl:4b-instruct`), `AI_TIMEOUT_MS` (default 300000), `OLLAMA_NUM_THREAD` (the `ollama` service's vCPUs), `AI_SCAN_MONTHLY_LIMIT` (Pro's monthly allowance, default `60`), `PLAN_DRAFT_MAX_DAYS` (default 5 with Ollama). Other optional settings: `EXPO_ACCESS_TOKEN` (if you turn on Expo push security), `REVENUECAT_ENTITLEMENT_ID` (default `pro`).
 
 In the Supabase dashboard:
 
@@ -387,7 +387,7 @@ Receipt reading, booking reading and plan drafts run on **our own Ollama server*
   update public.trip_feature_catalog set minimum_plan = 'pro' where feature_key = 'ai_helpers';
   ```
   `enabled = false` turns them off for everyone. The app reads the same row, so its buttons follow.
-- **Switches on `functions`:** `AI_PROVIDER` (`ollama`, or `anthropic` for Claude with `ANTHROPIC_API_KEY`), `OLLAMA_URL` (`http://ollama.railway.internal:11434`), `OLLAMA_MODEL`, `AI_TIMEOUT_MS`, `AI_INLINE_WAIT_MS` (8000), `PLAN_DRAFT_MAX_DAYS`.
+- **Switches on `functions`:** `AI_PROVIDER` (`ollama`, or `anthropic` for Claude with `ANTHROPIC_API_KEY`), `OLLAMA_URL` (`http://ollama.railway.internal:11434`), `OLLAMA_MODEL`, `OLLAMA_NUM_THREAD` (set it to `ollama`'s vCPUs, 8 today: Ollama otherwise counts the whole host's cores and runs far too many threads), `OLLAMA_NUM_CTX` (6144), `AI_TIMEOUT_MS` (300000), `AI_INLINE_WAIT_MS` (8000), `PLAN_DRAFT_MAX_DAYS`.
 - **Cost:** Railway bills `ollama` for the memory and CPU it actually uses. While a request runs it uses about 4–5 GB and several vCPUs; after 5 idle minutes the model unloads and it drops to almost nothing. The model volume is about 4 GB.
 
 ## Production checklist (November 2026)

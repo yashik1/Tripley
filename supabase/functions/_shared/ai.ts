@@ -36,6 +36,8 @@ export interface AiConfig {
   timeoutMs: number;
   /** Ollama's context window, in tokens: prompt, photo and answer must fit. */
   contextTokens: number;
+  /** CPU threads for Ollama: the server's vCPUs (it otherwise counts the whole host's cores). */
+  threads?: number;
   /** How long Ollama keeps the model in memory after a request ("5m"). */
   keepAlive: string;
 }
@@ -55,9 +57,10 @@ export function aiConfig(get: (name: string) => string | undefined): AiConfig {
     provider,
     ollamaUrl: (get('OLLAMA_URL') ?? 'http://ollama.railway.internal:11434').trim().replace(/\/+$/, ''),
     model: (provider === 'anthropic' ? get('ANTHROPIC_MODEL') : get('OLLAMA_MODEL'))?.trim() || (provider === 'anthropic' ? DEFAULT_CLAUDE_MODEL : DEFAULT_OLLAMA_MODEL),
-    // A small model on a CPU takes a minute or two; Claude is much faster.
-    timeoutMs: positive(get('AI_TIMEOUT_MS'), provider === 'anthropic' ? 120_000 : 240_000),
-    contextTokens: positive(get('OLLAMA_NUM_CTX'), 8192),
+    // A small model on a CPU takes a minute or two (plus loading after an idle spell); Claude is much faster.
+    timeoutMs: positive(get('AI_TIMEOUT_MS'), provider === 'anthropic' ? 120_000 : 300_000),
+    contextTokens: positive(get('OLLAMA_NUM_CTX'), 6144),
+    ...(positive(get('OLLAMA_NUM_THREAD'), 0) ? { threads: Math.floor(positive(get('OLLAMA_NUM_THREAD'), 0)) } : {}),
     keepAlive: get('OLLAMA_KEEP_ALIVE')?.trim() || '5m',
   };
 }
@@ -133,7 +136,7 @@ export async function askOllama(job: AiJob, cfg: AiConfig, tools: OllamaTools = 
           stream: false,
           format: job.schema,
           keep_alive: cfg.keepAlive,
-          options: { temperature: 0, num_ctx: cfg.contextTokens, num_predict: job.maxTokens },
+          options: { temperature: 0, num_ctx: cfg.contextTokens, num_predict: job.maxTokens, ...(cfg.threads ? { num_thread: cfg.threads } : {}) },
           messages: [
             {
               role: 'user',

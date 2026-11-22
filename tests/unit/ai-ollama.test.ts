@@ -33,15 +33,15 @@ describe('settings', () => {
       provider: 'ollama',
       ollamaUrl: 'http://ollama.railway.internal:11434',
       model: 'qwen3-vl:4b-instruct',
-      timeoutMs: 240_000,
-      contextTokens: 8192,
+      timeoutMs: 300_000,
+      contextTokens: 6144,
       keepAlive: '5m',
     });
   });
 
   it('can be pointed elsewhere, and switched to Claude', () => {
-    const env: Record<string, string> = { OLLAMA_URL: 'http://localhost:11434/', OLLAMA_MODEL: 'qwen3-vl:2b-instruct', AI_TIMEOUT_MS: '90000', OLLAMA_NUM_CTX: 'lots' };
-    expect(aiConfig((k) => env[k])).toMatchObject({ provider: 'ollama', ollamaUrl: 'http://localhost:11434', model: 'qwen3-vl:2b-instruct', timeoutMs: 90_000, contextTokens: 8192 });
+    const env: Record<string, string> = { OLLAMA_URL: 'http://localhost:11434/', OLLAMA_MODEL: 'qwen3-vl:2b-instruct', AI_TIMEOUT_MS: '90000', OLLAMA_NUM_CTX: 'lots', OLLAMA_NUM_THREAD: '8' };
+    expect(aiConfig((k) => env[k])).toMatchObject({ provider: 'ollama', ollamaUrl: 'http://localhost:11434', model: 'qwen3-vl:2b-instruct', timeoutMs: 90_000, contextTokens: 6144, threads: 8 });
     const claude = aiConfig((k) => ({ AI_PROVIDER: ' Anthropic ', OLLAMA_MODEL: 'ignored' })[k]);
     expect(claude).toMatchObject({ provider: 'anthropic', model: 'claude-opus-5-5', timeoutMs: 120_000 });
     expect(aiConfig((k) => ({ AI_PROVIDER: 'something-else' })[k]).provider).toBe('ollama');
@@ -112,9 +112,15 @@ describe('asking Ollama', () => {
       stream: false,
       format: schema,
       keep_alive: '5m',
-      options: { temperature: 0, num_ctx: 8192, num_predict: 1500 },
+      options: { temperature: 0, num_ctx: 6144, num_predict: 1500 },
       messages: [{ role: 'user', content: 'Read this receipt.', images: [Buffer.from(photo).toString('base64')] }],
     });
+  });
+
+  it('tells Ollama how many CPU threads it has, when set', async () => {
+    const f = fakeFetch(() => reply('{"merchant":"x"}'));
+    await askOllama(job(), { ...cfg, threads: 8 }, { fetchImpl: f.impl });
+    expect(f.sent[0].body.options).toEqual({ temperature: 0, num_ctx: 6144, num_predict: 1500, num_thread: 8 });
   });
 
   it('a text-only job (plan drafts) sends no images', async () => {
