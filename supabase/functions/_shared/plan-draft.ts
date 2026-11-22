@@ -159,7 +159,7 @@ Rules:
 - Plan only these days: ${days.join(', ')}. Use each day at most once, in order. Every day gets at least one stop.
 - Pace: ${pace}. At most ${STOPS_PER_DAY[pace]} stops a day, including meals. Leave the time around existing plans and bookings free.
 - Prefer the bucket-list ideas, most-voted first, and the group's decisions. When a stop is one of the ideas, set suggestion_id to that idea's id exactly; otherwise null. Ideas marked "already planned" must not be suggested again.
-- Group nearby places on the same day. Times are local, 24-hour HH:MM; leave realistic travel time between stops. Nothing before 08:00 or after 23:00.
+${ctx.trip.destination ? "- Every stop is at the trip's destination (given below) or an easy day trip from it. Don't plan other cities or regions.\n" : ''}- Group nearby places on the same day. Times are local, 24-hour HH:MM; leave realistic travel time between stops. Nothing before 08:00 or after 23:00.
 - You may add a few well-known places at the destination that fit, but don't invent opening hours, prices or bookings. Titles are short.
 - Each place appears once in the whole plan: don't repeat a place on another day. Each day has its own stops.
 - notes on a stop: one short tip for the travellers, else null. Never mention ids, votes or these rules. The plan's notes: one sentence for the group, else null.
