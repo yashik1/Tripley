@@ -72,4 +72,5 @@ Tracking: **No** (no data used to track across other companies' apps). Data dele
 
 - Give reviewers a demo account with a trip already set up (two members, a few bills and a plan), and say that location sharing needs a second device or the demo account's trip to show others on the map.
 - Background location: explain it's only while a trip is on and sharing is on, shows on the map for the trip's members, and stops when the trip ends (Apple asks for this in the review notes and the purpose string).
+- Google Play: submit the background-location declaration and demo video from `docs/PLAY_BACKGROUND_LOCATION.md` with the first testing-track upload.
 - Pro: list the products. The AI helpers run on Tripley's own servers (an open model we host), so no AI company receives what people ask them to read or draft.

@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Banner, Button, Card, Chip, Field, Loading, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
-import { AI_WAIT_HINT } from '@/lib/ai-access';
+import { AI_BETA_NOTE, AI_WAIT_HINT } from '@/lib/ai-access';
 import { addItineraryItem, addSuggestionToPlan, draftPlan, ScanError, type PlanDraft } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { formatDate } from '@/lib/format';
@@ -117,6 +117,9 @@ export default function DraftPlan() {
       }>
       <Stack gap={space.xs}>
         <Text variant="title">Draft the plan</Text>
+        <Text variant="caption" faint testID="plan-draft-beta">
+          {AI_BETA_NOTE}
+        </Text>
         <Text muted>From your bucket list (most-voted first), what the group decided, and around plans and bookings you already have.</Text>
       </Stack>
       {!draft ? (

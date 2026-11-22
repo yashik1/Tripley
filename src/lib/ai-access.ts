@@ -23,5 +23,9 @@ export function aiAccess(catalogue: Pick<FunFeature, 'feature_key' | 'enabled' |
   return { canUse: false, plan: 'needs_pro', monthly: 0 };
 }
 
+/** The AI helpers are new and run on a small model: labelled so odd results don't read as bugs. */
+export const AI_BETA = 'Beta';
+export const AI_BETA_NOTE = 'Beta: the AI can be slow and get things wrong, so check what it fills in.';
+
 /** Shown while the AI reads: a small model on Tripley's own server takes its time. */
 export const AI_WAIT_HINT = 'This can take a minute or two. You can keep this screen open.';

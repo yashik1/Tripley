@@ -15,7 +15,7 @@ import { CurrencyPicker } from '@/components/CurrencyPicker';
 import { DateTimeField } from '@/components/DateTimeField';
 import { Icon } from '@/components/Icon';
 import { Avatar, Banner, Button, Card, Chip, Field, IconButton, Loading, Row, Screen, SectionTitle, Segmented, Stack, Text } from '@/components/ui';
-import { AI_WAIT_HINT, type AiAccess } from '@/lib/ai-access';
+import { AI_BETA, AI_WAIT_HINT, type AiAccess } from '@/lib/ai-access';
 import { receiptUrl, saveBill, ScanError, scanReceipt, updateStay, uploadReceipt, type SaveBillPayload } from '@/lib/api';
 import { decodePrefill, type BillPrefill } from '@/lib/stays';
 import { convertMinor, fetchExchangeRate, formatMoney, minorToInput, parseAmount } from '@/lib/currency';
@@ -473,7 +473,7 @@ function BillForm({
               <Text variant="label">Receipt photo added</Text>
               {ai.plan !== 'off' ? (
                 <Button
-                  title={ai.canUse ? 'Read items with AI' : 'Read items with AI · Pro'}
+                  title={ai.canUse ? `Read items with AI · ${AI_BETA}` : 'Read items with AI · Pro'}
                   icon="sparkles"
                   small
                   loading={scanning}

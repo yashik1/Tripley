@@ -3,6 +3,8 @@ import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
 import { uploadMyLocation } from '@/lib/api';
+import { confirm } from '@/lib/confirm';
+import { BACKGROUND_LOCATION_ACCEPT, BACKGROUND_LOCATION_DISCLOSURE, BACKGROUND_LOCATION_TITLE } from './disclosure';
 import { saveSharingState, type SharingState, type SharingStatus } from './state';
 import { LOCATION_TASK } from './task';
 
@@ -69,10 +71,18 @@ export async function applySharing(state: SharingState): Promise<SharingStatus> 
   return 'background';
 }
 
-/** Ask for location ("while using" first, then "always"). Call from a button press. */
+/**
+ * Ask for location ("while using" first, then "always"). Call from a button
+ * press. Before the "always" prompt the person sees what background location
+ * is for and agrees (Google Play's prominent disclosure); saying no keeps
+ * sharing to while the app is open.
+ */
 export async function requestLocationPermission(): Promise<'background' | 'foreground' | 'denied'> {
   const fg = await Location.requestForegroundPermissionsAsync();
   if (!fg.granted) return 'denied';
+  const already = await Location.getBackgroundPermissionsAsync().catch(() => null);
+  if (already?.granted) return 'background';
+  if (!(await confirm(BACKGROUND_LOCATION_TITLE, BACKGROUND_LOCATION_DISCLOSURE, BACKGROUND_LOCATION_ACCEPT))) return 'foreground';
   const bg = await Location.requestBackgroundPermissionsAsync().catch(() => null);
   return bg?.granted ? 'background' : 'foreground';
 }

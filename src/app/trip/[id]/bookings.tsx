@@ -10,7 +10,7 @@ import { useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 
 import { Banner, Button, Card, Chip, Loading, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
-import { AI_WAIT_HINT } from '@/lib/ai-access';
+import { AI_BETA, AI_WAIT_HINT } from '@/lib/ai-access';
 import { addBookingToPlan, deleteDocument, documentUrl, readBooking, ScanError, uploadDocument } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { bookingWhen, documentTitle, kindInfo, MAX_DOCUMENT_BYTES, sortBookings, type PickedDocument } from '@/lib/documents';
@@ -166,7 +166,7 @@ export default function Bookings() {
       {active && ai.plan !== 'off' ? (
         ai.canUse ? (
           <Card>
-            <Text variant="label">Let Tripley read a confirmation</Text>
+            <Text variant="label">Let Tripley read a confirmation · {AI_BETA}</Text>
             <Text variant="caption" muted>A PDF, a screenshot or a photo of the booking email. You check it before it’s saved.</Text>
             <Row gap={space.sm} style={{ flexWrap: 'wrap' }}>
               <Button title="Choose a file" small icon="sparkles" loading={busy === 'read-file'} onPress={() => readConfirmation(false)} testID="booking-read-file" />
