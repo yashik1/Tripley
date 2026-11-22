@@ -19,7 +19,7 @@ import { askAi, backgroundRunner, inlineWaitMs } from '../_shared/ai-provider.ts
 import { quotaDeps } from '../_shared/ai-quota.ts';
 import { envNumber } from '../_shared/env.ts';
 import { clientIp, ipLimiter } from '../_shared/http.ts';
-import { draftJsonSchema, handlePlanDraft, type PlanContext } from '../_shared/plan-draft.ts';
+import { handlePlanDraft, type PlanContext } from '../_shared/plan-draft.ts';
 import type { AiReadResult } from '../_shared/scan.ts';
 import { adminClient, userClient } from '../_shared/supabase.ts';
 
@@ -28,11 +28,11 @@ const ipAllowed = ipLimiter(envNumber('AI_SCAN_PER_IP_PER_MINUTE', 20));
 const smallModel = aiConfig((name) => Deno.env.get(name)).provider === 'ollama';
 const MAX_DAYS = envNumber('PLAN_DRAFT_MAX_DAYS', smallModel ? 5 : 14);
 
-function draft(prompt: string): Promise<AiReadResult> {
+function draft(prompt: string, schema: Record<string, unknown>): Promise<AiReadResult> {
   return askAi({
     kind: 'plan',
     prompt,
-    schema: draftJsonSchema as unknown as Record<string, unknown>,
+    schema,
     maxTokens: 4000,
     effort: (Deno.env.get('PLAN_DRAFT_EFFORT') ?? 'medium') as 'low' | 'medium' | 'high',
   });
@@ -88,6 +88,7 @@ Deno.serve((req) => {
       draft,
       today: () => new Date().toISOString().slice(0, 10),
       maxDays: MAX_DAYS,
+      strictSchema: smallModel,
       background: backgroundRunner(),
       inlineWaitMs: inlineWaitMs(),
       ipAllowed,

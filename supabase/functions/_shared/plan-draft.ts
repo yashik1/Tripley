@@ -84,6 +84,45 @@ export const draftJsonSchema = {
   },
 } as const;
 
+/**
+ * The draft's JSON schema for one request: only the chosen dates, only the
+ * trip's open bucket-list ideas, and never an empty plan. A small model
+ * follows the schema token by token, so without this it can answer with no
+ * days or with dates that aren't the trip's. `strict` (Ollama) also fixes how
+ * many days there are and caps the stops a day; Claude gets the simpler form
+ * its structured output accepts.
+ */
+export function draftSchemaFor(days: string[], ideaIds: string[], pace: Pace, strict: boolean): Record<string, unknown> {
+  const base = draftJsonSchema.properties.days.items;
+  const stopItem = base.properties.stops.items;
+  const suggestion = ideaIds.length
+    ? { anyOf: [{ type: 'string', enum: ideaIds }, { type: 'null' }], description: 'The id of the bucket-list idea this is, exactly as given, else null' }
+    : { type: 'null', description: 'Always null: there are no open bucket-list ideas' };
+  return {
+    ...draftJsonSchema,
+    properties: {
+      ...draftJsonSchema.properties,
+      days: {
+        type: 'array',
+        minItems: strict ? days.length : 1,
+        ...(strict ? { maxItems: days.length } : {}),
+        items: {
+          ...base,
+          properties: {
+            day: { type: 'string', enum: days, description: 'One of the trip days, YYYY-MM-DD' },
+            stops: {
+              type: 'array',
+              minItems: 1,
+              ...(strict ? { maxItems: STOPS_PER_DAY[pace] } : {}),
+              items: { ...stopItem, properties: { ...stopItem.properties, suggestion_id: suggestion } },
+            },
+          },
+        },
+      },
+    },
+  };
+}
+
 /** The days to plan: the trip's dates (from today if it already started), at most 14. */
 export function draftDays(trip: PlanContext['trip'], today: string): string[] {
   if (!trip.starts_on || !trip.ends_on) return [];
@@ -117,7 +156,7 @@ export function planPrompt(ctx: PlanContext, days: string[], pace: Pace, notes: 
   return `You draft a day-by-day plan for a group trip. The group reviews your draft and adds the stops they like to their shared plan.
 
 Rules:
-- Plan only these days: ${days.join(', ')}. Use each day at most once, in order.
+- Plan only these days: ${days.join(', ')}. Use each day at most once, in order. Every day gets at least one stop.
 - Pace: ${pace}. At most ${STOPS_PER_DAY[pace]} stops a day, including meals. Leave the time around existing plans and bookings free.
 - Prefer the bucket-list ideas, most-voted first, and the group's decisions. When a stop is one of the ideas, set suggestion_id to that idea's id exactly; otherwise null. Ideas marked "already planned" must not be suggested again.
 - Group nearby places on the same day. Times are local, 24-hour HH:MM; leave realistic travel time between stops. Nothing before 08:00 or after 23:00.
@@ -139,7 +178,9 @@ ${lines(ctx.stops.map((s) => `${s.day} ${s.starts_at ?? ''}${s.ends_at ? `-${s.e
 Bookings (keep these times free):
 ${lines(ctx.bookings.map((b) => `${b.kind}: ${b.title}, ${[b.start_day, b.start_time].filter(Boolean).join(' ')}${b.end_day ? ` to ${[b.end_day, b.end_time].filter(Boolean).join(' ')}` : ''}`))}
 What the group asked for: ${notes ?? 'nothing in particular'}
-</trip>`;
+</trip>
+
+Now write the plan for these ${days.length} days: ${days.join(', ')}.`;
 }
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -210,7 +251,10 @@ export interface PlanDeps {
   inlineWaitMs?: number;
   /** Reads the trip as the user; null if they can't see it. */
   loadContext: (authorization: string, tripId: string) => Promise<PlanContext | null>;
-  draft: (prompt: string) => Promise<AiReadResult>;
+  /** Asks the AI, with the JSON schema the answer must follow (see draftSchemaFor). */
+  draft: (prompt: string, schema: Record<string, unknown>) => Promise<AiReadResult>;
+  /** Fix the number of days and cap stops in the schema (small models; see draftSchemaFor). */
+  strictSchema?: boolean;
   today: () => string;
   /** The most days in one draft (default 14). */
   maxDays?: number;
@@ -300,7 +344,8 @@ export async function handlePlanDraft(req: Request, deps: PlanDeps, ip = 'unknow
 
   const job = (async (): Promise<Response> => {
     try {
-      const res = await deps.draft(planPrompt(ctx, days, pace, notes));
+      const openIdeas = ctx.ideas.filter((i) => !i.planned).map((i) => i.id);
+      const res = await deps.draft(planPrompt(ctx, days, pace, notes), draftSchemaFor(days, openIdeas, pace, deps.strictSchema ?? false));
       if (!res.ok) {
         switch (res.reason) {
           case 'busy':
@@ -314,9 +359,22 @@ export async function handlePlanDraft(req: Request, deps: PlanDeps, ip = 'unknow
         }
       }
       const parsed = DraftSchema.safeParse(res.data);
-      if (!parsed.success) return await giveBack(422, 'unreadable', 'Couldn’t draft a plan this time. Try again.');
+      if (!parsed.success) {
+        log('plan_unusable', { parsed: false });
+        return await giveBack(422, 'unreadable', 'Couldn’t draft a plan this time. Try again.');
+      }
       const draft = cleanDraft(parsed.data, ctx, days, pace);
-      if (draft.days.length === 0) return await giveBack(422, 'unreadable', 'Couldn’t draft a plan this time. Try again.');
+      if (draft.days.length === 0) {
+        // Counts only, never the content: why the answer couldn't be used.
+        const wanted = new Set(days);
+        log('plan_unusable', {
+          parsed: true,
+          returned_days: parsed.data.days.length,
+          on_trip_dates: parsed.data.days.filter((d) => wanted.has(d.day)).length,
+          returned_stops: parsed.data.days.reduce((n, d) => n + d.stops.length, 0),
+        });
+        return await giveBack(422, 'unreadable', 'Couldn’t draft a plan this time. Try again.');
+      }
       await deps.finish(userId!, requestId, draft);
       log('plan_done', { days: draft.days.length });
       return json({ draft, scans_left: (reservation as { scans_left: number }).scans_left });
