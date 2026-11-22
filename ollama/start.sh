@@ -24,4 +24,17 @@ else
   echo "could not download $MODEL; the AI helpers answer 'busy' until it's there (restart to retry)" >&2
 fi
 
+# Railway counts the kernel's cached copy of files as memory in use. On a CPU,
+# Ollama reads the model into its own memory when it loads it (no mmap), so
+# the cached copy of the model file is never needed: drop it every minute.
+# (dd with iflag=nocache and count=0 asks the kernel to forget a file's cache.)
+(
+  while true; do
+    for f in /root/.ollama/models/blobs/sha256-*; do
+      [ -f "$f" ] && dd if="$f" iflag=nocache count=0 status=none 2>/dev/null
+    done
+    sleep 60
+  done
+) &
+
 wait "$SERVER"
