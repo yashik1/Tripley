@@ -10,7 +10,8 @@ type UserWorker = { fetch(req: Request): Promise<Response> };
 declare const EdgeRuntime: { userWorkers: { create(opts: Record<string, unknown>): Promise<UserWorker> } };
 
 const FUNCTIONS = new Set(['scan-receipt', 'read-booking', 'plan-draft', 'revenuecat-webhook', 'send-push']);
-const ROOT = new URL('../', import.meta.url).pathname;
+// Where the Dockerfile copies the functions (the runtime's module URL isn't a plain file path).
+const ROOT = (Deno.env.get('FUNCTIONS_DIR') ?? '/home/deno/functions').replace(/\/?$/, '/');
 
 const number = (name: string, fallback: number) => {
   const n = Number(Deno.env.get(name) ?? '');
@@ -32,7 +33,7 @@ function isRetired(e: unknown): boolean {
   return !!Retired && e instanceof Retired;
 }
 
-console.log(JSON.stringify({ event: 'functions_started', functions: [...FUNCTIONS] }));
+console.log(JSON.stringify({ event: 'functions_started', root: ROOT, functions: [...FUNCTIONS] }));
 
 Deno.serve(async (req) => {
   const url = new URL(req.url);
@@ -60,7 +61,7 @@ Deno.serve(async (req) => {
     } catch (e) {
       // A worker that retired before taking the request: nothing ran yet, so try a fresh one.
       if (spare && isRetired(e)) return call(spare, retries - 1);
-      console.error(JSON.stringify({ event: 'function_error', function: name, error: String((e as Error)?.name ?? e) }));
+      console.error(JSON.stringify({ event: 'function_error', function: name, path: servicePath, error: String((e as Error)?.name ?? e) }));
       return fail(503, 'FUNCTION_ERROR', 'The function could not run. Try again.');
     }
   };

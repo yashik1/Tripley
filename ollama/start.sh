@@ -4,7 +4,8 @@
 # OLLAMA_MODEL here should match OLLAMA_MODEL on the functions service.
 MODEL="${OLLAMA_MODEL:-qwen3-vl:4b-instruct}"
 
-ollama serve &
+# Ollama logs to stderr; send it to stdout so Railway doesn't show every line as an error.
+ollama serve 2>&1 &
 SERVER=$!
 
 i=0
