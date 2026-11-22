@@ -388,7 +388,7 @@ Receipt reading, booking reading and plan drafts run on **our own Ollama server*
   ```
   `enabled = false` turns them off for everyone. The app reads the same row, so its buttons follow.
 - **Switches on `functions`:** `AI_PROVIDER` (`ollama`, or `anthropic` for Claude with `ANTHROPIC_API_KEY`), `OLLAMA_URL` (`http://ollama.railway.internal:11434`), `OLLAMA_MODEL`, `OLLAMA_NUM_THREAD` (set it to `ollama`'s vCPUs, 8 today: Ollama otherwise counts the whole host's cores and runs far too many threads), `OLLAMA_NUM_CTX` (6144), `AI_TIMEOUT_MS` (300000), `AI_INLINE_WAIT_MS` (8000), `PLAN_DRAFT_MAX_DAYS`.
-- **Cost:** Railway bills `ollama` for the memory and CPU it actually uses. While a request runs it uses about 4–5 GB and several vCPUs; after 5 idle minutes the model unloads and it drops to almost nothing. The model volume is about 4 GB.
+- **Cost** (measured; Railway bills about $10 per GB of memory and $20 per vCPU a month, by use): idle, `ollama` uses about 0.13 GB and no CPU, roughly $1.30 a month. Its start script drops the kernel's cached copy of the model file, which Railway would otherwise count as about 3.3 GB in use. After a request the model stays loaded for 5 minutes (about 5 GB, nearer 8 GB while it loads), so each burst of use costs roughly 1–2 cents. The model volume holds 3.4 GB.
 
 ## Production checklist (November 2026)
 

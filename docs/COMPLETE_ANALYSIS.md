@@ -20,7 +20,7 @@ This document consolidates everything: security findings, competitive landscape,
 >   - Comparison pages that name competitors need claims checked against their current apps.
 >   - Creator and campus channels are marketing work, not code.
 >   - Email confirmation needs SMTP.
->   - AI helpers in production need the edge functions deployed on Railway and an Anthropic key.
+>   - AI helpers: done (22 November 2026). They run on Tripley's own Ollama service on Railway, free for everyone for now (README, "AI helpers").
 >
 >   The README's "Production checklist" lists each step.
 ---

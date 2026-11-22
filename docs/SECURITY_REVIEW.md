@@ -101,7 +101,7 @@ Not run, or blocked:
 - Native iOS and Android builds (EAS), which need the Apple, Google and EAS accounts.
 - `expo-doctor`.
 - Supabase advisors on the live project. Production was deliberately not touched.
-- Real RevenueCat deliveries and real Anthropic calls. Both paths are tested with stand-ins.
+- Real RevenueCat deliveries. The AI helpers were checked live on 22 November 2026 (Ollama on Railway: a receipt, a booking PDF and a plan draft, with a throwaway guest); unit and browser tests use stand-ins.
 - RevenueCat's documentation could not be fetched from this environment (network blocked). The webhook keeps the "Authorization header value" scheme already used; confirm it in the RevenueCat dashboard.
 
 ## D. Product improvements
