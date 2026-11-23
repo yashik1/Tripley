@@ -209,6 +209,7 @@ Tripley runs in the Railway project **tripley**: the open-source Supabase stack 
 | `auth`, `rest`, `realtime`, `storage`, `meta` | Supabase's sign-in, REST API, live updates, file storage (volume), dashboard backend |
 | `functions` | This repo's edge functions on Supabase's edge runtime, built from `supabase/functions/Dockerfile` (Dockerfile path and watch pattern `supabase/functions/**` set on the service; healthcheck `/_internal/health`). Keys: `SUPABASE_ANON_KEY` references the website's public key (`${{web.EXPO_PUBLIC_SUPABASE_ANON_KEY}}`); the service token is signed in memory from `JWT_SECRET` (`_shared/keys.ts`), as are sign-in checks |
 | `ollama` | The AI model server, built from `ollama/Dockerfile` (watch pattern `ollama/**`, healthcheck `/api/version`, variable `PORT=11434` so the healthcheck finds it); private network only, model on a volume at `/root/.ollama` |
+| `backup` | The nightly database backup, a cron job built from `backup/Dockerfile` (see Backups below) |
 | `studio` | The Supabase dashboard |
 | `supabase` | Gateway: the public API URL (`https://supabase-production-….up.railway.app`), and Studio behind a login |
 | `web` | This repo: built with `npm run export:web` (copies the map worker into `public/`, runs `expo export --platform web`, then lists every file for the service worker with `scripts/precache-manifest.cjs`), served by `scripts/serve-web.cjs` |
@@ -274,6 +275,20 @@ To add phone sign-in later, set the `GOTRUE_EXTERNAL_PHONE_ENABLED` and `GOTRUE_
 - `/` and `/join/<code>` serving the app
 
 All 23 checks passed.
+
+### Backups
+
+Every night at 03:17 UTC the `backup` service (a Railway cron job, `scripts/backup.cjs`) dumps the whole database with `pg_dump` (custom format, compressed), checks the file reads back with `pg_restore --list`, uploads it to the Railway bucket `backups` as `db/tripley-<UTC time>.dump`, checks the upload's size, and only then deletes backups older than 14 days. It never deletes the newest one. A failure exits non-zero, so the run shows as failed in Railway, and nothing is deleted.
+
+- **Settings:** `DATABASE_URL` (as on `web`), `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `BACKUP_S3_REGION`, `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY` (references to the bucket's own variables, such as `${{backups.ACCESS_KEY_ID}}`, so they follow a key reset), `BACKUP_KEEP_DAYS` (14). Cron `17 3 * * *`, restart policy never, watch patterns `backup/**`, `scripts/backup.cjs`, `scripts/s3.cjs`.
+- **Not included:** stored files (photos, receipts, documents, feedback screenshots) live on the `storage` service's volume. Turn on Railway's volume backups for `storage` (and `db`, as a second copy) in the service's Backups tab.
+- **Tested:** `tests/db/backup.test.ts` runs the job against a local database and a stand-in bucket, then restores the dump into an empty database and checks the data, access rules and functions match.
+
+**Restoring.** Download the backup from the bucket (Railway → `backups` → the file, or any S3 tool with the bucket's keys), then:
+
+1. Try it on a copy first: `createdb restore_check` on a local Postgres 17 with Supabase's roles (`npx supabase start` gives you one), then `pg_restore --no-owner --dbname=restore_check tripley-….dump`.
+2. To put production back, stop `web`, `auth`, `rest`, `realtime`, `storage` and `functions` (so nothing writes), then restore into the `db` service with the database URL from `web`: `pg_restore --clean --if-exists --dbname="$DATABASE_URL" tripley-….dump`. Start the services again and open the app.
+3. Anything written after the backup's time is lost, so say so to the people on the affected trips.
 
 Accounts were checked the same way after they launched (21 of 21 passed): signing up and logging in with email and password, the 8-character minimum, duplicate emails and wrong passwords refused, a guest saving their account and logging in elsewhere as the same account, reset requests (with no hint whether an email has an account), and the reset link the email contains, which opens `/reset-password` on the website, works once and sets a new password.
 
