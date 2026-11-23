@@ -428,6 +428,20 @@ On the phone side:
 - **iPhone:** EAS sets up the push key when you build, once iPhone is on the plan.
 - **Web:** no push; the in-app notifications list shows everything.
 
+## Crash reports and usage analytics
+
+Both are off until their key is set, and both are small clients of our own rather than the vendors' SDKs: no native module, the same code on Android, iPhone and the web, and only what's listed below ever leaves the device.
+
+**Crash reports (Sentry), always on once set up.** `src/lib/crash-reporting.ts` catches uncaught errors, rejected promises and screens that fail to draw (the root `ErrorBoundary`, which also offers "Try again"), and posts each to Sentry's envelope endpoint (`supabase/functions/_shared/crash.ts`). A report has the error's type, message and stack, the release, the platform and the screen as a route pattern. `scrub()` removes emails, phone numbers, map points, tokens and query strings first; there's no user, no request and no breadcrumbs. At most 10 a session, one per message a minute. The edge functions' router reports a function that fails or answers 5xx (name and status only).
+- App and web: `EXPO_PUBLIC_SENTRY_DSN` on `web` (and in EAS for app builds); the web server allows its host automatically.
+- Functions: `SENTRY_DSN` on `functions`.
+- Native crashes outside JavaScript aren't caught by this; Google Play's Android vitals shows those.
+
+**Usage analytics (PostHog), only with a yes.** The home screen asks once ("Help improve Tripley?"); Profile has the switch. With a yes, `src/lib/analytics.ts` sends screen route patterns (`/trip/[id]/map`) and six named events (`trip_created`, `bill_saved`, `stop_added`, `poll_created`, `feedback_sent`, `invite_shared`) to PostHog's batch endpoint, under a random id made for this install, never the account. Events ask PostHog not to make person profiles or look up location from the IP. A no deletes the id and anything not sent.
+- `EXPO_PUBLIC_POSTHOG_KEY` (the project's public `phc_…` key) and optionally `EXPO_PUBLIC_POSTHOG_HOST` (default `https://eu.i.posthog.com`). In PostHog's project settings, turn on "Discard client IP data" too.
+
+The Privacy Policy describes each only in builds where it's switched on (`CRASH_REPORTS_ON`, `ANALYTICS_ON` in `src/lib/legal.ts`). Update the Play Data safety form the same day (`docs/PLAY_DATA_SAFETY.md`).
+
 ## Feedback and the admin page
 
 People send feedback from Profile → Send feedback (`src/app/feedback.tsx`, migration `20261206000000_feedback_admin.sql`). It goes into `public.feedback`, at most ten a day each; screenshots go into the private `feedback` bucket, in the sender's own folder. Both are deleted with the account.

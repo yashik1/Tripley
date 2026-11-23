@@ -43,6 +43,10 @@ function securityHeaders(env, https) {
     'https://api.frankfurter.dev',
     // Address and place search (src/lib/geocode.ts).
     originOf(env.EXPO_PUBLIC_GEOCODER_URL) || 'https://photon.komoot.io',
+    // Crash reports (src/lib/crash-reporting.ts), when EXPO_PUBLIC_SENTRY_DSN is set.
+    originOf(env.EXPO_PUBLIC_SENTRY_DSN),
+    // Opt-in usage analytics (src/lib/analytics.ts), when EXPO_PUBLIC_POSTHOG_KEY is set.
+    env.EXPO_PUBLIC_POSTHOG_KEY ? originOf(env.EXPO_PUBLIC_POSTHOG_HOST) || 'https://eu.i.posthog.com' : null,
     // Weather for packing suggestions (src/lib/weather.ts).
     originOf(env.EXPO_PUBLIC_WEATHER_URL) || 'https://api.met.no',
     // A famous photo of the trip's destination (src/lib/place-photo.ts); the photo itself is an image (img-src).

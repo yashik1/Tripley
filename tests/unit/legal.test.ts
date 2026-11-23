@@ -116,3 +116,27 @@ describe('the privacy policy matches what the code does', () => {
     expect(migrations).toContain('delete from public.referral_codes where user_id = new.id;');
   });
 });
+
+describe('crash reports and usage analytics in the policy', () => {
+  it('described only when switched on for the build', async () => {
+    const { vi } = await import('vitest');
+    const text = (doc: { sections: { blocks: unknown[] }[] }) => JSON.stringify(doc.sections);
+    vi.resetModules();
+    const off = await import('../../src/lib/legal');
+    expect(text(off.PRIVACY)).not.toMatch(/Sentry|PostHog|Crash reports|only if you say yes/);
+    vi.stubEnv('EXPO_PUBLIC_SENTRY_DSN', 'https://abc@o1.ingest.de.sentry.io/123');
+    vi.stubEnv('EXPO_PUBLIC_POSTHOG_KEY', 'phc_abcdefghijklmnopqrstuvwxyz0123456789');
+    vi.resetModules();
+    try {
+      const on = await import('../../src/lib/legal');
+      expect(on.CRASH_REPORTS_ON && on.ANALYTICS_ON).toBe(true);
+      const all = text(on.PRIVACY);
+      for (const want of ['Crash reports.', 'Sentry: crash reports', 'Usage, only if you say yes.', 'PostHog (in the EU)', 'Turn usage analytics on or off at any time in Profile', 'random number for this device']) {
+        expect(all).toContain(want);
+      }
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
+  });
+});

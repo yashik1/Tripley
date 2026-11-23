@@ -3,6 +3,7 @@
  * actions, reminders worked out from the group's real data, recent activity,
  * and the rest of your trips. New users get a short onboarding instead.
  */
+import { AnalyticsPrompt } from '@/components/Analytics';
 import { useQueryClient } from '@tanstack/react-query';
 import { router, Stack as RouterStack } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -105,6 +106,7 @@ export function Dashboard() {
         }}
       />
       <Screen refreshControl={<RefreshControl refreshing={trips.isRefetching} onRefresh={refresh} />}>
+        <AnalyticsPrompt />
         {/* A. Welcome */}
         <Row gap={space.md} align="center">
           <Pressable accessibilityRole="button" accessibilityLabel="Your profile" onPress={() => router.push('/profile')} testID="home-profile">

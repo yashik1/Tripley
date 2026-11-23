@@ -36,7 +36,7 @@ For Play Console → Policy → App content → Data safety. They follow the Pri
 
 ## When crash reports and analytics are switched on
 
-Month 1 adds crash reports (Sentry) and opt-in usage analytics (PostHog). They're off until their keys are set. On the day each is switched on, update the form (and the Privacy Policy):
+Crash reports (Sentry) and opt-in usage analytics (PostHog) are built in and off until their keys are set (README, "Crash reports and usage analytics"). The Privacy Policy adds them by itself in a build that has them on; on the day each is switched on, update this form:
 
 - **Crash logs and diagnostics (Sentry):** Collected yes, shared no (Sentry is a service provider), required, purpose "Analytics" and "App functionality". Locations, emails and trip content are removed before sending.
 - **App interactions (PostHog):** Collected yes, shared no, **optional** (asked on first launch, can be switched off in settings), purpose "Analytics". Screen and feature names only: never locations, bills or trip content.

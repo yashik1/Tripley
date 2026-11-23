@@ -4,6 +4,7 @@ import { Contact } from 'expo-contacts';
 import { useState } from 'react';
 import { Linking, Platform, Share, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
+import { trackFeature } from '@/lib/analytics';
 
 import { defaultCountry, PhoneInput, toE164 } from '@/components/PhoneInput';
 import { Avatar, Banner, Button, Card, Chip, Field, Row, Screen, SectionTitle, Segmented, Stack, Text } from '@/components/ui';
@@ -43,6 +44,7 @@ export default function Invite() {
       return;
     }
     await Share.share(Platform.OS === 'ios' ? { message: text, url: link } : { message: text }).catch(() => undefined);
+    trackFeature('invite_shared');
   };
 
   const describe = (r: InviteResult, who: string, smsTo?: string) => {

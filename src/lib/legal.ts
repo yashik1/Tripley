@@ -10,8 +10,17 @@
  * Railway `web` service, then redeploy). Until it is set, the pages point
  * people to what they can do themselves in the app.
  */
+import { analyticsConfig } from './analytics-core';
+import { parseDsn } from './crash';
 
-export const LEGAL_UPDATED = '22 November 2026';
+export const LEGAL_UPDATED = '23 November 2026';
+
+// Crash reports and usage analytics are described only in builds that have
+// them switched on (src/lib/crash-reporting.ts, src/lib/analytics.ts).
+export const CRASH_REPORTS_ON = parseDsn(process.env.EXPO_PUBLIC_SENTRY_DSN) !== null;
+const ANALYTICS = analyticsConfig(process.env.EXPO_PUBLIC_POSTHOG_KEY, process.env.EXPO_PUBLIC_POSTHOG_HOST);
+export const ANALYTICS_ON = ANALYTICS !== null;
+const ANALYTICS_WHERE = ANALYTICS && /(^|\.)eu\./.test(new URL(ANALYTICS.host).hostname) ? ' (in the EU)' : '';
 
 /** One paragraph (optionally with a bold lead-in) or a bulleted list. */
 export type LegalBlock = { text: string; lead?: string } | { list: string[] };
@@ -138,6 +147,22 @@ export const PRIVACY: LegalDoc = {
           lead: 'Technical data.',
           text: 'Like any website, our servers receive your IP address, details of your browser or app, and the requests you make. These are kept in server logs for security and troubleshooting.',
         },
+        ...(CRASH_REPORTS_ON
+          ? [
+              {
+                lead: 'Crash reports.',
+                text: 'If the app hits an error, we get a report: the error, the name of the screen, the app version and your device type. Emails, phone numbers, addresses and map points are removed from it first, and it isn’t linked to your account.',
+              },
+            ]
+          : []),
+        ...(ANALYTICS_ON
+          ? [
+              {
+                lead: 'Usage, only if you say yes.',
+                text: 'Which screens and features get used (for example, that a bill was saved, not the bill), with a random number made for this device, the app version and your device type. Not linked to your account, and never your trips, bills, location or anything you type.',
+              },
+            ]
+          : []),
         {
           lead: 'Contacts.',
           text: 'If you pick a friend from your phone’s contacts to invite them, only the phone number you picked is used, to find their Tripley account. We don’t upload or store your address book.',
@@ -206,6 +231,12 @@ export const PRIVACY: LegalDoc = {
             'Photon by komoot: address and place search. It receives what you type into a search box, a rough area to search near (such as the trip’s destination) and your IP address, not the location you share.',
             'Frankfurter: exchange rates. No personal data is sent.',
             'MET Norway (the Norwegian Meteorological Institute): the weather forecast for packing suggestions, when a trip starts within about nine days. It receives the map point of the trip’s destination, rounded to about a kilometre, and your IP address, not the trip’s dates or the location you share.',
+            ...(CRASH_REPORTS_ON
+              ? ['Sentry: crash reports. It receives the error report described above and your IP address, which it doesn’t store with the report.']
+              : []),
+            ...(ANALYTICS_ON
+              ? [`PostHog${ANALYTICS_WHERE}: usage analytics, only if you say yes. It receives the usage described above and your IP address, which it isn’t asked to use for location.`]
+              : []),
             'Wikipedia and Wikimedia Commons: a famous photo of the trip’s destination, shown with its photographer’s credit. They receive the destination’s name when the organizer’s device looks the photo up, and your IP address when a photo is shown, not the location you share.',
           ],
         },
@@ -266,6 +297,7 @@ export const PRIVACY: LegalDoc = {
           list: [
             'See and correct your profile, payment details and notification settings in Profile.',
             'Pause location sharing, and turn off location, camera, photos, contacts or notification access in your device settings.',
+            ...(ANALYTICS_ON ? ['Turn usage analytics on or off at any time in Profile. It’s off unless you say yes.'] : []),
             'Delete your own posts and comments, and leave a trip.',
             'Delete your account and the data that goes with it, in Profile, then Delete account. It takes effect straight away.',
             'Ask us for a copy of your data, to correct it, or object to how we use it, using “Contact us”. We reply within one month, or sooner if your law requires.',
@@ -324,7 +356,7 @@ export const PRIVACY: LegalDoc = {
       heading: 'Cookies and storage on your device',
       blocks: [
         {
-          text: 'Tripley doesn’t use advertising or analytics cookies. The website keeps your sign-in and an offline copy of your trips in your browser’s storage, and its offline helper saves the app’s files and recent map images so Tripley works without a connection. Clearing this site’s data removes them; a guest account can’t be recovered after that.',
+          text: `Tripley doesn’t use advertising or analytics cookies. The website keeps your sign-in and an offline copy of your trips in your browser’s storage, and its offline helper saves the app’s files and recent map images so Tripley works without a connection.${ANALYTICS_ON ? ' If you say yes to usage analytics, your answer and the random number for this device are kept there too.' : ''} Clearing this site’s data removes them; a guest account can’t be recovered after that.`,
         },
       ],
     },

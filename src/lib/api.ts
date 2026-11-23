@@ -6,6 +6,7 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
 
 import { extensionFor, type ReadBooking } from './documents';
+import { trackFeature } from './analytics';
 import type { AdminOverview, FeedbackItem } from './feedback';
 import { findPlacePhoto } from './place-photo';
 import { Platform } from 'react-native';
@@ -163,9 +164,9 @@ export async function createTrip(input: {
   theme?: Trip['theme'];
 }): Promise<Trip> {
   const organizer_id = await uid();
-  return check(
-    await supabase.from('trips').insert({ ...input, organizer_id }).select('*').single(),
-  ) as Trip;
+  const trip = check(await supabase.from('trips').insert({ ...input, organizer_id }).select('*').single()) as Trip;
+  trackFeature('trip_created');
+  return trip;
 }
 
 export async function updateTrip(
@@ -382,7 +383,9 @@ export type SaveBillPayload = {
 };
 
 export async function saveBill(payload: SaveBillPayload): Promise<string> {
-  return check(await supabase.rpc('save_bill', { p: payload })) as string;
+  const id = check(await supabase.rpc('save_bill', { p: payload })) as string;
+  trackFeature('bill_saved');
+  return id;
 }
 
 export async function deleteBill(billId: string): Promise<void> {
@@ -724,7 +727,7 @@ export async function createPoll(
   allowChange: boolean,
   multiple = false,
 ): Promise<string> {
-  return check(
+  const id = check(
     await supabase.rpc('create_poll', {
       p_trip: tripId,
       p_question: question,
@@ -734,6 +737,8 @@ export async function createPoll(
       p_multiple: multiple,
     }),
   ) as string;
+  trackFeature('poll_created');
+  return id;
 }
 
 /** A ranked poll: everyone puts the options in order. */
@@ -902,7 +907,9 @@ export async function addItineraryItemOnce(tripId: string, input: ItineraryInput
 }
 
 export async function addItineraryItem(tripId: string, input: ItineraryInput): Promise<ItineraryItem> {
-  return check(await supabase.from('itinerary_items').insert({ trip_id: tripId, ...input }).select('*').single()) as ItineraryItem;
+  const item = check(await supabase.from('itinerary_items').insert({ trip_id: tripId, ...input }).select('*').single()) as ItineraryItem;
+  trackFeature('stop_added');
+  return item;
 }
 
 export async function updateItineraryItem(id: string, input: Partial<ItineraryInput>): Promise<void> {
@@ -1206,6 +1213,7 @@ export async function sendFeedback(input: {
     if (path) await supabase.storage.from('feedback').remove([path]);
     throw error;
   }
+  trackFeature('feedback_sent');
 }
 
 export async function isAppAdmin(): Promise<boolean> {

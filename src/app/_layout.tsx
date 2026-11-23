@@ -3,13 +3,15 @@ import '@/location/task';
 
 import { QueryClient } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider, router } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, router, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, type ReactNode } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { Loading } from '@/components/ui';
+import { Button, Loading, Screen, Stack as Column, Text } from '@/components/ui';
 import { isConfigured } from '@/config';
+import { trackScreen } from '@/lib/analytics';
+import { installCrashReporting, reportError, setCrashScreen } from '@/lib/crash-reporting';
 import { persistOptions } from '@/lib/device-data';
 import { registerServiceWorker } from '@/lib/pwa';
 import { useNotificationsRealtime } from '@/lib/queries';
@@ -34,6 +36,25 @@ const queryClient = new QueryClient({
 // the copy is tied to one account (src/lib/device-data.ts, cache-policy.ts).
 
 registerServiceWorker();
+// Crash reports (only with EXPO_PUBLIC_SENTRY_DSN; scrubbed: src/lib/crash.ts).
+installCrashReporting();
+
+/** A screen that failed to draw: reported, with a way back. */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => {
+    reportError(error);
+  }, [error]);
+  return (
+    <Screen>
+      <Column gap={12}>
+        <Text variant="title">Something went wrong</Text>
+        <Text muted>This screen couldn’t open. Try again, or go back to your trips.</Text>
+        <Button title="Try again" onPress={retry} testID="error-retry" />
+        <Button title="Go to my trips" kind="secondary" onPress={() => router.replace('/')} />
+      </Column>
+    </Screen>
+  );
+}
 
 export default function RootLayout() {
   return (
@@ -80,6 +101,13 @@ function SignedInServices({ userId, children }: { userId: string | null; childre
 function AppNavigator() {
   const { ready, session, profile } = useAuth();
   const t = useTheme();
+  const pathname = usePathname();
+
+  useEffect(() => {
+    setCrashScreen(pathname);
+    // Only with consent, and only the route pattern (src/lib/analytics.ts).
+    trackScreen(pathname);
+  }, [pathname]);
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => undefined);

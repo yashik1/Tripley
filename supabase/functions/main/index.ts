@@ -6,6 +6,8 @@
 // (EdgeRuntime.waitUntil) while a small model reads, so each worker may live
 // for a few minutes after it answers.
 
+import { parseDsn, sendCrash } from '../_shared/crash.ts';
+
 type UserWorker = { fetch(req: Request): Promise<Response> };
 declare const EdgeRuntime: { userWorkers: { create(opts: Record<string, unknown>): Promise<UserWorker> } };
 
@@ -33,7 +35,13 @@ function isRetired(e: unknown): boolean {
   return !!Retired && e instanceof Retired;
 }
 
-console.log(JSON.stringify({ event: 'functions_started', root: ROOT, functions: [...FUNCTIONS] }));
+// Crash reports (only with SENTRY_DSN): a function that fails or answers 5xx,
+// by name and status only (never the request or its answer).
+const SENTRY = parseDsn(Deno.env.get('SENTRY_DSN'));
+const report = (name: string, error: Error) =>
+  sendCrash(error, { release: `functions@${Deno.env.get('RAILWAY_GIT_COMMIT_SHA')?.slice(0, 7) ?? 'local'}`, environment: Deno.env.get('SENTRY_ENVIRONMENT') ?? 'production', platform: 'deno', source: `functions/${name}` }, SENTRY);
+
+console.log(JSON.stringify({ event: 'functions_started', root: ROOT, functions: [...FUNCTIONS], crash_reports: SENTRY !== null }));
 
 Deno.serve(async (req) => {
   const url = new URL(req.url);
@@ -57,11 +65,14 @@ Deno.serve(async (req) => {
         forceCreate: false,
         context: { importMapPath: `${servicePath}/deno.json`, supervisor: { requestAbsentTimeoutMs: IDLE_MS } },
       });
-      return await worker.fetch(request);
+      const res = await worker.fetch(request);
+      if (res.status >= 500) void report(name, Object.assign(new Error(`${name} answered ${res.status}`), { name: 'FunctionError' }));
+      return res;
     } catch (e) {
       // A worker that retired before taking the request: nothing ran yet, so try a fresh one.
       if (spare && isRetired(e)) return call(spare, retries - 1);
       console.error(JSON.stringify({ event: 'function_error', function: name, path: servicePath, error: String((e as Error)?.name ?? e) }));
+      void report(name, Object.assign(new Error(`${name} could not run`), { name: String((e as Error)?.name ?? 'WorkerError') }));
       return fail(503, 'FUNCTION_ERROR', 'The function could not run. Try again.');
     }
   };
