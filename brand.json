@@ -1,0 +1,9 @@
+{
+  "name": "Tripley",
+  "slug": "tripley",
+  "scheme": "tripley",
+  "androidPackage": "app.tripley",
+  "iosBundleId": "app.tripley",
+  "domain": "tripley.app",
+  "tagline": "Everything for a group trip"
+}

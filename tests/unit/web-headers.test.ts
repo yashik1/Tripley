@@ -86,3 +86,32 @@ describe('search engines', () => {
     if (prev !== undefined) process.env.EXPO_PUBLIC_APP_DOMAIN = prev;
   });
 });
+
+describe('app links (/.well-known)', () => {
+  const { assetLinks, appleAppSiteAssociation } = createRequire(import.meta.url)('../../scripts/serve-web.cjs') as {
+    assetLinks: (env: Record<string, string | undefined>) => unknown;
+    appleAppSiteAssociation: (env: Record<string, string | undefined>) => unknown;
+  };
+  const brand = createRequire(import.meta.url)('../../brand.json') as { androidPackage: string; iosBundleId: string };
+  const print = Array.from({ length: 32 }, (_, i) => (i * 7 + 16).toString(16).toUpperCase().padStart(2, '0').slice(-2)).join(':');
+
+  it('nothing until the signing fingerprint or team id is set', () => {
+    expect(assetLinks({})).toBeNull();
+    expect(assetLinks({ ANDROID_CERT_SHA256: 'YOUR_ANDROID_SIGNING_CERT_SHA256' })).toBeNull();
+    expect(appleAppSiteAssociation({})).toBeNull();
+    expect(appleAppSiteAssociation({ APPLE_TEAM_ID: 'YOUR_TEAM' })).toBeNull();
+  });
+
+  it('the app ids come from brand.json; several fingerprints allowed', () => {
+    expect(assetLinks({ ANDROID_CERT_SHA256: `${print.toLowerCase()}, ${print}` })).toEqual([
+      {
+        relation: ['delegate_permission/common.handle_all_urls'],
+        target: { namespace: 'android_app', package_name: brand.androidPackage, sha256_cert_fingerprints: [print, print] },
+      },
+    ]);
+    expect(appleAppSiteAssociation({ APPLE_TEAM_ID: 'ABCDE12345' })).toMatchObject({
+      applinks: { details: [{ appIDs: [`ABCDE12345.${brand.iosBundleId}`] }] },
+      webcredentials: { apps: [`ABCDE12345.${brand.iosBundleId}`] },
+    });
+  });
+});

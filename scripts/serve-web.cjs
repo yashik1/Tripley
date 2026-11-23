@@ -3,7 +3,9 @@
  * Serves the exported web app (dist/) for hosting on Railway or any Node host.
  * - Unknown paths fall back to index.html (client-side routing, e.g. /join/<code>)
  *   but a missing file (a path with an extension) is a 404, not the HTML page
- * - /.well-known/* (iOS universal links, Android app links) served as JSON
+ * - /.well-known/assetlinks.json and apple-app-site-association (Android app
+ *   links, iOS universal links), made from brand.json and ANDROID_CERT_SHA256 /
+ *   APPLE_TEAM_ID; a 404 until those are set
  * - Fingerprinted assets under /_expo/static and /assets get long cache headers
  * - Security headers on every response: a Content-Security-Policy limited to
  *   this site, the Supabase API, the map tiles and the exchange-rate service;
@@ -14,6 +16,8 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+
+const brand = require('../brand.json');
 
 function originOf(u) {
   try {
@@ -77,7 +81,33 @@ function securityHeaders(env, https) {
   };
 }
 
-module.exports = { securityHeaders, robotsTxt, sitemapXml, publicOrigin };
+/**
+ * Android app links: which app may open this site's /join links. ANDROID_CERT_SHA256
+ * is the app signing key's SHA-256 fingerprint (Play Console → App integrity),
+ * several separated by commas. Null until it's set.
+ */
+function assetLinks(env) {
+  const prints = String(env.ANDROID_CERT_SHA256 || '')
+    .split(',')
+    .map((x) => x.trim().toUpperCase())
+    .filter((x) => /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(x));
+  if (!prints.length) return null;
+  const pkg = env.TRIPLEY_BUNDLE_ID || brand.androidPackage;
+  return [{ relation: ['delegate_permission/common.handle_all_urls'], target: { namespace: 'android_app', package_name: pkg, sha256_cert_fingerprints: prints } }];
+}
+
+/** iOS universal links for /join, once APPLE_TEAM_ID is set. */
+function appleAppSiteAssociation(env) {
+  const team = String(env.APPLE_TEAM_ID || '').trim();
+  if (!/^[A-Z0-9]{10}$/.test(team)) return null;
+  const app = `${team}.${env.TRIPLEY_BUNDLE_ID || brand.iosBundleId}`;
+  return {
+    applinks: { details: [{ appIDs: [app], components: [{ '/': '/join/*', comment: 'Trip invite links open the app' }] }] },
+    webcredentials: { apps: [app] },
+  };
+}
+
+module.exports = { securityHeaders, robotsTxt, sitemapXml, publicOrigin, assetLinks, appleAppSiteAssociation };
 
 const root = path.resolve(process.argv[2] || 'dist');
 const port = Number(process.env.PORT || 8081);
@@ -101,7 +131,7 @@ const TYPES = {
 };
 
 /** Pages anyone can read (the rest needs an account, or is someone's trip). */
-const PUBLIC_PAGES = ['/', '/why-tripley', '/privacy', '/terms', '/sign-up', '/sign-in'];
+const PUBLIC_PAGES = ['/', '/why-tripley', '/privacy', '/terms', '/account-deletion', '/sign-up', '/sign-in'];
 
 /** This site's address: the configured domain, else the host the request came to. */
 function publicOrigin(req) {
@@ -145,6 +175,17 @@ const server = http.createServer((req, res) => {
         .end(req.method === 'HEAD' ? undefined : body);
       return;
     }
+    if (urlPath === '/.well-known/assetlinks.json' || urlPath === '/.well-known/apple-app-site-association') {
+      const body = urlPath.endsWith('.json') ? assetLinks(process.env) : appleAppSiteAssociation(process.env);
+      if (!body) {
+        res.writeHead(404, { ...security, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache' }).end('Not found');
+        return;
+      }
+      res
+        .writeHead(200, { ...security, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600' })
+        .end(req.method === 'HEAD' ? undefined : JSON.stringify(body, null, 2));
+      return;
+    }
     let file = path.join(root, path.normalize(urlPath));
     if (!file.startsWith(root)) {
       res.writeHead(403, security).end('Forbidden');
@@ -183,7 +224,7 @@ const server = http.createServer((req, res) => {
 });
 
 // Listen on IPv6 + IPv4 where available (Railway), else IPv4 only.
-server.once('listening', () => console.log(`Tripley web serving ${root} on port ${port}`));
+server.once('listening', () => console.log(`${brand.name} web serving ${root} on port ${port}`));
 server.once('error', (err) => {
   if (err.code !== 'EAFNOSUPPORT') throw err;
   server.listen(port, '0.0.0.0');

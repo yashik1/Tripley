@@ -6,6 +6,7 @@
  * The organizer's device looks it up once and saves it on the trip, so
  * everyone sees the same photo and members' devices never ask Wikipedia.
  */
+import { APP_USER_AGENT } from '../brand';
 import { splitDestination } from './trip-fun';
 
 export type PlacePhoto = {
@@ -58,7 +59,7 @@ type Fetch = typeof fetch;
 const headers = () => ({
   Accept: 'application/json',
   // Wikimedia asks apps to say who they are (no personal data here).
-  'Api-User-Agent': `Tripley (https://${process.env.EXPO_PUBLIC_APP_DOMAIN || 'tripley.app'})`,
+  'Api-User-Agent': APP_USER_AGENT,
 });
 
 async function getJson(fetchImpl: Fetch, base: string, params: Record<string, string>, signal?: AbortSignal): Promise<unknown> {

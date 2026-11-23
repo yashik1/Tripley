@@ -8,7 +8,7 @@ A starting point for the store listings (from docs/COMPLETE_ANALYSIS.md, Growth:
 |---|---|---|
 | App name | Tripley: Group Trip Planner | 30 |
 | Subtitle (App Store) | Plan, map and split together | 30 |
-| Short description (Play) | Plan group trips together: polls, dates, a live map, bookings and fair bill splits. | 80 |
+| Short description (Play) | Everything for a group trip: plan together, see friends on a map, split bills. | 80 |
 
 ## Keywords (App Store, 100 characters, comma-separated, no spaces)
 
@@ -18,7 +18,7 @@ Avoid competitor names in keywords (Apple rejects them).
 
 ## Description
 
-> Group trips without the "where are you?" texts and the spreadsheet at the end.
+> **Everything for a group trip.** No more "where are you?" texts, and no spreadsheet at the end.
 >
 > **Decide together.** Suggest places, vote, run polls (one choice, several or ranked) and put the winner into the plan in two taps. Find the days everyone can go on a shared calendar.
 >
@@ -64,9 +64,10 @@ Match these to the Privacy Policy (`src/lib/legal.ts`); update both together.
 | Travel passport (places you've been) | Yes (only what you add) | Yes | App functionality | Typed or picked by you, not read from the device; only you see it |
 | Contacts | No | | | Only the one number you pick is used, not uploaded |
 | Identifiers | Yes (push token) | Yes | App functionality | |
-| Diagnostics / analytics / ads | No | | | No analytics or ad SDKs |
+| Feedback you send | Yes (only if you send it) | Yes | App functionality, product improvement | Message, optional screenshot, the screen's name, app version, device type; only the Tripley team reads it |
+| Diagnostics / analytics / ads | No | | | No analytics or ad SDKs yet. When crash reports or opt-in analytics are switched on, update this row: see `docs/PLAY_DATA_SAFETY.md` |
 
-Tracking: **No** (no data used to track across other companies' apps). Data deletion: in the app (Profile → Delete account).
+Tracking: **No** (no data used to track across other companies' apps). Data deletion: in the app (Profile → Delete account), and the public page `https://<your domain>/account-deletion` for Google Play's "Delete account URL". Google Play's form, question by question: `docs/PLAY_DATA_SAFETY.md`.
 
 ## Review notes
 

@@ -93,7 +93,7 @@ supabase/functions/      scan-receipt, read-booking, plan-draft, send-push, reve
 supabase/config.toml     auth providers, redirect URLs, function settings
 tests/unit/              split / balances / currency / pay links (Vitest)
 tests/db/                database + access rules, on a local Postgres
-public/.well-known/      iOS universal links + Android app links (fill in your IDs)
+brand.json              the app's name, app ids, link scheme and domain (see Renaming the app)
 ```
 
 ---
@@ -160,7 +160,7 @@ In the Supabase dashboard:
 | `EXPO_PUBLIC_APP_DOMAIN` | Your domain, e.g. `tripley.app` (invite links: `https://<domain>/join/<code>`) |
 | `EXPO_PUBLIC_MAP_STYLE_URL` | Optional; defaults to OpenFreeMap |
 | `EXPO_PUBLIC_REVENUECAT_IOS_KEY` / `_ANDROID_KEY` / `_WEB_KEY` | RevenueCat public SDK keys |
-| `TRIPLEY_BUNDLE_ID` | Defaults to `app.tripley` |
+| `TRIPLEY_BUNDLE_ID` | Overrides the app id from `brand.json` (`app.tripley` today) for one build |
 | `EAS_PROJECT_ID` | From `npx eas-cli init` (needed for push notifications) |
 
 ### 4. Run it
@@ -188,7 +188,7 @@ The app logs in to RevenueCat with the Supabase user id; the webhook keeps `acco
 
 ### 6. Links that open the app
 
-Fill in `public/.well-known/apple-app-site-association` (your Apple Team ID) and `public/.well-known/assetlinks.json` (your Android signing certificate SHA-256, from `npx eas-cli credentials`), deploy the web app to your domain, and set `EXPO_PUBLIC_APP_DOMAIN`. Invite links then open the app when it's installed, and the website otherwise.
+On the `web` service set `ANDROID_CERT_SHA256` (the app signing key's SHA-256 fingerprint: Play Console → Test and release → App integrity → App signing; add the upload key's too, comma-separated, for builds you install yourself) and, for iPhone, `APPLE_TEAM_ID`. The web server then answers `/.well-known/assetlinks.json` and `/.well-known/apple-app-site-association` with the ids from `brand.json` (a 404 until they're set). Deploy the web app to your domain and set `EXPO_PUBLIC_APP_DOMAIN`. Invite links then open the app when it's installed, and the website otherwise.
 
 ### 7. Deploy the web app
 
@@ -369,6 +369,29 @@ Every browser suite fails if the site's Content-Security-Policy blocks anything.
 
 ---
 
+## Renaming the app
+
+The name, the Android package, the iOS bundle id, the link scheme and the domain are all in `brand.json`. `app.config.ts`, the web server's app-link files and the app's own code read it from there. To rename (the app id can't change once it's in a store, so do this before the first Play upload):
+
+```bash
+node scripts/rename.cjs --name Kawan --domain joinkawan.com --package com.joinkawan.app
+```
+
+That lists what would change. Add `--write` to do it: it updates `brand.json` and the name in the app's wording, the edge functions, the docs and the tests (the word on its own, not inside code names, paths or links). It leaves alone the database migrations (applied once, never edited: a later migration can change a message), storage keys on people's devices (`tripley.cache…`: renaming them would drop their offline copy) and the Railway service names. Then:
+
+1. `npx tsc --noEmit`, `npx expo lint` and `npm test`, and read the diff.
+2. Replace the icons in `assets/images/` and `public/icons/` if the look changes.
+3. Point the new domain at the `web` service, set `EXPO_PUBLIC_APP_DOMAIN` and the auth site URL to it, and redeploy.
+4. Build again (`npx eas-cli@latest build`): the new package is a new app to the stores.
+
+## Google Play
+
+- `eas.json`: `production` builds an app bundle (AAB) for Play, `preview` an APK to install directly; `submit.production` sends builds to the closed-testing track as drafts.
+- `docs/PLAY_CLOSED_TEST.md`: the first upload, the 12-tester, 14-day closed test, and app content.
+- `docs/PLAY_DATA_SAFETY.md`: the Data safety form, question by question.
+- `docs/PLAY_BACKGROUND_LOCATION.md`: the background-location declaration and demo video.
+- Account deletion URL: `https://<your domain>/account-deletion` (public, no sign-in).
+
 ## App store notes
 
 Both stores review background location. Suggested wording for the review notes / Play declaration:
@@ -386,7 +409,7 @@ Google Play also asks for a short video showing the in-app explanation and permi
 - Bills, payments, plans, ideas and polls stay in shared trips so balances still add up. They show as "Former member", backed by an empty placeholder profile.
 - It does not cancel a Tripley Pro subscription (the screen says so), and a debt to or from the person can no longer be marked as paid from their side.
 
-For Google Play's "account deletion URL", link to `https://<your domain>/privacy`, which explains the steps.
+For Google Play's "account deletion URL", link to `https://<your domain>/account-deletion`: a public page with the steps and what is deleted or kept (`src/app/account-deletion.tsx`).
 
 Still needed before submitting to the stores:
 

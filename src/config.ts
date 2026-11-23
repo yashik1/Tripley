@@ -1,10 +1,12 @@
 import Constants from 'expo-constants';
 
+import { APP_DOMAIN } from './brand';
+
 /** Runtime configuration from EXPO_PUBLIC_* environment variables (see .env.example). */
 export const config = {
   supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL ?? '',
   supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '',
-  appDomain: process.env.EXPO_PUBLIC_APP_DOMAIN || 'tripley.app',
+  appDomain: APP_DOMAIN,
   mapStyleUrl: process.env.EXPO_PUBLIC_MAP_STYLE_URL || 'https://tiles.openfreemap.org/styles/liberty',
   revenueCat: {
     ios: process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY ?? '',

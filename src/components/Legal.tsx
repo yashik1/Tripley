@@ -2,6 +2,7 @@ import { Link, router } from 'expo-router';
 import { useEffect } from 'react';
 import { Platform, View } from 'react-native';
 
+import { APP_NAME } from '@/brand';
 import { contactBlocks, LEGAL_UPDATED, supportEmail, type LegalBlock, type LegalDoc } from '@/lib/legal';
 import { space, useTheme } from '@/theme';
 import { Card, Row, Screen, Stack, Text } from './ui';
@@ -28,7 +29,7 @@ function Block({ block }: { block: LegalBlock }) {
   );
 }
 
-/** A full Privacy Policy or Terms of Use page, readable signed in or out. */
+/** A full Privacy Policy, Terms of Use or account deletion page, readable signed in or out. */
 export function LegalPage({ doc }: { doc: LegalDoc }) {
   const t = useTheme();
   const email = supportEmail();
@@ -36,7 +37,7 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
     const before = document.title;
-    document.title = `${doc.title} · Tripley`;
+    document.title = `${doc.title} · ${APP_NAME}`;
     return () => {
       document.title = before;
     };

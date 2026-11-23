@@ -17,7 +17,7 @@ export const LEGAL_UPDATED = '22 November 2026';
 export type LegalBlock = { text: string; lead?: string } | { list: string[] };
 export type LegalSection = { id: string; heading: string; blocks: LegalBlock[] };
 export type LegalDoc = {
-  kind: 'privacy' | 'terms';
+  kind: 'privacy' | 'terms' | 'deletion';
   title: string;
   /** "The short version", shown first. */
   summary: string[];
@@ -54,6 +54,13 @@ export function contactBlocks(email: string | null): LegalBlock[] {
     },
   ];
 }
+
+// What deleting an account does: the Privacy Policy and the deletion page say the same.
+const DELETED_WITH_ACCOUNT =
+  'your sign-in details, name, payment details, posts, comments, photos, scrapbook memories, food finds, songs, award votes, passport stamps, documents, private bookings, packing lists, templates, invite code, feedback and location are deleted straight away. Trips nobody else is on are deleted too.';
+const KEPT_AFTER_DELETION =
+  'On shared trips, bills, payments and plans stay in the group’s records under the name “Former member”, so everyone’s balances still add up.';
+const BACKUPS_KEPT = 'Copies in our nightly database backups are deleted after 14 days.';
 
 // ---------------------------------------------------------------- privacy
 
@@ -242,8 +249,8 @@ export const PRIVACY: LegalDoc = {
             'Shared location: until the trip ends or you leave it (see above).',
             'AI results (receipts, bookings, plan drafts): one day. Request records: 90 days.',
             'Your account and trips: for as long as you have an account. Trip records such as bills, payments and plans are shared with your group, so what you added to a trip stays for the others after you leave it.',
-            'When you delete your account, your sign-in details, name, payment details, posts, comments, photos, scrapbook memories, food finds, songs, award votes, passport stamps, documents, private bookings, packing lists, templates, invite code, feedback and location are deleted straight away. Trips nobody else is on are deleted too. On shared trips, bills, payments and plans stay in the group’s records under the name “Former member”, so everyone’s balances still add up.',
-            'Any copies in backups are overwritten as the backups are replaced.',
+            `When you delete your account, ${DELETED_WITH_ACCOUNT} ${KEPT_AFTER_DELETION}`,
+            BACKUPS_KEPT,
             'Server logs: kept only for a limited time by our hosting provider.',
             'Data on your device: the copy kept for offline use, documents you keep offline, and plans or bills waiting to sync are tied to your account and removed when you sign out.',
           ],
@@ -511,6 +518,56 @@ export const TERMS: LegalDoc = {
         },
         {
           text: 'If part of these terms can’t be enforced, the rest still applies. If we don’t enforce something straight away, we can still do so later. We may transfer these terms to someone who takes over Tripley, and they must keep your rights under them.',
+        },
+      ],
+    },
+  ],
+};
+
+// ---------------------------------------------------------------- account deletion
+
+/** The public page Google Play links to: how to delete your account, and what happens. */
+export const ACCOUNT_DELETION: LegalDoc = {
+  kind: 'deletion',
+  title: 'Delete your Tripley account',
+  summary: [
+    'You can delete your Tripley account yourself, at any time, in the app or on this website. It happens straight away.',
+    'Your personal data is deleted. Bills, payments and plans on trips you shared with others stay for the group, under “Former member”.',
+    'Deleting your account doesn’t cancel a Tripley Pro subscription. Cancel that in Google Play or the App Store.',
+  ],
+  sections: [
+    {
+      id: 'how',
+      heading: 'How to delete your account',
+      blocks: [
+        {
+          list: [
+            'Open the Tripley app, or log in on this website.',
+            'Open your Profile (your picture at the top of the home screen).',
+            'At the bottom, tap Delete account.',
+            'Read what will happen, type DELETE and confirm.',
+          ],
+        },
+        { text: 'Forgot your password? Choose “Forgot password?” on the log-in page to set a new one first.' },
+        { text: 'Guest accounts can only be opened on the device they were made on, so delete a guest account there.' },
+      ],
+    },
+    {
+      id: 'deleted',
+      heading: 'What is deleted',
+      blocks: [{ text: `Straight away, ${DELETED_WITH_ACCOUNT}` }],
+    },
+    {
+      id: 'kept',
+      heading: 'What is kept, and for how long',
+      blocks: [
+        {
+          list: [
+            KEPT_AFTER_DELETION,
+            'If you organized a shared trip, the longest-standing other member becomes its organizer.',
+            BACKUPS_KEPT,
+            'Server logs are kept only for a limited time by our hosting provider.',
+          ],
         },
       ],
     },
