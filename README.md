@@ -147,7 +147,7 @@ In the Supabase dashboard:
    - **Apple:** Services ID (web) and your bundle ID `app.tripley` (native) as client IDs, plus the secret key.
    - Turn on **manual identity linking** if you want people to add email/Google to a phone account.
 2. **Authentication → URL configuration:** Site URL `https://YOUR_DOMAIN`, redirect URLs `tripley://**` and `https://YOUR_DOMAIN/**`.
-3. **Database → Webhooks → Create:** table `notifications`, event `INSERT`, type *Supabase Edge Functions*, function `send-push`, header `x-webhook-secret: <PUSH_WEBHOOK_SECRET>`. This turns every notification into a push.
+3. **Push notifications:** nothing to set up in the dashboard. A trigger (migration `20261207000000_push_delivery.sql`) asks `send-push` for each new notification through `pg_net`, at the address in `PUSH_FUNCTION_URL` (set on the service that runs the migrations; see "Push notifications" below). A dashboard webhook with `x-webhook-secret: <PUSH_WEBHOOK_SECRET>` still works instead.
 4. **Database → Extensions:** make sure `pg_cron` is enabled (the migration schedules the stale-location reminder and the location clean-up when it is).
 
 `supabase/config.toml` has the same auth settings for `supabase config push` / local development.
@@ -414,6 +414,19 @@ For Google Play's "account deletion URL", link to `https://<your domain>/account
 Still needed before submitting to the stores:
 
 - A public contact address: set `EXPO_PUBLIC_SUPPORT_EMAIL` and redeploy.
+
+## Push notifications
+
+Every row in `public.notifications` (arrivals, payments, comments, reminders…, already filtered by each person's notification settings) becomes a push:
+
+1. A trigger asks the `functions` service over Railway's private network, with the notification's id only (`pg_net`, so the insert never waits). The address is `PUSH_FUNCTION_URL` on `web` (`http://${{functions.RAILWAY_PRIVATE_DOMAIN}}:${{functions.PORT}}/send-push`); each deploy copies it into `public.push_settings` and logs it.
+2. `send-push` claims the notification (`claim_notification_push()`: once, within an hour) and sends it through Expo's push service to the person's phones. Tokens of uninstalled apps are forgotten. A call naming anything else does nothing, so the function needs no secret.
+
+On the phone side:
+
+- **Android (FCM):** create a Firebase project, add an Android app with the package from `brand.json`, and download `google-services.json`. Upload it to EAS as a file variable named `GOOGLE_SERVICES_JSON` (`npx eas-cli@latest env:create --name GOOGLE_SERVICES_JSON --type file --value ./google-services.json --environment production`), and upload the FCM v1 service account key in `npx eas-cli@latest credentials` (Android → Push Notifications). Keep both files out of git (`.gitignore` has them).
+- **iPhone:** EAS sets up the push key when you build, once iPhone is on the plan.
+- **Web:** no push; the in-app notifications list shows everything.
 
 ## Feedback and the admin page
 

@@ -94,6 +94,22 @@ async function checkAccess(client) {
   if (problems.length) throw new Error(`Access check failed: ${problems.join('; ')}`);
 }
 
+/**
+ * Where the database sends new notifications for their push (migration
+ * 20261207000000_push_delivery): PUSH_FUNCTION_URL, e.g.
+ * http://functions.railway.internal:${{functions.PORT}}/send-push. Unset leaves
+ * it as it is; empty turns database-sent pushes off.
+ */
+async function setPushFunction(client, value = process.env.PUSH_FUNCTION_URL) {
+  if (value === undefined) return;
+  if ((await client.query(`select to_regclass('public.push_settings') is not null as ok`)).rows[0].ok !== true) return;
+  const url = value.trim();
+  if (url && !/^https?:\/\/\S{1,300}$/.test(url)) throw new Error('PUSH_FUNCTION_URL must be an http(s) address.');
+  await client.query('update public.push_settings set function_url = $1, updated_at = now() where id', [url || null]);
+  const net = (await client.query(`select exists (select 1 from pg_extension where extname = 'pg_net') as ok`)).rows[0].ok;
+  console.log(`  push notifications   : ${url ? `sent to ${new URL(url).host}` : 'off'}${net ? '' : ' (pg_net is missing: none will be sent)'}`);
+}
+
 async function main() {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error('DATABASE_URL is not set.');
@@ -158,6 +174,7 @@ async function main() {
     }
     console.log(count ? `Applied ${count} migration(s).` : 'Database is up to date.');
     await report(client);
+    await setPushFunction(client);
     await checkAccess(client);
   } finally {
     await client.end();

@@ -1,84 +1,44 @@
-// Delivers each new row in public.notifications as a push notification through
-// the Expo push service (APNs on iPhone, FCM on Android).
+// Delivers new notifications as push notifications through Expo's push
+// service (APNs on iPhone, FCM on Android). The database asks for each one
+// (migration 20261207000000_push_delivery); see _shared/push.ts for how a
+// call is checked and why each notification is pushed at most once.
 //
-// Wire it up in Supabase: Database -> Webhooks -> Create:
-//   table public.notifications, event INSERT, type "Supabase Edge Functions",
-//   function send-push, HTTP header  x-webhook-secret: <PUSH_WEBHOOK_SECRET>
+// Optional: EXPO_ACCESS_TOKEN (if "enhanced push security" is on in Expo),
+// PUSH_WEBHOOK_SECRET (only for a Supabase dashboard webhook instead).
 
-import { requireEnv } from '../_shared/env.ts';
-import { errorResponse, json, safeEqual } from '../_shared/http.ts';
-import { adminClient, isUuid } from '../_shared/supabase.ts';
+import { handlePush, type ExpoTicket, type PushNotification } from '../_shared/push.ts';
+import { adminClient } from '../_shared/supabase.ts';
 
-type NotificationRow = {
-  id: string;
-  user_id: string;
-  trip_id: string | null;
-  kind: string;
-  title: string;
-  body: string;
-  data: Record<string, unknown>;
-};
-
-type ExpoTicket = { status: 'ok' | 'error'; id?: string; message?: string; details?: { error?: string } };
-
-Deno.serve(async (req) => {
-  if (req.method !== 'POST') return errorResponse(405, 'method_not_allowed', 'Use POST.');
-  if (!safeEqual(req.headers.get('x-webhook-secret') ?? '', requireEnv('PUSH_WEBHOOK_SECRET'))) {
-    return errorResponse(401, 'unauthorized', 'Bad secret.');
-  }
-
-  let payload: { type?: string; table?: string; record?: NotificationRow };
-  try {
-    payload = await req.json();
-  } catch {
-    return errorResponse(400, 'bad_request', 'Send JSON.');
-  }
-  const n = payload.record;
-  if (payload.type !== 'INSERT' || payload.table !== 'notifications' || !n || !isUuid(n.user_id)) {
-    return json({ ignored: true });
-  }
-
+Deno.serve((req) => {
   const admin = adminClient();
-  const { data: tokens, error } = await admin
-    .from('push_tokens')
-    .select('token')
-    .eq('user_id', n.user_id)
-    .in('platform', ['ios', 'android']);
-  if (error) throw error;
-  if (!tokens?.length) return json({ sent: 0 });
-
-  const messages = tokens.map((t) => ({
-    to: t.token,
-    title: n.title,
-    body: n.body,
-    sound: 'default',
-    data: { ...n.data, kind: n.kind, notification_id: n.id },
-    channelId: 'default',
-  }));
-
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-    Accept: 'application/json',
-  };
-  const expoToken = Deno.env.get('EXPO_ACCESS_TOKEN');
-  if (expoToken) headers.Authorization = `Bearer ${expoToken}`;
-
-  const res = await fetch('https://exp.host/--/api/v2/push/send', {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(messages),
+  return handlePush(req, {
+    webhookSecret: Deno.env.get('PUSH_WEBHOOK_SECRET')?.trim() || null,
+    claim: async (id) => {
+      const { data, error } = await admin.rpc('claim_notification_push', { p_id: id });
+      if (error) throw error;
+      const rows = (data ?? []) as PushNotification[];
+      return rows[0] ?? null;
+    },
+    tokens: async (userId) => {
+      const { data, error } = await admin.from('push_tokens').select('token').eq('user_id', userId).in('platform', ['ios', 'android']);
+      if (error) throw error;
+      return (data ?? []).map((t: { token: string }) => t.token);
+    },
+    send: async (messages) => {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'application/json' };
+      const expoToken = Deno.env.get('EXPO_ACCESS_TOKEN');
+      if (expoToken) headers.Authorization = `Bearer ${expoToken}`;
+      const res = await fetch('https://exp.host/--/api/v2/push/send', { method: 'POST', headers, body: JSON.stringify(messages) });
+      if (!res.ok) {
+        await res.body?.cancel().catch(() => {});
+        return { ok: false, status: res.status, tickets: [] };
+      }
+      const { data } = (await res.json()) as { data: ExpoTicket[] };
+      return { ok: true, status: res.status, tickets: data ?? [] };
+    },
+    forget: async (tokens) => {
+      await admin.from('push_tokens').delete().in('token', tokens);
+    },
+    log: (event, fields) => console.log(JSON.stringify({ event, ...fields })),
   });
-  if (!res.ok) {
-    console.error('expo push failed', res.status, await res.text());
-    return errorResponse(502, 'push_failed', 'Push service error.');
-  }
-  const { data: tickets } = (await res.json()) as { data: ExpoTicket[] };
-
-  // Forget tokens for uninstalled apps.
-  const dead = tickets
-    .map((t, i) => (t.status === 'error' && t.details?.error === 'DeviceNotRegistered' ? tokens[i].token : null))
-    .filter((t): t is string => t !== null);
-  if (dead.length) await admin.from('push_tokens').delete().in('token', dead);
-
-  return json({ sent: tickets.filter((t) => t.status === 'ok').length, removed: dead.length });
 });

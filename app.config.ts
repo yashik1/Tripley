@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 import brand from './brand.json';
@@ -10,6 +12,10 @@ const APP_NAME = brand.name;
 const APP_DOMAIN = process.env.EXPO_PUBLIC_APP_DOMAIN || brand.domain;
 const ANDROID_PACKAGE = process.env.TRIPLEY_BUNDLE_ID || brand.androidPackage;
 const IOS_BUNDLE_ID = process.env.TRIPLEY_BUNDLE_ID || brand.iosBundleId;
+// Firebase's google-services.json turns on Android push (FCM). On EAS it comes
+// from the file variable GOOGLE_SERVICES_JSON; locally, a file in the repo
+// root (git-ignored). Without it the app builds, just without Android push.
+const GOOGLE_SERVICES_FILE = process.env.GOOGLE_SERVICES_JSON || (existsSync('./google-services.json') ? './google-services.json' : undefined);
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
@@ -31,6 +37,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   android: {
     package: ANDROID_PACKAGE,
+    ...(GOOGLE_SERVICES_FILE ? { googleServicesFile: GOOGLE_SERVICES_FILE } : {}),
     adaptiveIcon: {
       backgroundColor: '#117C78',
       foregroundImage: './assets/images/android-icon-foreground.png',

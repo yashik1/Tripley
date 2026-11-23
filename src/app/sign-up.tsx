@@ -7,6 +7,7 @@ import { Banner, Button, Field, Stack, Text } from '@/components/ui';
 import { signUpWithPassword } from '@/lib/account';
 import { hasAuth } from '@/lib/auth-methods';
 import { errorMessage } from '@/lib/errors';
+import { signInWithProvider } from '@/lib/oauth';
 import { useLeaveWhenSignedIn } from '@/lib/use-leave-when-signed-in';
 import { space } from '@/theme';
 
@@ -18,6 +19,20 @@ export default function SignUp() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [checkEmail, setCheckEmail] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
+
+  // Google makes the account on first use, with the name and email from Google.
+  const google = async () => {
+    setError(null);
+    setGoogleBusy(true);
+    try {
+      await signInWithProvider('google');
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setGoogleBusy(false);
+    }
+  };
 
   const submit = async () => {
     setError(null);
@@ -45,6 +60,14 @@ export default function SignUp() {
 
   return (
     <AuthLayout title="Create your account" subtitle="Save your trips, bills and balances, and log in from any device.">
+      {hasAuth('google') ? (
+        <Stack gap={space.sm}>
+          <Button title="Continue with Google" kind="secondary" onPress={google} loading={googleBusy} testID="signup-google" />
+          <Text variant="caption" faint center>
+            or with your email
+          </Text>
+        </Stack>
+      ) : null}
       <Stack gap={space.md}>
         <Field
           label="Your name"

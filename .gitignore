@@ -67,3 +67,7 @@ e2e-shots/
 *-shots/
 tests/e2e/supabase/.temp/
 tests/e2e/supabase/.branches/
+
+# Firebase config (Android push): kept out of git; on EAS use the GOOGLE_SERVICES_JSON file variable.
+google-services.json
+GoogleService-Info.plist
