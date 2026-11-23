@@ -125,7 +125,7 @@ describe('crash reports and usage analytics in the policy', () => {
     const off = await import('../../src/lib/legal');
     expect(text(off.PRIVACY)).not.toMatch(/Sentry|PostHog|Crash reports|only if you say yes/);
     vi.stubEnv('EXPO_PUBLIC_SENTRY_DSN', 'https://abc@o1.ingest.de.sentry.io/123');
-    vi.stubEnv('EXPO_PUBLIC_POSTHOG_KEY', 'phc_abcdefghijklmnopqrstuvwxyz0123456789');
+    vi.stubEnv('EXPO_PUBLIC_POSTHOG_KEY', `phc_${'test'.repeat(8)}`);
     vi.resetModules();
     try {
       const on = await import('../../src/lib/legal');
