@@ -124,6 +124,10 @@ export const PRIVACY: LegalDoc = {
           text: 'Your device’s push notification token and your notification settings.',
         },
         {
+          lead: 'Feedback.',
+          text: 'If you send feedback, your message and any screenshot you add, with the screen you sent it from (its name, not what was on it), the app version and your device type (Android, iPhone or web).',
+        },
+        {
           lead: 'Technical data.',
           text: 'Like any website, our servers receive your IP address, details of your browser or app, and the requests you make. These are kept in server logs for security and troubleshooting.',
         },
@@ -143,7 +147,7 @@ export const PRIVACY: LegalDoc = {
             'To run Tripley: show your trips to the people on them, put your group on the map, split bills, work out balances, and send the notifications you’ve chosen.',
             'To keep Tripley safe: limit how fast accounts can post or invite, protect accounts, and look into problems and misuse.',
             'To read receipts, bookings and draft plans, when you ask: an open AI model that runs on Tripley’s own servers reads the receipt photo or booking file, or drafts the plan, and the result is kept for one day so the app can use it. Nothing is sent to an outside AI company.',
-            'To manage your subscription and answer your requests.',
+            'To manage your subscription and answer your requests, and to read your feedback and improve Tripley. Only the Tripley team sees feedback.',
             'To meet our legal obligations.',
           ],
         },
@@ -238,7 +242,7 @@ export const PRIVACY: LegalDoc = {
             'Shared location: until the trip ends or you leave it (see above).',
             'AI results (receipts, bookings, plan drafts): one day. Request records: 90 days.',
             'Your account and trips: for as long as you have an account. Trip records such as bills, payments and plans are shared with your group, so what you added to a trip stays for the others after you leave it.',
-            'When you delete your account, your sign-in details, name, payment details, posts, comments, photos, scrapbook memories, food finds, songs, award votes, passport stamps, documents, private bookings, packing lists, templates, invite code and location are deleted straight away. Trips nobody else is on are deleted too. On shared trips, bills, payments and plans stay in the group’s records under the name “Former member”, so everyone’s balances still add up.',
+            'When you delete your account, your sign-in details, name, payment details, posts, comments, photos, scrapbook memories, food finds, songs, award votes, passport stamps, documents, private bookings, packing lists, templates, invite code, feedback and location are deleted straight away. Trips nobody else is on are deleted too. On shared trips, bills, payments and plans stay in the group’s records under the name “Former member”, so everyone’s balances still add up.',
             'Any copies in backups are overwritten as the backups are replaced.',
             'Server logs: kept only for a limited time by our hosting provider.',
             'Data on your device: the copy kept for offline use, documents you keep offline, and plans or bills waiting to sync are tied to your account and removed when you sign out.',

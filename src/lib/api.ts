@@ -6,6 +6,7 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
 
 import { extensionFor, type ReadBooking } from './documents';
+import type { AdminOverview, FeedbackItem } from './feedback';
 import { findPlacePhoto } from './place-photo';
 import { Platform } from 'react-native';
 
@@ -1173,6 +1174,57 @@ export async function deleteTemplate(id: string): Promise<void> {
 }
 
 // ---------------------------------------------------------------- invite friends
+
+// ---------------------------------------------------------------- feedback and admin
+
+/**
+ * Sends feedback from the signed-in person. A screenshot (already resized to
+ * JPEG) goes into their own folder of the private "feedback" bucket first, and
+ * is removed again if the message can't be saved.
+ */
+export async function sendFeedback(input: {
+  message: string;
+  screen: string | null;
+  appVersion: string | null;
+  platform: FeedbackItem['platform'];
+  screenshotUri?: string | null;
+}): Promise<void> {
+  let path: string | null = null;
+  if (input.screenshotUri) {
+    path = `${await uid()}/${randomId()}.jpg`;
+    const body = await (await fetch(input.screenshotUri)).arrayBuffer();
+    check(await supabase.storage.from('feedback').upload(path, body, { contentType: 'image/jpeg', upsert: false }));
+  }
+  const { error } = await supabase.from('feedback').insert({
+    message: input.message.trim(),
+    screen: input.screen,
+    app_version: input.appVersion,
+    platform: input.platform,
+    screenshot_path: path,
+  });
+  if (error) {
+    if (path) await supabase.storage.from('feedback').remove([path]);
+    throw error;
+  }
+}
+
+export async function isAppAdmin(): Promise<boolean> {
+  return (check(await supabase.rpc('is_app_admin')) as boolean | null) === true;
+}
+
+export async function adminOverview(): Promise<AdminOverview> {
+  return check(await supabase.rpc('admin_overview')) as AdminOverview;
+}
+
+/** The newest feedback first; pass the last one's created_at for the next page. */
+export async function adminFeedback(before: string | null = null, limit = 30): Promise<FeedbackItem[]> {
+  return (check(await supabase.rpc('admin_feedback', { p_before: before, p_limit: limit })) as FeedbackItem[] | null) ?? [];
+}
+
+export async function feedbackScreenshotUrl(path: string): Promise<string | null> {
+  const { data } = await supabase.storage.from('feedback').createSignedUrl(path, SIGNED_URL_SECONDS);
+  return data?.signedUrl ?? null;
+}
 
 export async function myReferralCode(): Promise<string> {
   return check(await supabase.rpc('my_referral_code')) as string;

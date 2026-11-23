@@ -63,6 +63,10 @@ describe('rules', () => {
     expect(shouldPersistQuery(['bills', 'trip-1'], 'error')).toBe(false);
   });
 
+  it('the admin page (other people’s feedback) is never saved on the device', () => {
+    for (const k of ['is-app-admin', 'admin-overview', 'admin-feedback']) expect(shouldPersistQuery([k], 'success')).toBe(false);
+  });
+
   it('a saved copy from another account is someone else’s', () => {
     expect(cacheBelongsToSomeoneElse(A, B)).toBe(true);
     expect(cacheBelongsToSomeoneElse(A, A)).toBe(false);

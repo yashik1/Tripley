@@ -8,7 +8,7 @@ const base: DeletionPreview = { trips_deleted: [], trips_left: [], kitties_held:
 describe('deletionLines', () => {
   it('with no trips, only says what is deleted', () => {
     expect(deletionLines(base)).toEqual([
-      'Your posts, comments, photos, packing lists and shared location are deleted.',
+      'Your posts, comments, photos, packing lists, feedback and shared location are deleted.',
       'Your name, sign-in details and payment details are deleted. You won’t be able to log in again.',
     ]);
   });

@@ -110,7 +110,7 @@ describe('the privacy policy matches what the code does', () => {
   });
 
   it('deletes documents, templates and invite codes with the account', () => {
-    expect(privacy).toContain('documents, private bookings, packing lists, templates, invite code and location are deleted straight away');
+    expect(privacy).toContain('documents, private bookings, packing lists, templates, invite code, feedback and location are deleted straight away');
     expect(migrations).toContain('delete from public.trip_documents where uploaded_by = new.id;');
     expect(migrations).toContain('delete from public.trip_templates where owner_id = new.id;');
     expect(migrations).toContain('delete from public.referral_codes where user_id = new.id;');

@@ -125,6 +125,8 @@ function AppNavigator() {
         <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
         <Stack.Screen name="pro" options={{ title: 'Tripley Pro', presentation: 'modal' }} />
         <Stack.Screen name="explore" options={{ title: 'Explore ideas' }} />
+        <Stack.Screen name="feedback" options={{ title: 'Send feedback' }} />
+        <Stack.Screen name="admin" options={{ title: 'Admin' }} />
       </Stack.Protected>
       <Stack.Screen name="join/index" options={{ title: 'Join a trip' }} />
       <Stack.Screen name="join/[code]" options={{ title: 'Join trip' }} />

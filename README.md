@@ -37,6 +37,7 @@ Group trips without the "where are you?" texts and the spreadsheet at the end.
 - **Invite friends.** Share your invite link; when a friend signs up and goes on a trip with someone, you both get a month of Pro (up to 6 a year).
 - **Trip Fun.** One tile opens a scrapbook of the trip day by day, your own travel passport (countries, cities, milestones), a scavenger hunt with photo proof, trip awards, a soundtrack, the group's food finds and a living timeline of everything that happened.
 - **A famous photo of the destination.** Each trip's cover shows a well-known, freely licensed photo of where it's going, from Wikipedia, with the photographer's credit, and the same photo becomes the background of the trip's screens (blurred and tinted, with text kept readable to WCAG AA); the trip theme adds its emoji and colours. The organizer's device finds it once and saves it, so everyone sees the same photo; they can find another or switch back to the illustration. An uploaded cover photo still comes first.
+- **Feedback.** Profile → Send feedback: a message and an optional screenshot, with the screen it came from (as a route, no ids), the app version and the device type. The Tripley team reads it on the admin page (below).
 - **Themes.** Choose how the app looks: System, Light or Dark, and a colour (Teal, Ocean, Sunset, Forest, Lavender, Midnight or Berry), saved to your account so every device matches. The organizer can give a trip a theme (Beach, Ski, City break, Road trip, Camping or Celebration): it sets the trip's colours and cover art and suggests packing, scavenger-hunt and bucket-list ideas. Every colour passes WCAG AA contrast (`tests/unit/theme.test.ts`).
 - **Free + Pro.** Everything is free except the **AI helpers** (Tripley Pro), which share one monthly allowance: **receipt reading** (items, prices, tax and tip filled in), **booking reading** (a confirmation PDF, screenshot or photo becomes a booking to check) and **plan drafts** (a day-by-day draft from your bucket list, votes and bookings, for the group to pick from).
 
@@ -282,7 +283,7 @@ Accounts were checked the same way after they launched (21 of 21 passed): signin
 
 **CI.** `.github/workflows/ci.yml` runs on every push to the deployed branch and every pull request: typecheck, lint, `npm audit` (fails on high or critical), unit and database tests, the web build, the iPhone and Android JavaScript bundles, native project generation (it also checks unused permissions stay removed), Expo's health check, and then every browser suite against a local Supabase (`tests/e2e/supabase/config.toml`) with the migrations applied the way production applies them. In Railway, turn on **Wait for CI** for the `web` service so a failing run stops the deploy.
 
-**Every deploy checks access.** After the migrations, `scripts/migrate.cjs` compares who can call which database functions with `supabase/expected-privileges.json` (the same list the database tests use) and checks the receipt and trip-photo buckets are private. If signed-out visitors could call anything but the invite preview, or a private bucket became public, the deploy stops and the old version keeps running. CI also scans for secrets with gitleaks (`.gitleaks.toml`).
+**Every deploy checks access.** After the migrations, `scripts/migrate.cjs` compares who can call which database functions with `supabase/expected-privileges.json` (the same list the database tests use) and checks the receipt, trip-photo, document and feedback buckets are private. If signed-out visitors could call anything but the invite preview, or a private bucket became public, the deploy stops and the old version keeps running. CI also scans for secrets with gitleaks (`.gitleaks.toml`).
 
 **Sign-in on phones is in secure storage.** The session is kept in the iPhone Keychain or Android Keystore (`src/lib/session-storage.ts`), split into small pieces, readable after the phone's first unlock so background location keeps working when it's locked, and moved across automatically from the old plain storage. This needs a new phone build. Browsers keep it in the site's local storage.
 
@@ -375,6 +376,24 @@ For Google Play's "account deletion URL", link to `https://<your domain>/privacy
 Still needed before submitting to the stores:
 
 - A public contact address: set `EXPO_PUBLIC_SUPPORT_EMAIL` and redeploy.
+
+## Feedback and the admin page
+
+People send feedback from Profile → Send feedback (`src/app/feedback.tsx`, migration `20261206000000_feedback_admin.sql`). It goes into `public.feedback`, at most ten a day each; screenshots go into the private `feedback` bucket, in the sender's own folder. Both are deleted with the account.
+
+The admin page (`/admin`, linked from the profile for admins only) shows:
+
+- **The payments milestone:** how many groups the team doesn't know are on a real trip, out of 50. A real trip has started, has 3 or more members, and 5 or more bills dated within it or plan stops on its days. Trips an admin is on are shown apart and don't count.
+- People, trips and feedback this week.
+- The feedback, newest first, with who sent it, where from, and the screenshot on request (a link that expires after 10 minutes).
+
+Nobody can make themselves an admin. To add one, run this on the production database (Railway → `db` → Data, or `psql` with the database URL):
+
+```sql
+insert into public.app_admins (user_id) select id from auth.users where email = 'you@example.com';
+```
+
+Remove one with `delete from public.app_admins where user_id = '…';`. The admin page's data is never saved in the device's offline copy.
 
 ## AI helpers
 

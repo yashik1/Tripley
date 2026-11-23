@@ -1,13 +1,14 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
 import { AppearanceCard, ChangePasswordCard, InviteFriendsCard, NotificationPrefsCard, PassportCard, SaveAccountCard } from '@/components/AccountCards';
 import { CurrencyPicker } from '@/components/CurrencyPicker';
+import { Icon } from '@/components/Icon';
 import { LegalLinks } from '@/components/Legal';
 import { Avatar, Banner, Button, Card, Field, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
-import { isPro, updateProfile } from '@/lib/api';
+import { isAppAdmin, isPro, updateProfile } from '@/lib/api';
 import { queuedCount } from '@/lib/outbox';
 import { hasAuth } from '@/lib/auth-methods';
 import { confirm } from '@/lib/confirm';
@@ -38,6 +39,8 @@ const HANDLE_FIELDS: { key: keyof PaymentHandles; label: string; placeholder: st
 export default function Profile() {
   const t = useTheme();
   const qc = useQueryClient();
+  // Only the Tripley team sees the admin page link.
+  const admin = useQuery({ queryKey: ['is-app-admin'], queryFn: isAppAdmin, staleTime: 5 * 60_000 });
   const { profile, user, signOut, refreshProfile } = useAuth();
   const account = useAccount();
   // The profile is loaded before signed-in screens render.
@@ -135,6 +138,29 @@ export default function Profile() {
         </Row>
       </Card>
       <PassportCard />
+
+      <Card onPress={() => router.push({ pathname: '/feedback', params: { from: '/profile' } })} accessibilityLabel="Send feedback" testID="profile-feedback">
+        <Row gap={space.md}>
+          <Icon name="megaphone" size={24} color={t.primary} />
+          <View style={{ flex: 1 }}>
+            <Text variant="heading">Send feedback</Text>
+            <Text variant="caption" muted>Tell us what works, what doesn’t and what you’d like</Text>
+          </View>
+          <Text variant="label" color={t.primary}>Open</Text>
+        </Row>
+      </Card>
+      {admin.data ? (
+        <Card onPress={() => router.push('/admin')} accessibilityLabel="Admin" testID="profile-admin">
+          <Row gap={space.md}>
+            <Icon name="insights" size={24} color={t.primary} />
+            <View style={{ flex: 1 }}>
+              <Text variant="heading">Admin</Text>
+              <Text variant="caption" muted>Feedback and the payments milestone</Text>
+            </View>
+            <Text variant="label" color={t.primary}>Open</Text>
+          </Row>
+        </Card>
+      ) : null}
 
       <AppearanceCard />
 

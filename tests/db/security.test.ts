@@ -477,11 +477,12 @@ describe('storage', () => {
   const count = (who: string | null, bucket: string) =>
     as(db, who, (q) => q('select count(*)::int as n from storage.objects where bucket_id = $1', [bucket])).then((r) => r.rows[0].n);
 
-  it('buckets have size and type limits; receipts and photos are private', async () => {
+  it('buckets have size and type limits; receipts, photos and feedback screenshots are private', async () => {
     const { rows } = await db.query('select id, public, file_size_limit::int as max, allowed_mime_types as types from storage.buckets order by id');
     const images = ['image/jpeg', 'image/png', 'image/webp'];
     expect(rows).toEqual([
       { id: 'avatars', public: true, max: 2 * 1024 * 1024, types: images },
+      { id: 'feedback', public: false, max: 5 * 1024 * 1024, types: images },
       { id: 'receipts', public: false, max: 8 * 1024 * 1024, types: images },
       { id: 'trip-docs', public: false, max: 10 * 1024 * 1024, types: ['application/pdf', ...images] },
       { id: 'trip-photos', public: false, max: 8 * 1024 * 1024, types: images },

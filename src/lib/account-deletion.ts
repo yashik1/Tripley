@@ -21,7 +21,7 @@ export function deletionLines(p: DeletionPreview): string[] {
       t.new_organizer ? `You leave ${t.name}, and ${t.new_organizer} becomes its organizer.` : `You leave ${t.name}. It stays for everyone else.`,
     );
   }
-  lines.push('Your posts, comments, photos, packing lists and shared location are deleted.');
+  lines.push('Your posts, comments, photos, packing lists, feedback and shared location are deleted.');
   if (p.trips_left.length) {
     lines.push('Bills and payments you were part of stay in those trips, so your friends’ balances still add up. Your name there becomes “Former member”.');
   }
