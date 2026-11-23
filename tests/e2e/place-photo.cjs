@@ -166,6 +166,8 @@ async function status(page, text) {
     await ana.getByTestId('cover-theme-city').first().waitFor({ timeout: 15000 });
     expect((await ana.getByTestId('cover-place-photo').count()) === 0 && (await ana.getByTestId('place-backdrop').count()) === 0, 'off: the City scene is back, with no backdrop');
     await ana.goto(`${BASE}/trip/${tripId}/settings`);
+    // Wait for the page to show the photo is off before switching it back on.
+    await status(ana, 'the illustration shows instead');
     await ana.getByTestId('place-photo-switch').click();
     await status(ana, 'Ana Photographer');
 
