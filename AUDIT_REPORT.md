@@ -28,7 +28,7 @@ Every route is a file in `src/app`. All data screens load through TanStack Query
 | Public | `/home` (landing), `/why-tripley`, `/privacy`, `/terms`, `/account-deletion`, `/explore` | Readable signed out; in the sitemap. |
 | Account | `/sign-up`, `/sign-in`, `/verify`, `/forgot-password`, `/reset-password`, `/welcome`, `/setup`, `/auth/callback`, `/profile`, `/delete-account`, `/notifications`, `/passport`, `/pro`, `/feedback`, `/battery-help` | Password, email code, phone, Google, Apple and guest sign-in are switchable by environment. |
 | Trips | `/` (My trips), `/trips/new`, `/join/[code]` | |
-| Trip tabs | overview, plan, map, feed, bills, balances, ideas, polls, people | Bottom tabs on every screen size today (desktop sidebar is milestone M4). |
+| Trip tabs | overview, plan, map, feed, bills, balances, ideas, polls, people | Bottom tabs on phones and tablets; a sidebar on desktop browsers from 1024 px (M4.14), with every section, a trip switcher and the bell. |
 | Trip pages | bill (new, detail), settle, kitty, plan (new, detail, AI draft), map places (new, detail), find a friend, posts, polls (new, detail), ideas, dates, stays (new, split), bookings, booking form, prepare (packing, tasks), challenges, insights (organizer), memories, settings, invite, Trip Fun (awards, food, memory, missions, scrapbook, soundtrack, timeline, wheel) | |
 | Admin | `/admin` | Only for app admins (`is_app_admin`); feedback and the milestone counter. |
 
@@ -126,7 +126,7 @@ Scope: code, schema, policies and configuration in this repository; not a penetr
 | Reduced motion respected in animated components; now also on web. | OK |
 | Keyboard focus visible on web. | Fixed |
 | Loading, empty, error and success states. | Fixed (error states) |
-| Desktop uses a 720 px phone-style column with bottom tabs. | M4.14 |
+| Desktop uses a 720 px phone-style column with bottom tabs. | Fixed (M4.14): sidebar from 1024 px, pages up to 960 px wide. |
 | My Trips doesn't separate upcoming, past and archived. | Fixed (M3.12): sections and a personal archive. |
 | Colour isn't the only signal (statuses have text). | OK |
 

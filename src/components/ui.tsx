@@ -10,6 +10,7 @@ import {
   StyleSheet,
   Text as RNText,
   TextInput,
+  useWindowDimensions,
   View,
   type AccessibilityRole,
   type StyleProp,
@@ -47,8 +48,10 @@ export function Screen({
   const t = useTheme();
   // Inside a trip: its photo as the page background (src/components/Backdrop.tsx).
   const backdrop = useContext(ScreenBackdropContext);
+  // Wider pages on a desktop screen (phones and tablets keep the reading width).
+  const { width } = useWindowDimensions();
   const content = (
-    <View style={[styles.content, padded && styles.padded]}>
+    <View style={[styles.content, width >= 1024 && { maxWidth: 960 }, padded && styles.padded]}>
       {backdrop ? <ContentSheet reveal={backdropReveal} /> : null}
       {children}
     </View>
