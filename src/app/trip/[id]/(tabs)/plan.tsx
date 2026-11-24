@@ -7,6 +7,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
+import { TripCalendarButton } from '@/components/CalendarLink';
 import { PlanSwitch } from '@/components/GroupDecisions';
 import { Icon } from '@/components/Icon';
 import { RouteCard } from '@/components/RouteCard';
@@ -85,6 +86,7 @@ export default function PlanTab() {
           testID="plan-draft"
         />
       ) : null}
+      {trip?.starts_on ? <TripCalendarButton tripId={id} /> : null}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}

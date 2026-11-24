@@ -1185,6 +1185,18 @@ export async function deleteTemplate(id: string): Promise<void> {
 
 // ---------------------------------------------------------------- invite friends
 
+// ---------------------------------------------------------------- calendar
+
+/** Your private calendar link's token (made on first use). */
+export async function myCalendarLink(): Promise<string> {
+  return check(await supabase.rpc('my_calendar_link')) as string;
+}
+
+/** A new token: the old link stops working. */
+export async function resetCalendarLink(): Promise<string> {
+  return check(await supabase.rpc('reset_calendar_link')) as string;
+}
+
 // ---------------------------------------------------------------- feedback and admin
 
 /**

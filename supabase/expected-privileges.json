@@ -1,5 +1,6 @@
 {
   "anon": [
+    "calendar_feed",
     "trip_preview"
   ],
   "authenticated": [
@@ -10,6 +11,7 @@
     "admin_feedback",
     "admin_overview",
     "ai_request_status",
+    "calendar_feed",
     "can_arrange_stay",
     "can_read_bill",
     "can_see_profile",
@@ -41,6 +43,7 @@
     "leave_bed",
     "mark_notifications_read",
     "move_itinerary_item",
+    "my_calendar_link",
     "my_invitations",
     "my_referral_code",
     "my_trip_friends",
@@ -53,6 +56,7 @@
     "remind_availability",
     "remind_to_settle",
     "reorder_itinerary_day",
+    "reset_calendar_link",
     "respond_to_invitation",
     "respond_to_settlement",
     "save_bill",

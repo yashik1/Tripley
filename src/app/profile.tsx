@@ -5,6 +5,7 @@ import { View } from 'react-native';
 
 import { AppearanceCard, ChangePasswordCard, InviteFriendsCard, NotificationPrefsCard, PassportCard, SaveAccountCard } from '@/components/AccountCards';
 import { AnalyticsSetting } from '@/components/Analytics';
+import { CalendarCard } from '@/components/CalendarLink';
 import { CurrencyPicker } from '@/components/CurrencyPicker';
 import { Icon } from '@/components/Icon';
 import { LegalLinks } from '@/components/Legal';
@@ -166,6 +167,8 @@ export default function Profile() {
       <AppearanceCard />
 
       <NotificationPrefsCard />
+
+      <CalendarCard />
 
       <AnalyticsSetting />
 

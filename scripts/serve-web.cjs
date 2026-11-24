@@ -6,6 +6,8 @@
  * - /.well-known/assetlinks.json and apple-app-site-association (Android app
  *   links, iOS universal links), made from brand.json and ANDROID_CERT_SHA256 /
  *   APPLE_TEAM_ID; a 404 until those are set
+ * - /cal/<token>.ics: a person's trips as a calendar ("Add to calendar"), from
+ *   calendar_feed() with the public key; the token is the only key
  * - Fingerprinted assets under /_expo/static and /assets get long cache headers
  * - Security headers on every response: a Content-Security-Policy limited to
  *   this site, the Supabase API, the map tiles and the exchange-rate service;
@@ -18,6 +20,7 @@ const fs = require('fs');
 const path = require('path');
 
 const brand = require('../brand.json');
+const { buildCalendar } = require('./ics.cjs');
 
 function originOf(u) {
   try {
@@ -111,7 +114,41 @@ function appleAppSiteAssociation(env) {
   };
 }
 
-module.exports = { securityHeaders, robotsTxt, sitemapXml, publicOrigin, assetLinks, appleAppSiteAssociation };
+/** Requests per IP for calendar links: plenty for calendar apps, which refresh every few hours. */
+const calendarHits = new Map();
+function calendarAllowed(ip, now = Date.now(), limit = 60, windowMs = 10 * 60_000) {
+  const hit = calendarHits.get(ip);
+  if (!hit || hit.reset <= now) {
+    if (calendarHits.size > 10_000) calendarHits.clear();
+    calendarHits.set(ip, { count: 1, reset: now + windowMs });
+    return true;
+  }
+  hit.count += 1;
+  return hit.count <= limit;
+}
+
+/**
+ * /cal/<64 hex>.ics, optionally ?trip=<uuid>: the token's trips as a calendar.
+ * An unknown token gets an empty calendar (nothing tells it apart).
+ */
+async function calendarResponse(token, trip, origin, env = process.env, fetchImpl = fetch) {
+  const supabase = String(env.EXPO_PUBLIC_SUPABASE_URL || '').replace(/\/+$/, '');
+  const key = env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+  if (!supabase || !key) return { status: 503, body: 'Calendar links aren’t set up on this server.' };
+  const res = await fetchImpl(`${supabase}/rest/v1/rpc/calendar_feed`, {
+    method: 'POST',
+    headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_token: token, p_trip: trip }),
+  });
+  if (!res.ok) return { status: 502, body: 'The calendar isn’t available right now. Try again later.' };
+  const events = await res.json();
+  const list = Array.isArray(events) ? events : [];
+  const tripName = trip ? list.find((e) => e && e.trip_id === trip)?.trip_name : null;
+  const name = tripName ? `${tripName} (${brand.name})` : `${brand.name}: my trips`;
+  return { status: 200, body: buildCalendar(list, { name, domain: brand.domain, origin }) };
+}
+
+module.exports = { securityHeaders, robotsTxt, sitemapXml, publicOrigin, assetLinks, appleAppSiteAssociation, calendarResponse, calendarAllowed };
 
 const root = path.resolve(process.argv[2] || 'dist');
 const port = Number(process.env.PORT || 8081);
@@ -146,7 +183,7 @@ function publicOrigin(req) {
 }
 
 function robotsTxt(origin) {
-  return ['User-agent: *', 'Allow: /', 'Disallow: /trip/', 'Disallow: /join/', 'Disallow: /profile', 'Disallow: /notifications', `Sitemap: ${origin}/sitemap.xml`, ''].join('\n');
+  return ['User-agent: *', 'Allow: /', 'Disallow: /trip/', 'Disallow: /join/', 'Disallow: /profile', 'Disallow: /notifications', 'Disallow: /cal/', `Sitemap: ${origin}/sitemap.xml`, ''].join('\n');
 }
 
 function sitemapXml(origin) {
@@ -177,6 +214,27 @@ const server = http.createServer((req, res) => {
       res
         .writeHead(200, { ...security, 'Content-Type': urlPath === '/robots.txt' ? 'text/plain; charset=utf-8' : 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' })
         .end(req.method === 'HEAD' ? undefined : body);
+      return;
+    }
+    const cal = /^\/cal\/([0-9a-f]{64})\.ics$/.exec(urlPath);
+    if (cal) {
+      const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+      if (!calendarAllowed(ip)) {
+        res.writeHead(429, { ...security, 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': '600' }).end('Too many requests. Try again later.');
+        return;
+      }
+      const tripParam = new URL(req.url || '/', 'http://x').searchParams.get('trip');
+      const trip = tripParam && /^[0-9a-f-]{36}$/i.test(tripParam) ? tripParam.toLowerCase() : null;
+      calendarResponse(cal[1], trip, publicOrigin(req))
+        .then(({ status, body }) => {
+          const type = status === 200 ? 'text/calendar; charset=utf-8' : 'text/plain; charset=utf-8';
+          res
+            .writeHead(status, { ...security, 'Content-Type': type, 'Cache-Control': 'private, max-age=900', 'X-Robots-Tag': 'noindex', 'Content-Disposition': `inline; filename="${brand.slug}.ics"` })
+            .end(req.method === 'HEAD' ? undefined : body);
+        })
+        .catch(() => {
+          res.writeHead(502, { ...security, 'Content-Type': 'text/plain; charset=utf-8' }).end('The calendar isn’t available right now.');
+        });
       return;
     }
     if (urlPath === '/.well-known/assetlinks.json' || urlPath === '/.well-known/apple-app-site-association') {

@@ -296,6 +296,7 @@ export const PRIVACY: LegalDoc = {
         {
           list: [
             'See and correct your profile, payment details and notification settings in Profile.',
+            'Make, or replace, a private calendar link in Profile. Anyone you give it to can see your trips’ dates, plans and bookings in their calendar, so replacing it stops the old one.',
             'Pause location sharing, and turn off location, camera, photos, contacts or notification access in your device settings.',
             ...(ANALYTICS_ON ? ['Turn usage analytics on or off at any time in Profile. It’s off unless you say yes.'] : []),
             'Delete your own posts and comments, and leave a trip.',

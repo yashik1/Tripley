@@ -115,3 +115,48 @@ describe('app links (/.well-known)', () => {
     });
   });
 });
+
+describe('calendar links (/cal/<token>.ics)', () => {
+  const { calendarResponse, calendarAllowed, robotsTxt } = createRequire(import.meta.url)('../../scripts/serve-web.cjs') as {
+    calendarResponse: (token: string, trip: string | null, origin: string, env: Record<string, string | undefined>, fetchImpl: typeof fetch) => Promise<{ status: number; body: string }>;
+    calendarAllowed: (ip: string, now?: number, limit?: number) => boolean;
+    robotsTxt: (origin: string) => string;
+  };
+  const token = 'a'.repeat(64);
+  const env = { EXPO_PUBLIC_SUPABASE_URL: 'https://api.tripley.test/', EXPO_PUBLIC_SUPABASE_ANON_KEY: 'public-anon-key' };
+  const trip = '1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed';
+
+  it('asks calendar_feed with the public key and answers a calendar named after the trip', async () => {
+    const calls: { url: string; init: RequestInit }[] = [];
+    const fetchImpl = (async (url: string, init: RequestInit) => {
+      calls.push({ url, init });
+      return new Response(JSON.stringify([{ kind: 'stop', id: 's1', trip_id: trip, trip_name: 'Lisbon', title: 'Oceanário', start_day: '2026-12-02', start_time: '10:00', end_day: '2026-12-02', end_time: null }]), { status: 200 });
+    }) as unknown as typeof fetch;
+    const r = await calendarResponse(token, trip, 'https://tripley.app', env, fetchImpl);
+    expect(calls[0].url).toBe('https://api.tripley.test/rest/v1/rpc/calendar_feed');
+    expect(JSON.parse(String(calls[0].init.body))).toEqual({ p_token: token, p_trip: trip });
+    expect((calls[0].init.headers as Record<string, string>).apikey).toBe('public-anon-key');
+    expect(r.status).toBe(200);
+    expect(r.body).toContain('X-WR-CALNAME:Lisbon (Tripley)');
+    expect(r.body).toContain('SUMMARY:Oceanário');
+  });
+
+  it('an unknown link gets an empty calendar; errors and missing setup say so', async () => {
+    const empty = (async () => new Response('[]', { status: 200 })) as unknown as typeof fetch;
+    const r = await calendarResponse(token, null, 'https://tripley.app', env, empty);
+    expect(r.status).toBe(200);
+    expect(r.body).toContain('X-WR-CALNAME:Tripley: my trips');
+    expect(r.body).not.toContain('BEGIN:VEVENT');
+    const down = (async () => new Response('nope', { status: 500 })) as unknown as typeof fetch;
+    expect((await calendarResponse(token, null, 'https://tripley.app', env, down)).status).toBe(502);
+    expect((await calendarResponse(token, null, 'https://tripley.app', {}, down)).status).toBe(503);
+  });
+
+  it('a limit per address, and search engines stay out', () => {
+    const now = 1_000_000;
+    for (let i = 0; i < 3; i += 1) expect(calendarAllowed('203.0.113.9', now, 3)).toBe(true);
+    expect(calendarAllowed('203.0.113.9', now, 3)).toBe(false);
+    expect(calendarAllowed('203.0.113.9', now + 11 * 60_000, 3)).toBe(true);
+    expect(robotsTxt('https://tripley.app')).toContain('Disallow: /cal/');
+  });
+});
