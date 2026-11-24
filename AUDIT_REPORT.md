@@ -55,12 +55,12 @@ Working = built, persisted, permission-checked in the database and covered by te
 | Stop type, cost, link, attachments | Missing → M3.10 | Columns don't exist yet. |
 | Budget per group and per person, categories | Working | `trips.budget_minor`, bill categories (no "fees" yet → M2). |
 | Expenses with payer, participants, currency, receipt | Working | Itemized and equal splits, receipts with AI reading, locked ECB rates with source and date. |
-| Exact / percentage / shares splits | Missing → M2.6 | Only equal and itemized. |
-| Several payers on one bill | Missing → M2.7 | One `paid_by` per bill. |
-| Low-transfer settlement plan | Missing → M2.5 | Pairwise netting only. |
+| Exact / percentage / shares splits | Working (M2.6) | `src/lib/split.ts`; `save_bill` checks percentages make 100% and shares are 1–1000. |
+| Several payers on one bill | Working (M2.7) | `bill_payers`; balances divide each share between payers in proportion. |
+| Low-transfer settlement plan | Working (M2.5) | `simplifyDebts` in `src/lib/balances.ts`; shown by default when it saves payments. |
 | Repayments recorded as confirmed, not implied | Working | settlements `paid → confirmed / disputed`, only the receiver confirms. |
-| Export (CSV/PDF) | Missing → M2.8 | |
-| Edit history for expenses, settlements, permissions | Missing → M2.8 | Only "last updated" and feed events. |
+| Export (CSV/PDF) | Working (M2.8), CSV only | Balances → Export to spreadsheet; formula-safe cells. |
+| Edit history for expenses, settlements, permissions | Working (M2.8) | `trip_audit`, written by triggers, read-only for the trip; bill History and the Activity log. |
 | Tickets and documents, private, expiring links | Working | `trip-docs` bucket, signed URLs, "Only me", offline copies by choice. |
 | Document categories (insurance, ID, visa) and expiry | Missing → M3.10 | |
 | AI-read bookings reviewed before saving | Working (fixed) | Files: always a review form. Forwarded emails: were saved straight away; **now drafts until checked** (M1.3). |

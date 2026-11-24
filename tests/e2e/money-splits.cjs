@@ -1,7 +1,8 @@
 /**
  * More ways to split and pay, end to end: Ana, Ben and Cleo split groceries by
  * percentage, a villa by shares (Ana counts as 2), and a dinner that Ana and
- * Ben paid together. Balances then settle everyone in the fewest payments.
+ * Ben paid together. Balances then settle everyone in the fewest payments, the
+ * money exports to a spreadsheet, and the history shows who did what.
  *
  * Needs the web app built against a local Supabase with every migration
  * applied, and DATABASE_URL for it.
@@ -149,6 +150,29 @@ const shares = async (db, tripId, title) =>
     await ana.getByText('Person to person', { exact: true }).click();
     await ana.getByText('Owed to you').waitFor({ timeout: 10000 });
     ok('person to person is still there');
+
+    console.log('6. Export to a spreadsheet');
+    const [download] = await Promise.all([ana.waitForEvent('download', { timeout: 15000 }), ana.getByTestId('export-csv').click()]);
+    expect(/^Algarve villa \d{4}-\d{2}-\d{2}\.csv$/.test(download.suggestedFilename()), `named after the trip (${download.suggestedFilename()})`);
+    const csv = fs.readFileSync(await download.path(), 'utf8').replace(/^\uFEFF/, '');
+    const lines = csv.split('\r\n');
+    fs.writeFileSync(`${SHOTS}/export.csv`, csv);
+    expect(lines.includes('Bills') && lines.includes('Payments') && lines.includes('Balances'), 'bills, payments and balances');
+    expect(lines.some((l) => /^Date,Title,Category,Paid by,Split,Currency,Amount,Amount \(USD\),Ana Costa \(USD\),Ben Ortiz \(USD\),Cleo Park \(USD\)$/.test(l)), 'a column for each person, by real name');
+    expect(lines.some((l) => /,Groceries,.*,percent,USD,100\.00,100\.00,50\.00,30\.00,20\.00$/.test(l)), 'groceries by percentage');
+    expect(lines.some((l) => /,Dinner,.*"Ben Ortiz 60\.00; Ana Costa 30\.00",equal,/.test(l)), 'dinner with both payers');
+    expect(lines.includes('Ana Costa,430.00,280.00,150.00'), 'Ana paid 430, had 280, is owed 150');
+
+    console.log('7. History: the bill and the activity log');
+    await ana.goto(`${BASE}/trip/${tripId}/bill/${dinner}`);
+    await ana.getByTestId('bill-history').waitFor({ timeout: 15000 });
+    expect((await ana.getByTestId('bill-history').innerText()).includes('You added “Dinner”'), 'the bill says who added it');
+    await ana.goto(`${BASE}/trip/${tripId}/activity`);
+    await ana.getByTestId('activity-log').waitFor({ timeout: 15000 });
+    const log = await ana.getByTestId('activity-log').innerText();
+    expect(['You added “Groceries”', 'You added “Villa”', 'Ben Ortiz joined the trip', 'Cleo Park joined the trip'].every((x) => log.includes(x)), 'the activity log lists bills and who joined');
+    await shot(ana, 'activity-log');
+    expect((await db.query(`select count(*)::int as n from public.trip_audit where trip_id = $1`, [tripId])).rows[0].n >= 6, 'kept in the database');
 
     expect(errors.length === 0, `no page errors${errors.length ? `: ${errors.join('; ')}` : ''}`);
     csp.assertNone();

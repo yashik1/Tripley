@@ -6,11 +6,12 @@ import { Linking, Pressable, View } from 'react-native';
 
 import { Avatar, Banner, Button, Card, Divider, ListRow, LoadError, Loading, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
 import { deleteBill, receiptUrl } from '@/lib/api';
+import { describeAudit } from '@/lib/audit';
 import { confirm } from '@/lib/confirm';
 import { formatMoney } from '@/lib/currency';
 import { errorMessage } from '@/lib/errors';
-import { formatDate } from '@/lib/format';
-import { keys, useBill } from '@/lib/queries';
+import { formatDate, timeAgo } from '@/lib/format';
+import { keys, useBill, useBillAudit } from '@/lib/queries';
 import { useTripId } from '@/lib/trip-context';
 import { useTripData } from '@/lib/trip-hooks';
 import { radius, space, useTheme } from '@/theme';
@@ -22,6 +23,7 @@ export default function BillDetail() {
   const qc = useQueryClient();
   const { trip, me, byId, nameOf, isOrganizer } = useTripData(id);
   const bill = useBill(billId);
+  const history = useBillAudit(billId);
   const [photo, setPhoto] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -157,7 +159,21 @@ export default function BillDetail() {
           </Card>
         </Stack>
       ) : (
-        <Text variant="caption" muted>Split equally between {b.bill_shares.length} people.</Text>
+        <Text variant="caption" muted testID="bill-split-mode">
+          {b.split_mode === 'exact'
+            ? `Split by exact amounts between ${b.bill_shares.length} people.`
+            : b.split_mode === 'percent'
+              ? `Split by percentage: ${b.bill_shares
+                  .filter((s) => s.input != null)
+                  .map((s) => `${nameOf(s.user_id)} ${(Number(s.input) / 100).toLocaleString(undefined, { maximumFractionDigits: 2 })}%`)
+                  .join(', ')}.`
+              : b.split_mode === 'shares'
+                ? `Split by shares: ${b.bill_shares
+                    .filter((s) => s.input != null)
+                    .map((s) => `${nameOf(s.user_id)} ×${s.input}`)
+                    .join(', ')}.`
+                : `Split equally between ${b.bill_shares.length} people.`}
+        </Text>
       )}
 
       {shareFor(me) && !isPayer(me) ? (
@@ -177,6 +193,30 @@ export default function BillDetail() {
           />
           <Button title="Delete" icon="trash" kind="danger" style={{ flex: 1 }} onPress={remove} loading={busy} />
         </Row>
+      ) : null}
+
+      {history.data && history.data.length > 0 ? (
+        <Stack gap={space.sm}>
+          <SectionTitle>History</SectionTitle>
+          <Card testID="bill-history">
+            {history.data.map((e, i) => {
+              const text = describeAudit(e, nameOf, me, base);
+              return (
+                <View key={e.id}>
+                  {i > 0 ? <Divider /> : null}
+                  <ListRow
+                    title={text.title}
+                    subtitle={
+                      <Text variant="caption" muted>
+                        {[text.detail, timeAgo(e.at)].filter(Boolean).join('\n')}
+                      </Text>
+                    }
+                  />
+                </View>
+              );
+            })}
+          </Card>
+        </Stack>
       ) : null}
     </Screen>
   );

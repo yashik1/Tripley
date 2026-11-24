@@ -120,7 +120,8 @@ const errors = [];
     await ana.goto(`${BASE}/notifications`);
     await ana.getByText(`Read from your email: "${booking.title}"`, { exact: false }).click();
     await ana.waitForURL((u) => u.pathname.endsWith(`/trip/${tripId}/booking/new`) && u.searchParams.get('bookingId'), { timeout: 15000 });
-    await ana.getByText('Read from your email').first().waitFor({ timeout: 15000 });
+    // Exact: the notifications list (still mounted, hidden, behind this screen) also has the phrase.
+    await ana.getByText('Read from your email', { exact: true }).waitFor({ timeout: 15000 });
     ok('tapping it opens the booking to check');
     await shot(ana, 'review');
     await ana.getByTestId('booking-save').click();

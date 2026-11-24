@@ -95,6 +95,7 @@ export default function TripLayout() {
       <Stack.Screen name="stay/split" options={{ title: 'Split the stay' }} />
       <Stack.Screen name="bookings" options={{ title: 'Bookings' }} />
       <Stack.Screen name="insights" options={{ title: 'Trip insights' }} />
+      <Stack.Screen name="activity" options={{ title: 'Activity log' }} />
       <Stack.Screen name="booking/new" options={{ title: 'Add a booking', presentation: 'modal' }} />
       <Stack.Screen name="challenges" options={{ title: 'Scavenger Hunt' }} />
       <Stack.Screen name="fun/index" options={{ title: 'Trip Fun' }} />

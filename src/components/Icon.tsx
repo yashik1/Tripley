@@ -64,6 +64,8 @@ const ICONS = {
   insights: ['chart.line.uptrend.xyaxis', 'insights'],
   gift: ['gift', 'redeem'],
   copyAll: ['square.on.square', 'library_add'],
+  download: ['arrow.down.circle', 'download'],
+  history: ['clock.arrow.circlepath', 'history'],
 } as const satisfies Record<string, readonly [string, AndroidSymbol]>;
 
 export type IconName = keyof typeof ICONS;

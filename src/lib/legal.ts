@@ -116,7 +116,7 @@ export const PRIVACY: LegalDoc = {
         },
         {
           lead: 'Money.',
-          text: 'Bills (amounts, items, who had what and who paid), receipt photos, the exchange rate used, payments marked as made, cash kitties, and any payment details you choose to add to your profile, such as a UPI ID, Venmo username or IBAN. Tripley doesn’t process payments and never sees your card details or bank login.',
+          text: 'Bills (amounts, items, who had what and who paid), receipt photos, the exchange rate used, payments marked as made, cash kitties, and any payment details you choose to add to your profile, such as a UPI ID, Venmo username or IBAN. Each trip keeps a history of who added, changed or deleted a bill, who recorded or confirmed a payment, and who joined or left; everyone on the trip can see it, and it’s deleted with the trip. Tripley doesn’t process payments and never sees your card details or bank login.',
         },
         {
           lead: 'Bookings and documents.',

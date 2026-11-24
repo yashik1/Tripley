@@ -4,6 +4,16 @@ What changed, newest first. Details are in each commit; the plan is in `IMPLEMEN
 
 ## 24 November 2026: the implementation brief
 
+### Money (M2)
+- **Settle up in the fewest payments.** Balances suggest the smallest set of transfers that squares everyone (A owes B, B owes C: A pays C). "Person to person" is still there.
+- **More ways to split.** Exact amounts, percentages (must make 100%) and shares (a couple counts as 2), as well as equally and by item. (`20261213000000_split_modes_enum.sql`, `20261213000100_split_modes_payers.sql`)
+- **Several payers on one bill.** Each says what they paid; it must add up to the total. Balances divide every share between the payers in proportion, exact to the cent.
+- **Export to a spreadsheet.** A CSV with every bill (a column per person), the payments, where everyone stands and the payments that would settle it. It protects against spreadsheet formulas in bill names. On a phone it opens the share sheet (new: `expo-sharing`, so the next Android build must be a fresh EAS build).
+- **History.** Each bill shows who added it and each edit (what changed, before and after). Trip settings and Balances have an Activity log, which also covers payments recorded, confirmed or disputed, and people joining, leaving or changing role. Written by the database; nobody can edit it; votes stay out. (`20261214000000_trip_audit.sql`)
+- **Fixes:**
+  - A bill split by amounts, percentages or shares no longer says "Split equally".
+  - Two browser checks that raced the page (the focus ring, the email review banner) now wait properly.
+
 ### Must-dos (M1)
 - **Location is opt-in and time-limited.** Sharing starts off for new members. On the map you choose "For 1 hour", "Until tonight" or "Whole trip". It stops by itself then: a job switches it off, deletes the position and tells you. Positions are stored rounded to about 11 m. Existing members keep their setting. (`20261211000000_location_optin.sql`)
 - **Every screen says when it can't load, with Try again.**

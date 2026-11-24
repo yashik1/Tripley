@@ -190,6 +190,19 @@ export type Settlement = {
   responded_at: string | null;
 };
 
+/** One line of a trip's edit history (trip_audit), written by the database. */
+export type AuditEntry = {
+  id: number;
+  trip_id: string;
+  /** Who did it; null for someone whose account is gone. */
+  actor: string | null;
+  entity: 'bill' | 'settlement' | 'member';
+  entity_id: string | null;
+  action: 'added' | 'changed' | 'deleted' | 'paid' | 'confirmed' | 'disputed' | 'joined' | 'left' | 'role';
+  summary: Record<string, unknown>;
+  at: string;
+};
+
 export type PlaceKind = 'stay' | 'airport' | 'meetup' | 'food' | 'sight' | 'memory' | 'other';
 
 export type Place = {

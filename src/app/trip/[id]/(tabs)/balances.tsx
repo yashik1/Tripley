@@ -7,11 +7,13 @@ import { Icon } from '@/components/Icon';
 import { MoneySwitch } from '@/components/MoneySwitch';
 import { Avatar, Banner, Button, Card, EmptyState, ListRow, QueryError, Row, Screen, SectionTitle, Segmented, Stack, Text } from '@/components/ui';
 import { remindToSettle, respondToSettlement, toSettlementRows, undoSettlement } from '@/lib/api';
-import { computePairBalances, netPerMember, simplifyDebts, summarizeForUser } from '@/lib/balances';
+import { computePairBalances, netPerMember, paidPerMember, simplifyDebts, spendPerMember, summarizeForUser } from '@/lib/balances';
 import { formatMoney } from '@/lib/currency';
 import { errorMessage } from '@/lib/errors';
+import { exportFileName, tripCsv } from '@/lib/export';
 import { timeAgo } from '@/lib/format';
-import { keys, useSettlements, useShareRows } from '@/lib/queries';
+import { keys, useBills, useSettlements, useShareRows } from '@/lib/queries';
+import { saveTextFile } from '@/lib/save-file';
 import { useTripId } from '@/lib/trip-context';
 import { useTripData } from '@/lib/trip-hooks';
 import { useKittySummaries } from '@/lib/use-kitties';
@@ -21,9 +23,10 @@ export default function BalancesTab() {
   const id = useTripId();
   const t = useTheme();
   const qc = useQueryClient();
-  const { trip, me, nameOf, byId } = useTripData(id);
+  const { trip, me, nameOf, byId, members } = useTripData(id);
   const shares = useShareRows(id);
   const settlements = useSettlements(id);
+  const bills = useBills(id);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -65,6 +68,29 @@ export default function BalancesTab() {
   };
 
   const loading = shares.isLoading || settlements.isLoading;
+
+  // Everything about the trip's money as a spreadsheet, with real names (not "You").
+  const exportCsv = () =>
+    act('export', async () => {
+      if (!trip || !bills.data || !shares.data || !settlements.data) throw new Error('Still loading the bills. Try again in a moment.');
+      const realName = (u: string) => byId.get(u)?.profile.display_name?.trim() || 'Former member';
+      const rows = toSettlementRows(settlements.data);
+      const at = new Date();
+      const text = tripCsv({
+        tripName: trip.name,
+        base,
+        exportedAt: at,
+        people: members.map((m) => ({ id: m.user_id, name: realName(m.user_id) })),
+        nameOf: realName,
+        bills: bills.data,
+        settlements: settlements.data,
+        paid: paidPerMember(shares.data),
+        spent: spendPerMember(shares.data),
+        net: netPerMember(shares.data, rows),
+        plan,
+      });
+      await saveTextFile(exportFileName(trip.name, at), text, 'text/csv');
+    });
 
   return (
     <Screen
@@ -282,6 +308,13 @@ export default function BalancesTab() {
             ))}
           </Card>
         </Stack>
+      ) : null}
+
+      {!loading && (bills.data?.length ?? 0) > 0 ? (
+        <Row gap={space.sm} style={{ flexWrap: 'wrap' }}>
+          <Button title="Export to spreadsheet" icon="download" kind="secondary" small loading={busy === 'export'} disabled={!bills.data || !shares.data || !settlements.data} onPress={exportCsv} testID="export-csv" />
+          <Button title="Activity log" icon="history" kind="ghost" small onPress={() => router.push(`/trip/${id}/activity`)} testID="balances-activity" />
+        </Row>
       ) : null}
     </Screen>
   );

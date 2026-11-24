@@ -39,13 +39,20 @@ async function shot(page, name) {
 
     console.log('1. Keyboard users see where they are');
     await ana.goto(`${BASE}/sign-in`);
-    await ana.keyboard.press('Tab');
-    await ana.keyboard.press('Tab');
-    const ring = await ana.evaluate(() => {
-      const el = document.activeElement;
-      return el && el !== document.body ? getComputedStyle(el).outlineStyle : 'none';
-    });
-    expect(ring !== 'none', `a visible focus ring (${ring})`);
+    // The screen renders after the session check: wait for it before using the keyboard.
+    await ana.getByTestId('login-email').waitFor({ timeout: 20000 });
+    let ring = 'nothing focused';
+    for (let i = 0; i < 6; i += 1) {
+      await ana.keyboard.press('Tab');
+      ring = await ana.evaluate(() => {
+        const el = document.activeElement;
+        if (!el || el === document.body) return 'nothing focused';
+        const s = getComputedStyle(el);
+        return `${s.outlineStyle} ${s.outlineWidth} on <${el.tagName.toLowerCase()}>`;
+      });
+      if (ring !== 'nothing focused') break;
+    }
+    expect(/^(solid|auto|dashed|dotted|double)\b/.test(ring) && !/^\S+ 0px/.test(ring), `a visible focus ring (${ring})`);
 
     console.log('2. Ana plans Lisbon');
     await ana.goto(`${BASE}/sign-up`);

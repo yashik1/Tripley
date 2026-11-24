@@ -65,6 +65,7 @@ import type {
   TripStats,
   TripTask,
   TripWithCount,
+  AuditEntry,
 } from './types';
 
 function check<T>(res: { data: T; error: unknown }): T {
@@ -338,7 +339,7 @@ export async function listBills(tripId: string): Promise<Bill[]> {
   return check(
     await supabase
       .from('bills')
-      .select('*, bill_shares(*)')
+      .select('*, bill_shares(*), bill_payers(*)')
       .eq('trip_id', tripId)
       .order('bill_date', { ascending: false })
       .order('created_at', { ascending: false }),
@@ -396,6 +397,22 @@ export async function saveBill(payload: SaveBillPayload): Promise<string> {
 
 export async function deleteBill(billId: string): Promise<void> {
   check(await supabase.from('bills').delete().eq('id', billId));
+}
+
+// ---------------------------------------------------------------- edit history
+
+/** The trip's history of bills, payments and members, newest first (100 at a time). */
+export async function listTripAudit(tripId: string, beforeId?: number): Promise<AuditEntry[]> {
+  let q = supabase.from('trip_audit').select('*').eq('trip_id', tripId);
+  if (beforeId) q = q.lt('id', beforeId);
+  return check(await q.order('id', { ascending: false }).limit(100)) as AuditEntry[];
+}
+
+/** One bill's history: added, each edit, deleted. */
+export async function listBillAudit(billId: string): Promise<AuditEntry[]> {
+  return check(
+    await supabase.from('trip_audit').select('*').eq('entity', 'bill').eq('entity_id', billId).order('id', { ascending: false }).limit(50),
+  ) as AuditEntry[];
 }
 
 function randomId(): string {

@@ -67,6 +67,8 @@ export const keys = {
   itinerary: (id: string) => ['itinerary', id] as const,
   rsvps: (id: string) => ['rsvps', id] as const,
   itineraryComments: (itemId: string) => ['itineraryComments', itemId] as const,
+  audit: (id: string) => ['audit', id] as const,
+  billAudit: (billId: string) => ['billAudit', billId] as const,
 };
 
 // Refreshed each time the dashboard opens, so member counts and covers are current.
@@ -103,6 +105,18 @@ export const usePhotoUrl = (path: string | null | undefined) =>
     gcTime: 9 * 60_000,
     refetchInterval: 8 * 60_000,
   });
+/** The trip's history of bills, payments and members, 100 lines at a time. Always fetched fresh. */
+export const useTripAudit = (id: string) =>
+  useInfiniteQuery({
+    queryKey: keys.audit(id),
+    queryFn: ({ pageParam }) => api.listTripAudit(id, pageParam),
+    initialPageParam: undefined as number | undefined,
+    getNextPageParam: (last) => (last.length < 100 ? undefined : last[last.length - 1].id),
+    enabled: !!id,
+    staleTime: 0,
+  });
+export const useBillAudit = (billId: string) =>
+  useQuery({ queryKey: keys.billAudit(billId), queryFn: () => api.listBillAudit(billId), enabled: !!billId, staleTime: 0 });
 /** A trip's feed, 20 posts at a time (older pages load as you scroll). */
 export const useFeed = (id: string) =>
   useInfiniteQuery({

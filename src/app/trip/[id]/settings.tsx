@@ -262,6 +262,7 @@ function TripSettingsForm({ id, trip, isOrganizer, active }: { id: string; trip:
         {isOrganizer ? (
           <Button title="Trip insights" icon="insights" kind="ghost" small onPress={() => router.push(`/trip/${id}/insights`)} testID="settings-insights" style={{ alignSelf: 'flex-start' }} />
         ) : null}
+        <Button title="Activity log" icon="history" kind="ghost" small onPress={() => router.push(`/trip/${id}/activity`)} testID="settings-activity" style={{ alignSelf: 'flex-start' }} />
         <Text variant="caption" faint>Currency: {trip.base_currency} (can&apos;t change once bills are added)</Text>
         <Button title="Save" onPress={save} loading={busy === 'save'} testID="settings-save" />
       </Card>
