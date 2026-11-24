@@ -57,6 +57,8 @@ function securityHeaders(env, https) {
     // Things to do at the destination (src/lib/guide.ts).
     'https://en.wikivoyage.org',
     'https://commons.wikimedia.org',
+    // Local emergency numbers for the safety card (src/lib/emergency.ts).
+    'https://www.wikidata.org',
     ...(webPurchases ? ['https://api.revenuecat.com', 'https://api.stripe.com'] : []),
     ...String(env.CSP_CONNECT_EXTRA || '').split(/\s+/).filter((x) => /^(https|wss):\/\/[^\s;,']+$/.test(x)),
   ].filter(Boolean);

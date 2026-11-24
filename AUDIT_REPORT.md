@@ -71,7 +71,7 @@ Working = built, persisted, permission-checked in the database and covered by te
 | Meeting points, saved places | Working | Pinned places with arrival alerts. |
 | Offline essentials, "last synced" | Working (fixed) | Offline copy and outbox existed; **"Offline · last updated" note added** (M1.2). |
 | Packing lists, shared tasks | Working | Weather- and theme-aware suggestions; group tasks with owners. |
-| Emergency info, insurance, check-in | Missing → M4.13 | |
+| Emergency info, insurance, check-in | Working (M4.13) | Safety page: emergency numbers from Wikidata (P2852, credited, "check locally"), a safety card private unless shared (`trip_safety`), "Everyone OK?" check-ins with "I need help" (`request_checkin`, `answer_checkin`). Says it isn't an emergency service. |
 | Explore: destinations and things to do | Partial | Curated destinations; Wikivoyage guide per destination with one-tap add to ideas. No filters. |
 | Memories: album, timeline, recap | Working | Scrapbook, timeline, recap text. Album download missing → M4.16. |
 | Duplicate a trip | Working (M3.12) | `duplicate_trip()`: the plan moved to new dates, ideas, group tasks and your packing list. |

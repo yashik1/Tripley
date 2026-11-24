@@ -5,6 +5,11 @@ What changed, newest first. Details are in each commit; the plan is in `IMPLEMEN
 ## 24 November 2026: the implementation brief
 
 ### Additions (M4)
+- **Safety.** A Safety page on each trip (from the overview):
+  - the destination country's emergency numbers from Wikidata (CC0), credited and dated, with "check locally";
+  - your safety card (emergency contact, travel insurance, medical notes), private unless you share it with the group;
+  - "Everyone OK?" check-ins: anyone can ask, everyone answers "I'm safe" or "I need help" within 24 hours, and "I need help" tells the whole trip at once.
+  - It says plainly that Tripley isn't an emergency service. (`20261219000000_safety.sql`)
 - **Desktop layout.** In a browser 1024 px or wider, a trip's sections are in a sidebar: Overview, Plan, Map, Feed, Money, Bucket list, Polls, People, Bookings, Get ready, Trip Fun, Memories, Settings and Notifications (with the unread count), plus a trip switcher. Pages widen to 960 px. Phones and tablets keep the tab bar.
 
 ### Planning (M3)

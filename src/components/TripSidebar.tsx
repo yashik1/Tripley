@@ -23,6 +23,7 @@ const MORE: { path: string; label: string; icon: IconName; testID: string }[] = 
   { path: 'prepare', label: 'Get ready', icon: 'checklist', testID: 'side-prepare' },
   { path: 'fun', label: 'Trip Fun', icon: 'sparkles', testID: 'side-fun' },
   { path: 'memories', label: 'Memories', icon: 'photo', testID: 'side-memories' },
+  { path: 'safety', label: 'Safety', icon: 'shield', testID: 'side-safety' },
   { path: 'settings', label: 'Settings', icon: 'settings', testID: 'side-settings' },
 ];
 

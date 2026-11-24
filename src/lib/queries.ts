@@ -71,6 +71,9 @@ export const keys = {
   billAudit: (billId: string) => ['billAudit', billId] as const,
   myPrefs: (id: string) => ['myPrefs', id] as const,
   prefsSummary: (id: string) => ['prefsSummary', id] as const,
+  safety: (id: string) => ['safety', id] as const,
+  checkin: (id: string) => ['checkin', id] as const,
+  emergency: (destination: string) => ['emergency', destination] as const,
 };
 
 // Refreshed each time the dashboard opens, so member counts and covers are current.
@@ -107,6 +110,9 @@ export const usePhotoUrl = (path: string | null | undefined) =>
     gcTime: 9 * 60_000,
     refetchInterval: 8 * 60_000,
   });
+export const useSafetyCards = (id: string) => useQuery({ queryKey: keys.safety(id), queryFn: () => api.listSafetyCards(id), enabled: !!id });
+export const useLatestCheckin = (id: string) =>
+  useQuery({ queryKey: keys.checkin(id), queryFn: () => api.latestCheckin(id), enabled: !!id, staleTime: 0, refetchInterval: 60_000 });
 export const useMyPrefs = (id: string) => useQuery({ queryKey: keys.myPrefs(id), queryFn: () => api.getMyPrefs(id), enabled: !!id });
 export const usePrefsSummary = (id: string) => useQuery({ queryKey: keys.prefsSummary(id), queryFn: () => api.getPrefsSummary(id), enabled: !!id });
 /** The trip's history of bills, payments and members, 100 lines at a time. Always fetched fresh. */

@@ -66,6 +66,7 @@ const ICONS = {
   copyAll: ['square.on.square', 'library_add'],
   download: ['arrow.down.circle', 'download'],
   history: ['clock.arrow.circlepath', 'history'],
+  shield: ['shield.lefthalf.filled', 'health_and_safety'],
 } as const satisfies Record<string, readonly [string, AndroidSymbol]>;
 
 export type IconName = keyof typeof ICONS;

@@ -258,6 +258,22 @@ export default function TripOverview() {
         </Card>
       ) : null}
 
+      {/* Safety: emergency numbers, check-ins, your safety card */}
+      {status.kind !== 'completed' ? (
+        <Card onPress={() => router.push(`/trip/${id}/safety`)} accessibilityLabel="Safety: emergency numbers and check-ins" testID="overview-safety">
+          <Row gap={space.md}>
+            <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.skySoft, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="shield" size={22} color={t.sky} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text variant="label">Safety</Text>
+              <Text variant="caption" muted>Emergency numbers, “Everyone OK?” check-ins, your insurance and contact</Text>
+            </View>
+            <Icon name="chevron" size={16} color={t.textFaint} />
+          </Row>
+        </Card>
+      ) : null}
+
       {/* Planning progress */}
       {status.kind !== 'completed' ? (
         <Card testID="planning-progress">

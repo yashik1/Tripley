@@ -585,3 +585,29 @@ export type PrefsSummary = {
   diets: string[];
   access: string[];
 };
+
+/** Your safety card for a trip (only you see it unless shared). */
+export type SafetyCard = {
+  trip_id: string;
+  user_id: string;
+  contact_name: string | null;
+  contact_phone: string | null;
+  insurer: string | null;
+  policy_number: string | null;
+  assistance_phone: string | null;
+  medical_notes: string | null;
+  shared: boolean;
+  updated_at: string;
+};
+
+export type CheckinStatus = 'safe' | 'need_help';
+/** "Everyone OK?" and the answers so far. */
+export type CheckinRequest = {
+  id: string;
+  trip_id: string;
+  requested_by: string | null;
+  message: string | null;
+  created_at: string;
+  closes_at: string;
+  trip_checkins: { user_id: string; status: CheckinStatus; note: string | null; at: string }[];
+};

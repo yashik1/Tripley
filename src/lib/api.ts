@@ -70,6 +70,9 @@ import type {
   DocumentCategory,
   MemberPrefs,
   PrefsSummary,
+  SafetyCard,
+  CheckinRequest,
+  CheckinStatus,
 } from './types';
 
 function check<T>(res: { data: T; error: unknown }): T {
@@ -450,6 +453,37 @@ export async function saveMyPrefs(tripId: string, input: PrefsInput): Promise<vo
 
 export async function getPrefsSummary(tripId: string): Promise<PrefsSummary> {
   return check(await supabase.rpc('trip_prefs_summary', { p_trip: tripId })) as PrefsSummary;
+}
+
+// ---------------------------------------------------------------- safety
+
+export type SafetyInput = Pick<SafetyCard, 'contact_name' | 'contact_phone' | 'insurer' | 'policy_number' | 'assistance_phone' | 'medical_notes' | 'shared'>;
+
+/** Your own card, and the cards others chose to share with the trip. */
+export async function listSafetyCards(tripId: string): Promise<SafetyCard[]> {
+  return check(await supabase.from('trip_safety').select('*').eq('trip_id', tripId)) as SafetyCard[];
+}
+
+export async function saveMySafety(tripId: string, input: SafetyInput): Promise<void> {
+  const me = await uid();
+  const updated = check(await supabase.from('trip_safety').update(input).eq('trip_id', tripId).eq('user_id', me).select('trip_id')) as unknown[];
+  if (updated.length) return;
+  check(await supabase.from('trip_safety').insert({ trip_id: tripId, ...input }));
+}
+
+/** The latest "Everyone OK?" for the trip (open or not), with the answers. */
+export async function latestCheckin(tripId: string): Promise<CheckinRequest | null> {
+  return check(
+    await supabase.from('checkin_requests').select('*, trip_checkins(user_id, status, note, at)').eq('trip_id', tripId).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+  ) as CheckinRequest | null;
+}
+
+export async function requestCheckin(tripId: string, message: string | null): Promise<string> {
+  return check(await supabase.rpc('request_checkin', { p_trip: tripId, p_message: message })) as string;
+}
+
+export async function answerCheckin(requestId: string, status: CheckinStatus, note: string | null): Promise<void> {
+  check(await supabase.rpc('answer_checkin', { p_request: requestId, p_status: status, p_note: note }));
 }
 
 // ---------------------------------------------------------------- edit history

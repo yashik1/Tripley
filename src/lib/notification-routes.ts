@@ -20,6 +20,7 @@ export function openNotification(n: Pick<AppNotification, 'kind' | 'data' | 'tri
   else if (n.kind === 'member_joined') router.push(`/trip/${tripId}/people`);
   else if (n.kind === 'room_assigned') router.push(`/trip/${tripId}/stays`);
   else if (n.kind.startsWith('dates')) router.push(`/trip/${tripId}/dates`);
+  else if (n.kind.startsWith('checkin')) router.push(`/trip/${tripId}/safety`);
   else if (n.kind === 'reminder_stop' && typeof n.data.item_id === 'string') router.push(`/trip/${tripId}/plan/${n.data.item_id}`);
   else if (n.kind === 'reminder_plan') router.push(`/trip/${tripId}/plan`);
   else if (n.kind === 'reminder_booking' || n.kind === 'reminder_document') router.push(`/trip/${tripId}/bookings`);
@@ -42,5 +43,6 @@ export function notificationIcon(kind: string): IconName {
   if (kind.startsWith('dates')) return 'calendar';
   if (kind.startsWith('booking')) return 'ticket';
   if (kind.startsWith('reminder')) return 'clock';
+  if (kind.startsWith('checkin')) return 'shield';
   return 'bell';
 }

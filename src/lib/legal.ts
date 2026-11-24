@@ -119,6 +119,10 @@ export const PRIVACY: LegalDoc = {
           text: 'If you fill them in: your budget for the trip, interests, pace, food needs and access needs. Only you see your answers. The others on the trip see everyone’s answers added up, without names; a budget range only once at least three people have given one. The AI plan draft gets the same totals, never names. Leaving the trip deletes your answers.',
         },
         {
+          lead: 'Safety.',
+          text: 'If you fill in a safety card: an emergency contact, travel insurance details and medical notes. Only you see it unless you choose “Share with the group”. Check-ins (“I’m safe” or “I need help”, with an optional note) are seen by everyone on the trip. To show local emergency numbers, the destination’s name is looked up on Wikidata. Tripley is not an emergency service.',
+        },
+        {
           lead: 'Money.',
           text: 'Bills (amounts, items, who had what and who paid), receipt photos, the exchange rate used, payments marked as made, cash kitties, and any payment details you choose to add to your profile, such as a UPI ID, Venmo username or IBAN. Each trip keeps a history of who added, changed or deleted a bill, who recorded or confirmed a payment, and who joined or left; everyone on the trip can see it, and it’s deleted with the trip. Tripley doesn’t process payments and never sees your card details or bank login.',
         },
