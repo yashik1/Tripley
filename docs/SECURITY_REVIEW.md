@@ -1,5 +1,7 @@
 # Tripley security and product review (November 2026)
 
+> **Update, 24 November 2026:** parts of this review are out of date (CI, the secure session and more were added since). The current state, including new findings and fixes (location sharing now opt-in and time-limited), is in `AUDIT_REPORT.md` at the repository root.
+
 This review follows the implementation brief: security, privacy and money
 integrity first (Phase 1), then the shared itinerary (Phase 2). Everything
 below was checked against the code on branch

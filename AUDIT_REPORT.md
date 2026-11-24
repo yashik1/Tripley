@@ -1,0 +1,153 @@
+# Tripley: audit against the implementation brief
+
+**Date:** 24 November 2026.
+**Branch:** `claude/tender-johnson-cscqn1` (live at https://web-production-f080e3.up.railway.app).
+**Method:** read the code, schema and tests (three passes: money and bookings; location, safety and group decisions; app layout, plan and docs), checked live behaviour through deploy logs and one-off Railway checks, and ran the test suites (results at the end).
+
+This report is updated as each milestone of `IMPLEMENTATION_PLAN.md` lands; `CHANGELOG.md` lists what changed.
+
+## 1. Architecture
+
+| Part | What it is |
+|---|---|
+| App | Expo SDK 58 (React Native 0.84, Expo Router), one codebase for iPhone, Android and the web (react-native-web). TypeScript, TanStack Query with a persisted offline copy, an offline outbox for bills and plan stops. |
+| Backend | Self-hosted Supabase on Railway: Postgres 15 with Row Level Security on every table, GoTrue auth, Storage (private buckets), Realtime, PostgREST, Kong gateway. 36 forward-only migrations (`supabase/migrations`), applied by `scripts/migrate.cjs` before each web deploy, which also checks function privileges against `supabase/expected-privileges.json`. |
+| Server code | Deno edge functions behind a router (`supabase/functions/main`): `scan-receipt`, `read-booking`, `plan-draft`, `send-push`, `revenuecat-webhook`, `email-booking`. Logic in `_shared/*.ts`, unit tested under Node. |
+| AI | An open model (`qwen3-vl:4b-instruct`) on our own Ollama service; Claude can be switched on with a key. Monthly allowance per person, reserved and refunded in the database. |
+| Web server | `scripts/serve-web.cjs`: the exported app, security headers (CSP, HSTS, frame-ancestors none), `/cal/<token>.ics` calendar feeds, robots and sitemap. |
+| Jobs | pg_cron: location purge, stale-location nudge, settle-up reminders, location-sharing expiry. Nightly database backups to a Railway bucket (`backup/`). |
+| Third parties | MET Norway (weather), Frankfurter (ECB rates), Photon (place search), OpenFreeMap (map tiles), Wikipedia/Commons (destination photos), Wikivoyage (things to do), Expo push, RevenueCat (Pro), Postmark (forwarded emails, off until set up), Sentry and PostHog (both off until keys). |
+| CI | GitHub Actions: typecheck, Deno check, lint, dependency advisories, gitleaks, unit and database tests (Postgres 16), web build, iPhone and Android bundles, native project generation, 28 browser suites against a local Supabase. |
+
+## 2. Page inventory
+
+Every route is a file in `src/app`. All data screens load through TanStack Query; since this audit, every one shows an error with **Try again** when it can't load (see 5).
+
+| Area | Routes | Notes |
+|---|---|---|
+| Public | `/home` (landing), `/why-tripley`, `/privacy`, `/terms`, `/account-deletion`, `/explore` | Readable signed out; in the sitemap. |
+| Account | `/sign-up`, `/sign-in`, `/verify`, `/forgot-password`, `/reset-password`, `/welcome`, `/setup`, `/auth/callback`, `/profile`, `/delete-account`, `/notifications`, `/passport`, `/pro`, `/feedback`, `/battery-help` | Password, email code, phone, Google, Apple and guest sign-in are switchable by environment. |
+| Trips | `/` (My trips), `/trips/new`, `/join/[code]` | |
+| Trip tabs | overview, plan, map, feed, bills, balances, ideas, polls, people | Bottom tabs on every screen size today (desktop sidebar is milestone M4). |
+| Trip pages | bill (new, detail), settle, kitty, plan (new, detail, AI draft), map places (new, detail), find a friend, posts, polls (new, detail), ideas, dates, stays (new, split), bookings, booking form, prepare (packing, tasks), challenges, insights (organizer), memories, settings, invite, Trip Fun (awards, food, memory, missions, scrapbook, soundtrack, timeline, wheel) | |
+| Admin | `/admin` | Only for app admins (`is_app_admin`); feedback and the milestone counter. |
+
+## 3. API inventory
+
+- **Tables** (PostgREST, all with RLS): trips, trip_members, invitations, bills (+ items, shares), settlements, kitties, places, member_locations, itinerary (+ comments, RSVPs), posts (+ comments, reactions), polls (+ options, votes, ranks), suggestions (+ votes), availability, tasks, packing, challenges, stays (+ rooms, beds), bookings, documents, Trip Fun tables, notifications, push tokens, templates, feedback, calendar tokens, trip inboxes.
+- **RPCs callable signed in:** 72 (listed in `supabase/expected-privileges.json`). Signed out: only `trip_preview` (invite preview) and `calendar_feed` (with a private token). Every deploy fails if this list changes unexpectedly.
+- **Edge functions:** `scan-receipt`, `read-booking`, `plan-draft` (user JWT, quota, rate limits); `send-push` (database trigger over the private network); `revenuecat-webhook` (shared secret, idempotent); `email-booking` (basic auth, off until its password is set).
+- **Web routes:** `/cal/<64 hex>.ics?trip=`, `/robots.txt`, `/sitemap.xml`, `/.well-known/assetlinks.json` and `apple-app-site-association`.
+
+## 4. Feature status against the brief
+
+Working = built, persisted, permission-checked in the database and covered by tests. Partial = works but lacks part of the brief. Missing = not built. Each Missing or Partial row names the milestone that addresses it.
+
+### Journeys A–E
+
+| Brief item | Status | Evidence / plan |
+|---|---|---|
+| Create a trip (name, destination or undecided, dates or flexible, currency) | Working | `trips/new`; destination optional; dates can be found later (`dates`). |
+| Invite by link or email, accept or decline | Working | invite codes (regenerable, can be switched off), email and phone invitations, `respond_to_invitation`. |
+| Members add availability; group finds dates | Working | `set_date_window`, `trip_availability`, best stretches, organizer confirms. |
+| Destination voting | Partial | Generic polls (single, multiple, ranked). No dedicated destination flow. |
+| Itinerary by day and time, map, comments, RSVP, conflicts | Working | `itinerary_items`, comments, RSVPs, clash detection, route order. |
+| Stop type, cost, link, attachments | Missing → M3.10 | Columns don't exist yet. |
+| Budget per group and per person, categories | Working | `trips.budget_minor`, bill categories (no "fees" yet → M2). |
+| Expenses with payer, participants, currency, receipt | Working | Itemized and equal splits, receipts with AI reading, locked ECB rates with source and date. |
+| Exact / percentage / shares splits | Missing → M2.6 | Only equal and itemized. |
+| Several payers on one bill | Missing → M2.7 | One `paid_by` per bill. |
+| Low-transfer settlement plan | Missing → M2.5 | Pairwise netting only. |
+| Repayments recorded as confirmed, not implied | Working | settlements `paid → confirmed / disputed`, only the receiver confirms. |
+| Export (CSV/PDF) | Missing → M2.8 | |
+| Edit history for expenses, settlements, permissions | Missing → M2.8 | Only "last updated" and feed events. |
+| Tickets and documents, private, expiring links | Working | `trip-docs` bucket, signed URLs, "Only me", offline copies by choice. |
+| Document categories (insurance, ID, visa) and expiry | Missing → M3.10 | |
+| AI-read bookings reviewed before saving | Working (fixed) | Files: always a review form. Forwarded emails: were saved straight away; **now drafts until checked** (M1.3). |
+| Reminders: check-in, departure, cancellation, expiry | Missing → M3.9 | Only settle-up and stale-location reminders. |
+| Flight status | Missing → M4.15 | Needs a paid provider; will be off until a key is set. |
+| Weather with source and time | Working | MET Norway, credited, for packing suggestions. |
+| Live location: opt-in, explained, stoppable, time-limited | Working (fixed) | Was **on by default** (contradicting the privacy policy) with no time limit; **now off until chosen, for 1 hour / tonight / whole trip**, stored at ~11 m (M1.1). |
+| Meeting points, saved places | Working | Pinned places with arrival alerts. |
+| Offline essentials, "last synced" | Working (fixed) | Offline copy and outbox existed; **"Offline · last updated" note added** (M1.2). |
+| Packing lists, shared tasks | Working | Weather- and theme-aware suggestions; group tasks with owners. |
+| Emergency info, insurance, check-in | Missing → M4.13 | |
+| Explore: destinations and things to do | Partial | Curated destinations; Wikivoyage guide per destination with one-tap add to ideas. No filters. |
+| Memories: album, timeline, recap | Working | Scrapbook, timeline, recap text. Album download missing → M4.16. |
+| Duplicate a trip | Partial → M3.12 | Templates exist; no one-tap duplicate. |
+| Public guides and community | Not built (on purpose) | The brief asks for moderation first. |
+| Calendar export | Working | Private webcal/Google link per person or trip. |
+| Forward booking emails | Working, off until Postmark is set up | `email-booking`; drafts need a review. |
+
+### Roles, group decisions, AI
+
+| Brief item | Status | Evidence / plan |
+|---|---|---|
+| Organizer and member permissions, enforced in the database | Working | RLS and security-definer RPCs; tested across 29 database suites. |
+| Co-organizers, hand-over | Missing → M3.12 | Only organizer and member. |
+| Member preferences (budget, interests, pace, needs) | Missing → M3.11 | |
+| Who hasn't voted | Partial → M3.11 | Dates show it to everyone; polls only to the organizer (Insights). |
+| AI plan draft with approval | Working | Nothing is added until picked. |
+| AI fallback when the model is unavailable | Working | Reads are refunded, the app explains, manual entry always works. |
+
+## 5. Bugs found and fixed during this audit
+
+| Severity | Problem | Fix |
+|---|---|---|
+| High (privacy) | `trip_members.location_sharing` defaulted to **true**, so joining a trip started sharing; the privacy policy said it was off until turned on. | Default off, explicit choice with a time limit, expiry job, rounding (`20261211000000_location_optin.sql`). |
+| High (trust) | Bookings read from forwarded emails were saved without a review step. | Drafts until checked; enforced in the database (`20261212000000_review_email_bookings.sql`). |
+| Medium | About 15 screens showed an endless spinner or a blank page when loading failed; no Retry anywhere but the dashboard. | `LoadError` / `QueryError` with Try again on every data screen; whole-trip failure page. |
+| Medium | Trip Awards briefly showed "No votes yet" while votes loaded. | "Counting the votes…" until loaded. |
+| Medium | Trip settings could stay on "Looking for a photo…" forever after an offline save. | Shared one-time lookup hook. |
+| Low | No visible keyboard focus on web. | Global `:focus-visible` ring; reduced-motion respected. |
+
+## 6. Security review
+
+Scope: code, schema, policies and configuration in this repository; not a penetration test of the hosting provider, and a scanner finding nothing is not proof of safety. Earlier findings and fixes are in `docs/SECURITY_REVIEW.md` (12 findings, all fixed: webhook idempotency, AI quota races, kitty double spend, function privileges, offline cache isolation, storage limits, CSP and more).
+
+| Area | Finding | Status |
+|---|---|---|
+| Access control / IDOR | Every trip table checks membership in RLS; RPCs are security definer with membership checks; the privilege list is enforced at deploy. Tested by changing ids across trips (`tests/db/rls.test.ts`, `security.test.ts`). | OK |
+| Location | Now opt-in, time-limited, rounded, latest position only, deleted on stop, leave and trip end. | Fixed (M1.1) |
+| Files | Private buckets, path rules per trip, size and type limits, signed expiring URLs, uploads rate-limited. | OK |
+| Webhooks | RevenueCat (bearer secret, idempotent, ordered), Postmark (basic auth, constant-time compare, 403 for unprocessable), push (claim-once). | OK |
+| Rate limits | Sign-in (GoTrue), invitations, uploads, AI (per minute, per month, per IP), calendar feed (per IP), email import (per day). | OK |
+| Secrets | gitleaks in CI; no secrets in the repo; Railway variables (production reads are not available to this assistant by design). | OK |
+| Logging | Functions log event names and counts, never content, tokens or addresses (tested). | OK |
+| Headers | CSP without unsafe-eval, HSTS, frame-ancestors none, nosniff, referrer policy; tested. | OK |
+| Audit history | No history of who changed a bill, payment or role. | Missing → M2.8 |
+| Dependencies | `npm audit` fails CI on high or critical. | OK |
+
+## 7. UX and accessibility
+
+| Finding | Status |
+|---|---|
+| Icon-only buttons have labels (`IconButton` requires one); buttons and chips set roles and states. | OK |
+| Reduced motion respected in animated components; now also on web. | OK |
+| Keyboard focus visible on web. | Fixed |
+| Loading, empty, error and success states. | Fixed (error states) |
+| Desktop uses a 720 px phone-style column with bottom tabs. | M4.14 |
+| My Trips doesn't separate upcoming, past and archived. | M3.12 |
+| Colour isn't the only signal (statuses have text). | OK |
+
+## 8. Tests run (24 November 2026)
+
+| Suite | Result |
+|---|---|
+| Typecheck (`tsc --noEmit`), Deno check of all functions, lint | Pass |
+| Unit (Vitest, 56 files) | 454 passed |
+| Database (Vitest on Postgres 16, 29 files) | 351 passed |
+| Browser (Playwright, 28 suites in CI against a local Supabase) | CI run 55 green; later runs per commit in `CHANGELOG.md` |
+| Live checks (one-off Railway function) | Calendar route, CSP, Wikivoyage on real cities, email endpoint (503 until configured) |
+
+## 9. Still needed from outside
+
+| What | For |
+|---|---|
+| Postmark account; `INBOUND_WEBHOOK_SECRET` on `functions`; `EXPO_PUBLIC_INBOUND_ADDRESS` on `web` | Forwarded booking emails |
+| A flight-data API key (e.g. AeroDataBox) | Flight status (M4.15) |
+| Google OAuth client | Google sign-in |
+| Firebase project and EAS credentials | Android push and store builds |
+| Sentry DSN, PostHog key | Crash reports, opt-in analytics |
+| Backups for the storage volume | Files (the database is already backed up nightly) |
+| The app's final name | Before the Play upload |
