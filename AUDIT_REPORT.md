@@ -137,7 +137,7 @@ Scope: code, schema, policies and configuration in this repository; not a penetr
 | Typecheck (`tsc --noEmit`), Deno check of all 8 functions, lint | Pass |
 | Unit and database (Vitest; database files on Postgres 16) | 101 files, 926 tests passed |
 | Web and Android bundles (`expo export`) | Build |
-| Browser (Playwright, 31 suites in CI against a local Supabase) | Runs 58–60 failed only on test expectations, each fixed (see `CHANGELOG.md`); run 61 and later cover the new desktop-layout, safety and album suites |
+| Browser (Playwright, 31 suites in CI against a local Supabase) | CI run 64 green on the final code, all suites. Runs 57–63 each failed on one or two checks, fixed one by one: four were test expectations, three were app bugs (the safety card's "Saved.", stale shared safety cards, "Me" in photo file names). |
 | Production deploy (Railway, this branch) | Every migration through `20261219000000_safety` applied; access check passed (signed out: `calendar_feed`, `trip_preview`; signed in: 79 functions); cron `tripley-reminders` scheduled |
 | Live checks (one-off Railway function, before M1) | Calendar route, CSP, Wikivoyage on real cities, email endpoint (503 until configured) |
 

@@ -5,6 +5,7 @@ What changed, newest first. Details are in each commit; the plan is in `IMPLEMEN
 ## 24 November 2026: the implementation brief
 
 ### Additions (M4)
+- **Fixes found by the new browser checks:** the safety card keeps showing "Saved." after saving; a card someone just shared shows when you reopen Safety; photo zip files carry people's real names, not "Me".
 - **Flight status (off until a key is added).** A `flight-status` function asks AeroDataBox for a flight's status, times, terminal and gate, keeps each answer for 10 minutes, and limits how often each person can ask. Flight bookings show "Check flight status" from two days before departure, with the source and time checked. Until `FLIGHT_STATUS_API_KEY` is set, the function says it isn't set up and the app shows nothing. Automatic delay and cancellation alerts are not built yet. (`20261220000000_flight_status_cache.sql`)
 - **Download photos.** Memories → "Download photos (zip)": every photo from the feed, the scrapbook and pinned places that you can see, as one zip with a folder per day and files named by who added them. Progress is shown; up to 300 MB at a time. On a phone it opens the share sheet. (new: `fflate`, MIT)
 - **Safety.** A Safety page on each trip (from the overview):
