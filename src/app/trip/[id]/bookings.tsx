@@ -9,14 +9,15 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 
+import { DocumentDetails, type DocumentDetailsValue } from '@/components/DocumentDetails';
 import { ForwardEmailsCard } from '@/components/ForwardEmails';
 import { Banner, Button, Card, Chip, LoadError, Loading, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
 import { AI_BETA, AI_WAIT_HINT } from '@/lib/ai-access';
-import { addBookingToPlan, deleteDocument, documentUrl, readBooking, ScanError, shareBooking, uploadDocument } from '@/lib/api';
+import { addBookingToPlan, deleteDocument, documentUrl, readBooking, ScanError, shareBooking, updateDocument, uploadDocument } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
-import { bookingWhen, documentTitle, kindInfo, MAX_DOCUMENT_BYTES, sortBookings, type PickedDocument } from '@/lib/documents';
+import { bookingWhen, documentCategoryInfo, documentTitle, expiryNote, kindInfo, MAX_DOCUMENT_BYTES, sortBookings, type PickedDocument } from '@/lib/documents';
 import { errorMessage, isNetworkError } from '@/lib/errors';
-import { firstName, formatDate, formatDateRange } from '@/lib/format';
+import { firstName, formatDate, formatDateRange, todayISO } from '@/lib/format';
 import { newClientId } from '@/lib/ids';
 import { isSavedOffline, openOffline, removeOffline, saveOffline } from '@/lib/offline-docs';
 import { pickDocument } from '@/lib/pick-document';
@@ -43,6 +44,9 @@ export default function Bookings() {
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const docs = documents.data ?? [];
+  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
+  const today = todayISO();
   const offline = useQuery({
     queryKey: ['offlineDocs', me, docs.map((d) => d.id).join(',')],
     queryFn: async () => {
@@ -73,19 +77,33 @@ export default function Bookings() {
     }
   };
 
-  const upload = async (picked: PickedDocument, isPrivate: boolean) => {
+  const upload = async (picked: PickedDocument, details: DocumentDetailsValue) => {
     if (picked.bytes.byteLength > MAX_DOCUMENT_BYTES) throw new Error('That file is over 10 MB. Try a smaller one.');
-    const doc = await uploadDocument(id, picked, { name: documentTitle(picked.name), private: isPrivate });
+    const doc = await uploadDocument(id, picked, {
+      name: documentTitle(picked.name),
+      private: details.private,
+      category: details.category,
+      expiresOn: details.expiresOn,
+    });
     await refresh();
     return doc;
   };
 
-  const addDocument = () =>
+  // The file chooser opens straight from the tap (browsers need that).
+  const addDocument = (details: DocumentDetailsValue) =>
     run('add-doc', async () => {
       const picked = await pickDocument();
       if (!picked) return;
-      await upload(picked, false);
-      setNote('Added. Everyone on the trip can open it.');
+      await upload(picked, details);
+      setAdding(false);
+      setNote(details.private ? 'Added. Only you can open it.' : 'Added. Everyone on the trip can open it.');
+    });
+
+  const saveDetails = (doc: TripDocument, details: DocumentDetailsValue) =>
+    run(`details-${doc.id}`, async () => {
+      await updateDocument(doc.id, { category: details.category, expires_on: details.expiresOn, private: details.private });
+      await refresh();
+      setEditing(null);
     });
 
   const readConfirmation = (fromPhotos: boolean) =>
@@ -98,7 +116,7 @@ export default function Bookings() {
         picked = await pickDocument();
       }
       if (!picked) return;
-      const doc = await upload(picked, false);
+      const doc = await upload(picked, { category: 'booking', private: false, expiresOn: null });
       try {
         const res = await readBooking(id, doc.path, tripContext(trip), newClientId());
         router.push({ pathname: '/trip/[id]/booking/new', params: { id, docId: doc.id, read: JSON.stringify(res.booking) } });
@@ -140,15 +158,30 @@ export default function Bookings() {
     });
 
   const docRow = (doc: TripDocument) => (
-    <DocRow
-      key={doc.id}
-      doc={doc}
-      saved={!!offline.data?.has(doc.id)}
-      canDelete={doc.uploaded_by === me || (isOrganizer && !doc.private)}
-      onOpen={() => open(doc)}
-      onToggle={() => toggleOffline(doc)}
-      onDelete={() => removeDoc(doc)}
-    />
+    <View key={doc.id} style={{ gap: space.xs }}>
+      <DocRow
+        doc={doc}
+        saved={!!offline.data?.has(doc.id)}
+        canDelete={doc.uploaded_by === me || (isOrganizer && !doc.private)}
+        canEdit={active && doc.uploaded_by === me}
+        today={today}
+        tripEnds={trip.ends_on}
+        onOpen={() => open(doc)}
+        onToggle={() => toggleOffline(doc)}
+        onDelete={() => removeDoc(doc)}
+        onEdit={() => setEditing(editing === doc.id ? null : doc.id)}
+      />
+      {editing === doc.id ? (
+        <DocumentDetails
+          initial={{ category: doc.category ?? 'other', private: doc.private, expiresOn: doc.expires_on ?? null }}
+          submitLabel="Save"
+          busy={busy === `details-${doc.id}`}
+          privacyLocked={!!doc.booking_id && !!list.find((b) => b.id === doc.booking_id)?.private}
+          onSubmit={(v) => saveDetails(doc, v)}
+          onCancel={() => setEditing(null)}
+        />
+      ) : null}
+    </View>
   );
 
   return (
@@ -157,7 +190,7 @@ export default function Bookings() {
         active ? (
           <Row gap={space.sm}>
             <Button title="Add a booking" icon="add" onPress={() => router.push(`/trip/${id}/booking/new`)} style={{ flex: 1 }} testID="booking-add" />
-            <Button title="Add a document" icon="document" kind="secondary" loading={busy === 'add-doc'} onPress={addDocument} style={{ flex: 1 }} testID="doc-add" />
+            <Button title="Add a document" icon="document" kind="secondary" onPress={() => setAdding(true)} style={{ flex: 1 }} testID="doc-add" />
           </Row>
         ) : undefined
       }>
@@ -191,6 +224,9 @@ export default function Bookings() {
 
       {active && ai.canUse ? <ForwardEmailsCard tripId={id} /> : null}
 
+      {adding ? (
+        <DocumentDetails submitLabel="Choose the file" busy={busy === 'add-doc'} onSubmit={addDocument} onCancel={() => setAdding(false)} />
+      ) : null}
       {note ? <Banner tone="success">{note}</Banner> : null}
       {error ? <Banner tone="danger">{error}</Banner> : null}
 
@@ -352,25 +388,48 @@ function DocRow({
   doc,
   saved,
   canDelete,
+  canEdit,
+  today,
+  tripEnds,
   onOpen,
   onToggle,
   onDelete,
+  onEdit,
 }: {
   doc: TripDocument;
   saved: boolean;
   canDelete: boolean;
+  canEdit: boolean;
+  today: string;
+  tripEnds: string | null;
   onOpen: () => void;
   onToggle: () => void;
   onDelete: () => void;
+  onEdit: () => void;
 }) {
+  const t = useTheme();
+  const category = documentCategoryInfo(doc.category);
+  const expiry = expiryNote(doc.expires_on, today, tripEnds);
   return (
     <View testID={`doc-${doc.name}`}>
-    <Row gap={space.xs} style={{ flexWrap: 'wrap', alignItems: 'center' }}>
-      <Chip label={`${doc.mime === 'application/pdf' ? '📄' : '🖼️'} ${doc.name}`} onPress={onOpen} testID={`doc-open-${doc.name}`} />
-      <Text variant="caption" faint>{[sizeText(doc.size_bytes), doc.private ? 'Only you' : null].filter(Boolean).join(' · ')}</Text>
-      <Chip label={saved ? '✓ On this device' : 'Keep offline'} selected={saved} onPress={onToggle} testID={`doc-offline-${doc.name}`} />
-      {canDelete ? <Chip label="Delete" onPress={onDelete} testID={`doc-delete-${doc.name}`} /> : null}
-    </Row>
+      <Row gap={space.xs} style={{ flexWrap: 'wrap', alignItems: 'center' }}>
+        <Chip label={`${category.emoji} ${doc.name}`} onPress={onOpen} testID={`doc-open-${doc.name}`} />
+        <Text variant="caption" faint>
+          {[doc.category && doc.category !== 'other' ? category.label : null, sizeText(doc.size_bytes), doc.private ? 'Only you' : null].filter(Boolean).join(' · ')}
+        </Text>
+        <Chip label={saved ? '✓ On this device' : 'Keep offline'} selected={saved} onPress={onToggle} testID={`doc-offline-${doc.name}`} />
+        {canEdit ? <Chip label="Details" onPress={onEdit} testID={`doc-edit-${doc.name}`} /> : null}
+        {canDelete ? <Chip label="Delete" onPress={onDelete} testID={`doc-delete-${doc.name}`} /> : null}
+      </Row>
+      {expiry ? (
+        <Text
+          variant="caption"
+          color={expiry.tone === 'danger' ? t.danger : expiry.tone === 'warning' ? t.warning : t.textMuted}
+          testID={`doc-expiry-${doc.name}`}>
+          {expiry.tone === 'muted' ? '' : '⚠️ '}
+          {expiry.text}
+        </Text>
+      ) : null}
     </View>
   );
 }

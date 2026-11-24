@@ -223,6 +223,8 @@ export type Place = {
 export type RsvpStatus = 'going' | 'maybe' | 'not_going';
 
 /** A stop or activity in the shared day-by-day plan. Times are "HH:MM:SS" (local to the trip). */
+export type StopKind = 'transport' | 'stay' | 'activity' | 'food' | 'event' | 'free_time' | 'note';
+
 export type ItineraryItem = {
   id: string;
   trip_id: string;
@@ -236,6 +238,13 @@ export type ItineraryItem = {
   lat: number | null;
   lng: number | null;
   notes: string | null;
+  /** What it is; null for stops made before types (older cached copies lack these four). */
+  kind?: StopKind | null;
+  /** What it costs, for information (not a bill): both or neither. */
+  cost_minor?: number | null;
+  cost_currency?: string | null;
+  /** An https link (tickets, menu, booking page). */
+  url?: string | null;
   created_by: string;
   updated_by: string | null;
   created_at: string;
@@ -464,7 +473,12 @@ export type TripDocument = {
   private: boolean;
   uploaded_by: string;
   created_at: string;
+  /** Older cached copies lack these two. */
+  category?: DocumentCategory;
+  expires_on?: string | null;
 };
+
+export type DocumentCategory = 'ticket' | 'booking' | 'insurance' | 'id' | 'visa' | 'health' | 'other';
 
 export type TripTemplate = {
   id: string;

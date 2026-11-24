@@ -4,6 +4,10 @@ What changed, newest first. Details are in each commit; the plan is in `IMPLEMEN
 
 ## 24 November 2026: the implementation brief
 
+### Planning (M3)
+- **Plan stops have a type, a cost and a link.** Getting there, stay, activity, food, event, free time or note, shown as an icon on the plan; a cost per person (for information: it isn't a bill); a link to tickets or a menu (https only). Stops added from a booking get their type from it. (`20261215000000_stop_kinds_doc_categories.sql`)
+- **Documents have a category and an expiry date.** Ticket, booking, insurance, ID or passport, visa, health or other. ID, visa and health papers start as "Only me". A passport or visa that runs out within 30 days, or before the trip ends, gets a warning. The person who added a document can change these details later.
+
 ### Money (M2)
 - **Settle up in the fewest payments.** Balances suggest the smallest set of transfers that squares everyone (A owes B, B owes C: A pays C). "Person to person" is still there.
 - **More ways to split.** Exact amounts, percentages (must make 100%) and shares (a couple counts as 2), as well as equally and by item. (`20261213000000_split_modes_enum.sql`, `20261213000100_split_modes_payers.sql`)

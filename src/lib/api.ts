@@ -66,6 +66,7 @@ import type {
   TripTask,
   TripWithCount,
   AuditEntry,
+  DocumentCategory,
 } from './types';
 
 function check<T>(res: { data: T; error: unknown }): T {
@@ -912,7 +913,7 @@ export async function enterChallenge(challengeId: string, postId: string): Promi
 
 export type ItineraryInput = Pick<
   ItineraryItem,
-  'day' | 'title' | 'starts_at' | 'ends_at' | 'place_name' | 'address' | 'lat' | 'lng' | 'notes'
+  'day' | 'title' | 'starts_at' | 'ends_at' | 'place_name' | 'address' | 'lat' | 'lng' | 'notes' | 'kind' | 'cost_minor' | 'cost_currency' | 'url'
 >;
 
 export async function listItinerary(tripId: string): Promise<ItineraryItem[]> {
@@ -1159,13 +1160,23 @@ export async function listDocuments(tripId: string): Promise<TripDocument[]> {
 export async function uploadDocument(
   tripId: string,
   file: { name: string; mime: string; bytes: ArrayBuffer },
-  opts: { name: string; bookingId?: string | null; private?: boolean },
+  opts: { name: string; bookingId?: string | null; private?: boolean; category?: DocumentCategory; expiresOn?: string | null },
 ): Promise<TripDocument> {
   const path = `${tripId}/${randomId()}.${extensionFor(file.mime)}`;
   check(await supabase.storage.from('trip-docs').upload(path, file.bytes, { contentType: file.mime, upsert: false }));
   const res = await supabase
     .from('trip_documents')
-    .insert({ trip_id: tripId, booking_id: opts.bookingId ?? null, name: opts.name, path, mime: file.mime, size_bytes: file.bytes.byteLength, private: !!opts.private })
+    .insert({
+      trip_id: tripId,
+      booking_id: opts.bookingId ?? null,
+      name: opts.name,
+      path,
+      mime: file.mime,
+      size_bytes: file.bytes.byteLength,
+      private: !!opts.private,
+      ...(opts.category ? { category: opts.category } : {}),
+      ...(opts.expiresOn ? { expires_on: opts.expiresOn } : {}),
+    })
     .select('*')
     .single();
   if (res.error) {
@@ -1175,7 +1186,10 @@ export async function uploadDocument(
   return res.data as TripDocument;
 }
 
-export async function updateDocument(docId: string, input: { name?: string; booking_id?: string | null; private?: boolean }): Promise<void> {
+export async function updateDocument(
+  docId: string,
+  input: { name?: string; booking_id?: string | null; private?: boolean; category?: DocumentCategory; expires_on?: string | null },
+): Promise<void> {
   check(await supabase.from('trip_documents').update(input).eq('id', docId));
 }
 

@@ -142,8 +142,11 @@ async function choosePdf(page, testId, name) {
     expect((await ana.getByText('My flight home').count()) === 0, 'Ana doesn’t see Ben’s private booking');
 
     console.log('5. A shared PDF: open it, keep it offline, open it with no signal');
-    await choosePdf(ana, 'doc-add', 'Museum_tickets.pdf');
+    await ana.getByTestId('doc-add').click();
+    await ana.getByTestId('doc-category-ticket').click();
+    await choosePdf(ana, 'doc-details-save', 'Museum_tickets.pdf');
     await ana.getByTestId('doc-Museum tickets').waitFor({ timeout: 15000 });
+    expect((await db.query(`select category, private from public.trip_documents where trip_id = $1 and name = 'Museum tickets'`, [tripId])).rows[0].category === 'ticket', 'saved as a ticket');
     await ben.reload();
     await ben.getByTestId('doc-Museum tickets').waitFor({ timeout: 15000 });
     // Headless Chromium downloads PDFs rather than showing them, so check what the app opens.
@@ -167,6 +170,20 @@ async function choosePdf(page, testId, name) {
     expect((await lastOpened()).startsWith('blob:'), 'with no connection it opens from the device');
     await ben.context().setOffline(false);
     await shot(ben, 'bookings');
+
+    console.log('5b. A passport: only for Ana, with a warning before it runs out');
+    await ana.getByTestId('doc-add').click();
+    await ana.getByTestId('doc-category-id').click();
+    const soon = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10);
+    await ana.getByTestId('doc-expires').fill(soon);
+    await choosePdf(ana, 'doc-details-save', 'Passport.pdf');
+    await ana.getByTestId('doc-Passport').waitFor({ timeout: 15000 });
+    expect(/Expires in (9|10|11) days/.test(await ana.getByTestId('doc-expiry-Passport').innerText()), 'Ana sees it runs out soon');
+    const passport = (await db.query(`select category, private, expires_on::text as expires from public.trip_documents where trip_id = $1 and name = 'Passport'`, [tripId])).rows[0];
+    expect(passport.category === 'id' && passport.private === true && passport.expires === soon, 'saved as private (ID starts as “Only me”) with its expiry date');
+    await ben.reload();
+    await ben.getByTestId('doc-Museum tickets').waitFor({ timeout: 15000 });
+    expect((await ben.getByTestId('doc-Passport').count()) === 0, 'Ben doesn’t see Ana’s passport');
 
     console.log('6. Tripley reads a confirmation into a booking (slowly: it checks back)');
     let asked = null;

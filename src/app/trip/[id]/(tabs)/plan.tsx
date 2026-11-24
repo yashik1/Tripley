@@ -13,9 +13,10 @@ import { Icon } from '@/components/Icon';
 import { RouteCard } from '@/components/RouteCard';
 import { Banner, Button, Card, EmptyState, QueryError, Row, Screen, Stack, Text } from '@/components/ui';
 import { setRsvp } from '@/lib/api';
+import { formatMoney } from '@/lib/currency';
 import { errorMessage } from '@/lib/errors';
 import { formatDate, todayISO } from '@/lib/format';
-import { defaultDay, findConflicts, planDays, RSVP_OPTIONS, rsvpSummary, timeRange } from '@/lib/itinerary';
+import { defaultDay, findConflicts, planDays, RSVP_OPTIONS, rsvpSummary, stopKindInfo, timeRange } from '@/lib/itinerary';
 import { discardQueuedStop, usePlanOutbox } from '@/lib/plan-outbox';
 import { keys, useItinerary, usePlaces, useRsvps } from '@/lib/queries';
 import { useTripId } from '@/lib/trip-context';
@@ -181,7 +182,10 @@ export default function PlanTab() {
                       {item.ends_at ? <Text variant="caption" faint>to {time!.split(' – ')[1]}</Text> : null}
                     </View>
                     <View style={{ flex: 1, gap: 2 }}>
-                      <Text variant="heading" numberOfLines={2}>{item.title}</Text>
+                      <Text variant="heading" numberOfLines={2}>
+                        {stopKindInfo(item.kind) ? `${stopKindInfo(item.kind)!.emoji} ` : ''}
+                        {item.title}
+                      </Text>
                       {item.place_name || item.address ? (
                         <Row gap={4} align="center">
                           <Icon name="location" size={14} color={t.textMuted} />
@@ -189,6 +193,13 @@ export default function PlanTab() {
                             {item.place_name ?? item.address}
                           </Text>
                         </Row>
+                      ) : null}
+                      {item.cost_minor != null && item.cost_currency ? (
+                        <Text variant="caption" muted testID={`stop-cost-${item.title}`}>
+                          {formatMoney(item.cost_minor, item.cost_currency)} each{item.url ? ' · 🔗 link' : ''}
+                        </Text>
+                      ) : item.url ? (
+                        <Text variant="caption" muted>🔗 link</Text>
                       ) : null}
                       <Text variant="caption" faint>
                         {r.going.length ? `${r.going.length} going` : 'No one’s said yet'}

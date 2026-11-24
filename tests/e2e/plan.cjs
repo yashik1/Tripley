@@ -53,6 +53,9 @@ async function addStop(page, tripId, f) {
   if (f.start) await page.getByTestId('stop-start').fill(f.start);
   if (f.end) await page.getByTestId('stop-end').fill(f.end);
   if (f.place) await page.getByTestId('stop-place').fill(f.place);
+  if (f.kind) await page.getByTestId(`stop-kind-${f.kind}`).click();
+  if (f.cost) await page.getByTestId('stop-cost').fill(f.cost);
+  if (f.url) await page.getByTestId('stop-url').fill(f.url);
   if (f.here) {
     // Emulated GPS only reports a fix when it changes; a phone reports them continuously.
     await page.ctx.setGeolocation({ latitude: museum.latitude + 0.00001, longitude: museum.longitude });
@@ -87,8 +90,10 @@ async function addStop(page, tripId, f) {
     await ana.getByText('Plan the trip together').waitFor({ timeout: 15000 });
     expect(true, 'empty plan shows a helpful start');
     await shot(ana, 'plan-empty');
-    await addStop(ana, tripId, { title: 'Tile museum', start: '10:00', end: '12:00', place: 'Museu do Azulejo', here: true });
+    await addStop(ana, tripId, { title: 'Tile museum', start: '10:00', end: '12:00', place: 'Museu do Azulejo', here: true, kind: 'activity', cost: '12.50', url: 'museudoazulejo.gov.pt/en' });
     ok('Ana’s stop is on the plan');
+    const card = await ana.getByTestId('stop-Tile museum').innerText();
+    expect(card.includes('🎯') && /12\.50 each · 🔗 link/.test(card), `with its type, cost and link (${card.replace(/\s+/g, ' ')})`);
 
     console.log('3. Ben adds lunch that overlaps; both see the clash');
     await ben.getByTestId('add-stop').waitFor().catch(() => undefined);
@@ -110,6 +115,8 @@ async function addStop(page, tripId, f) {
     await ana.getByTestId('stop-heading').waitFor();
     await ana.getByText(/Going: Ben/).waitFor({ timeout: 15000 });
     ok('Ana sees Ben is going to the museum');
+    expect((await ana.getByTestId('stop-link').innerText()).includes('museudoazulejo.gov.pt'), 'the stop opens its link');
+    expect(/12\.50 per person/.test(await ana.getByTestId('stop-cost').innerText()), 'and shows what it costs');
     await shot(ana, 'stop-detail');
 
     console.log('5. Only who added a stop (or the organizer) edits it');

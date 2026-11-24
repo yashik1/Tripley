@@ -12,9 +12,10 @@ import { Icon } from '@/components/Icon';
 import { Avatar, Banner, Button, Card, Field, IconButton, LoadError, Loading, Row, Screen, SectionTitle, Segmented, Stack, Text } from '@/components/ui';
 import { addItineraryComment, deleteItineraryComment, deleteItineraryItem, moveItineraryItem, setRsvp, updateItineraryItem } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
+import { formatMoney } from '@/lib/currency';
 import { errorMessage } from '@/lib/errors';
 import { firstName, formatDate, timeAgo } from '@/lib/format';
-import { findConflicts, RSVP_OPTIONS, rsvpSummary, suggestFreeSlot, timeRange } from '@/lib/itinerary';
+import { findConflicts, RSVP_OPTIONS, rsvpSummary, stopKindInfo, suggestFreeSlot, timeRange } from '@/lib/itinerary';
 import { directionsUrl, searchUrl } from '@/lib/map-links';
 import { keys, useItinerary, useItineraryComments, useRsvps } from '@/lib/queries';
 import { useTripId } from '@/lib/trip-context';
@@ -84,9 +85,13 @@ export default function PlanItem() {
       <Stack gap={space.xs}>
         <Text variant="title" testID="stop-heading">{item.title}</Text>
         <Text muted>
+          {stopKindInfo(item.kind) ? `${stopKindInfo(item.kind)!.emoji} ${stopKindInfo(item.kind)!.label} · ` : ''}
           {formatDate(item.day)}
           {time ? ` · ${time}` : ' · any time'}
         </Text>
+        {item.cost_minor != null && item.cost_currency ? (
+          <Text muted testID="stop-cost">About {formatMoney(item.cost_minor, item.cost_currency)} per person</Text>
+        ) : null}
         {item.place_name || item.address ? (
           <Row gap={6} align="center">
             <Icon name="location" size={16} color={t.textMuted} />
@@ -112,6 +117,9 @@ export default function PlanItem() {
 
       {item.place_name || item.address || item.lat != null ? (
         <Button title="Directions" icon="directions" kind="secondary" onPress={openMaps} testID="stop-directions" />
+      ) : null}
+      {item.url && /^https:\/\//.test(item.url) ? (
+        <Button title={`Open ${linkHost(item.url)}`} icon="link" kind="secondary" onPress={() => void Linking.openURL(item.url!)} testID="stop-link" />
       ) : null}
 
       {item.notes ? (
@@ -214,4 +222,13 @@ export default function PlanItem() {
       ) : null}
     </Screen>
   );
+}
+
+/** "tickets.example.com" from a link, for the button. */
+function linkHost(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return 'link';
+  }
 }

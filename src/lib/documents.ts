@@ -2,6 +2,7 @@
  * Bookings and documents: pure helpers (file types, booking kinds, ordering,
  * and turning an AI-read booking into form values).
  */
+import type { DocumentCategory } from './types';
 export const DOCUMENT_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'] as const;
 export type DocumentType = (typeof DOCUMENT_TYPES)[number];
 export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
@@ -135,4 +136,42 @@ export function bookingWhen(
   if (!b.end_day) return start;
   if (b.end_day === b.start_day) return b.end_time ? `${start} – ${hhmm(b.end_time)}` : start;
   return `${start} → ${[formatDay(b.end_day), hhmm(b.end_time)].filter(Boolean).join(' ')}`;
+}
+
+/** What a document is. ID, visa and health papers start as "Only me". */
+export const DOCUMENT_CATEGORIES: { value: DocumentCategory; label: string; emoji: string; privateByDefault: boolean }[] = [
+  { value: 'ticket', label: 'Ticket', emoji: '🎫', privateByDefault: false },
+  { value: 'booking', label: 'Booking', emoji: '🧾', privateByDefault: false },
+  { value: 'insurance', label: 'Insurance', emoji: '🛡️', privateByDefault: false },
+  { value: 'id', label: 'ID or passport', emoji: '🛂', privateByDefault: true },
+  { value: 'visa', label: 'Visa', emoji: '📄', privateByDefault: true },
+  { value: 'health', label: 'Health', emoji: '💊', privateByDefault: true },
+  { value: 'other', label: 'Other', emoji: '📎', privateByDefault: false },
+];
+export const documentCategoryInfo = (c: string | null | undefined) =>
+  DOCUMENT_CATEGORIES.find((x) => x.value === c) ?? DOCUMENT_CATEGORIES[DOCUMENT_CATEGORIES.length - 1];
+
+/** Days from today (YYYY-MM-DD) to a date; negative once past. */
+function daysBetween(today: string, day: string): number {
+  return Math.round((Date.parse(`${day}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86_400_000);
+}
+
+/**
+ * How soon a document runs out: "Expired 3 Mar", "Expires in 12 days",
+ * "Expires 14 Feb 2027". Urgent within 30 days, or when it ends before the
+ * trip does.
+ */
+export function expiryNote(
+  expiresOn: string | null | undefined,
+  today: string,
+  tripEnds?: string | null,
+): { text: string; tone: 'danger' | 'warning' | 'muted' } | null {
+  if (!expiresOn) return null;
+  const days = daysBetween(today, expiresOn);
+  const date = new Date(`${expiresOn}T12:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  if (days < 0) return { text: `Expired ${date}`, tone: 'danger' };
+  if (days === 0) return { text: 'Expires today', tone: 'danger' };
+  if (tripEnds && expiresOn < tripEnds) return { text: `Expires ${date}, before the trip ends`, tone: 'danger' };
+  if (days <= 30) return { text: `Expires in ${days} ${days === 1 ? 'day' : 'days'}`, tone: 'warning' };
+  return { text: `Expires ${date}`, tone: 'muted' };
 }

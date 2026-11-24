@@ -2,7 +2,40 @@
  * The shared plan: days, times and clashes. Pure functions (no I/O) so they can
  * be unit tested.
  */
-import type { ItineraryItem, ItineraryRsvp, RsvpStatus } from './types';
+import type { ItineraryItem, ItineraryRsvp, RsvpStatus, StopKind } from './types';
+
+/** What a stop is: shown as an emoji in the plan. */
+export const STOP_KINDS: { value: StopKind; label: string; emoji: string }[] = [
+  { value: 'transport', label: 'Getting there', emoji: '🚆' },
+  { value: 'stay', label: 'Stay', emoji: '🛏️' },
+  { value: 'activity', label: 'Activity', emoji: '🎯' },
+  { value: 'food', label: 'Food', emoji: '🍽️' },
+  { value: 'event', label: 'Event', emoji: '🎟️' },
+  { value: 'free_time', label: 'Free time', emoji: '☀️' },
+  { value: 'note', label: 'Note', emoji: '📝' },
+];
+export const stopKindInfo = (kind: StopKind | null | undefined) => STOP_KINDS.find((k) => k.value === kind) ?? null;
+
+/**
+ * A web link for a stop: "example.com/tickets" becomes "https://example.com/tickets".
+ * Only https links are kept (the database refuses others); null when blank,
+ * undefined when it isn't a link.
+ */
+export function normalizeStopUrl(input: string): string | null | undefined {
+  const s = input.trim();
+  if (!s) return null;
+  const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(s) ? s : `https://${s}`;
+  let u: URL;
+  try {
+    u = new URL(withScheme);
+  } catch {
+    return undefined;
+  }
+  if (u.protocol === 'http:') u.protocol = 'https:';
+  if (u.protocol !== 'https:' || !/^[a-z0-9.-]+$/i.test(u.hostname) || !u.hostname.includes('.') || u.username || u.password) return undefined;
+  const out = u.toString();
+  return out.length <= 500 && !/\s/.test(out) ? out : undefined;
+}
 
 export const RSVP_OPTIONS: { value: RsvpStatus; label: string }[] = [
   { value: 'going', label: 'Going' },

@@ -52,7 +52,7 @@ Working = built, persisted, permission-checked in the database and covered by te
 | Members add availability; group finds dates | Working | `set_date_window`, `trip_availability`, best stretches, organizer confirms. |
 | Destination voting | Partial | Generic polls (single, multiple, ranked). No dedicated destination flow. |
 | Itinerary by day and time, map, comments, RSVP, conflicts | Working | `itinerary_items`, comments, RSVPs, clash detection, route order. |
-| Stop type, cost, link, attachments | Missing → M3.10 | Columns don't exist yet. |
+| Stop type, cost, link, attachments | Working (M3.10) | `itinerary_items.kind`, `cost_minor`/`cost_currency`, `url` (https only, checked in the database). Attachments: documents can be linked to bookings, not to stops. |
 | Budget per group and per person, categories | Working | `trips.budget_minor`, bill categories (no "fees" yet → M2). |
 | Expenses with payer, participants, currency, receipt | Working | Itemized and equal splits, receipts with AI reading, locked ECB rates with source and date. |
 | Exact / percentage / shares splits | Working (M2.6) | `src/lib/split.ts`; `save_bill` checks percentages make 100% and shares are 1–1000. |
@@ -62,7 +62,7 @@ Working = built, persisted, permission-checked in the database and covered by te
 | Export (CSV/PDF) | Working (M2.8), CSV only | Balances → Export to spreadsheet; formula-safe cells. |
 | Edit history for expenses, settlements, permissions | Working (M2.8) | `trip_audit`, written by triggers, read-only for the trip; bill History and the Activity log. |
 | Tickets and documents, private, expiring links | Working | `trip-docs` bucket, signed URLs, "Only me", offline copies by choice. |
-| Document categories (insurance, ID, visa) and expiry | Missing → M3.10 | |
+| Document categories (insurance, ID, visa) and expiry | Working (M3.10) | `trip_documents.category`, `expires_on`; ID, visa and health start as “Only me”; warnings 30 days ahead or when it runs out before the trip ends. |
 | AI-read bookings reviewed before saving | Working (fixed) | Files: always a review form. Forwarded emails: were saved straight away; **now drafts until checked** (M1.3). |
 | Reminders: check-in, departure, cancellation, expiry | Missing → M3.9 | Only settle-up and stale-location reminders. |
 | Flight status | Missing → M4.15 | Needs a paid provider; will be off until a key is set. |
