@@ -89,7 +89,12 @@ function buildCalendar(events, opts) {
     }
     lines.push(`SUMMARY:${escapeText(`${PREFIX[e.kind] ?? ''}${e.title}`)}`);
     if (e.location) lines.push(`LOCATION:${escapeText(e.location)}`);
-    lines.push(`DESCRIPTION:${escapeText(description)}`, `URL:${link}`, 'END:VEVENT');
+    lines.push(`DESCRIPTION:${escapeText(description)}`, `URL:${link}`);
+    // A reminder in the calendar app too: an hour before a plan stop, three before a booking (a journey or check-in).
+    if (start && (e.kind === 'stop' || e.kind === 'booking')) {
+      lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${escapeText(e.title)}`, `TRIGGER:${e.kind === 'stop' ? '-PT1H' : '-PT3H'}`, 'END:VALARM');
+    }
+    lines.push('END:VEVENT');
   }
   lines.push('END:VCALENDAR');
   return `${lines.map(fold).join('\r\n')}\r\n`;

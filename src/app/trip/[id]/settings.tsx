@@ -18,6 +18,7 @@ import { isISODate } from '@/lib/format';
 import { keys } from '@/lib/queries';
 import { useTripId } from '@/lib/trip-context';
 import { usePlacePhotoLookup } from '@/lib/place-photo-lookup';
+import { deviceTimeZone, timeZoneAt, timeZoneLabel } from '@/lib/timezone';
 import { useTripData } from '@/lib/trip-hooks';
 import type { Trip } from '@/lib/types';
 import { useSharing } from '@/providers/SharingProvider';
@@ -78,6 +79,8 @@ function TripSettingsForm({ id, trip, isOrganizer, active }: { id: string; trip:
       if ((start && !isISODate(start)) || (end && !isISODate(end))) throw new Error('Dates should look like 2026-12-20.');
       if (start && end && end < start) throw new Error('The trip ends before it starts.');
       const newDestination = destination.trim() || null;
+      // A destination picked on the map sets the time zone reminders use.
+      const pointZone = destPoint && (destPoint.lat !== trip.destination_lat || destPoint.lng !== trip.destination_lng) ? timeZoneAt(destPoint.lat, destPoint.lng) : null;
       await updateTrip(id, {
         name: name.trim(),
         destination: newDestination,
@@ -85,6 +88,7 @@ function TripSettingsForm({ id, trip, isOrganizer, active }: { id: string; trip:
         destination_lng: destPoint?.lng ?? null,
         starts_on: start || null,
         ends_on: end || null,
+        ...(pointZone && pointZone !== trip.timezone ? { timezone: pointZone } : {}),
       });
       // A new destination gets a new photo (unless the organizer chose the illustration).
       if (newDestination !== (trip.destination ?? null) && !trip.place_photo_off) await refreshPlacePhoto({ ...trip, destination: newDestination });
@@ -264,6 +268,7 @@ function TripSettingsForm({ id, trip, isOrganizer, active }: { id: string; trip:
         ) : null}
         <Button title="Activity log" icon="history" kind="ghost" small onPress={() => router.push(`/trip/${id}/activity`)} testID="settings-activity" style={{ alignSelf: 'flex-start' }} />
         <Text variant="caption" faint>Currency: {trip.base_currency} (can&apos;t change once bills are added)</Text>
+        <TimeZoneRow trip={trip} canEdit={isOrganizer && active} busy={busy === 'timezone'} onSet={(timezone) => run('timezone', () => updateTrip(id, { timezone }))} />
         <Button title="Save" onPress={save} loading={busy === 'save'} testID="settings-save" />
       </Card>
 
@@ -365,5 +370,31 @@ function ArrivalAlertsCard({ tripId }: { tripId: string }) {
       </Row>
       {error ? <Banner tone="danger">{error}</Banner> : null}
     </Card>
+  );
+}
+
+/** Which local time reminders use, with a way to switch to this device's. */
+function TimeZoneRow({ trip, canEdit, busy, onSet }: { trip: Trip; canEdit: boolean; busy: boolean; onSet: (tz: string) => void }) {
+  const here = deviceTimeZone();
+  const there = timeZoneAt(trip.destination_lat, trip.destination_lng);
+  const tz = trip.timezone;
+  const other = [there, here].find((z) => z && z !== tz) ?? null;
+  return (
+    <Stack gap={space.xs}>
+      <Text variant="caption" faint testID="settings-timezone">
+        {tz ? `Reminders use ${timeZoneLabel(tz)}.` : 'No time zone yet, so no reminders at set times.'}
+      </Text>
+      {canEdit && other ? (
+        <Button
+          title={`Use ${other.replace(/_/g, ' ')}${other === there ? ' (the destination)' : ' (this device)'}`}
+          kind="ghost"
+          small
+          loading={busy}
+          onPress={() => onSet(other)}
+          testID="settings-timezone-use"
+          style={{ alignSelf: 'flex-start' }}
+        />
+      ) : null}
+    </Stack>
   );
 }

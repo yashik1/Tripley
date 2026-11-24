@@ -15,7 +15,7 @@ This report is updated as each milestone of `IMPLEMENTATION_PLAN.md` lands; `CHA
 | Server code | Deno edge functions behind a router (`supabase/functions/main`): `scan-receipt`, `read-booking`, `plan-draft`, `send-push`, `revenuecat-webhook`, `email-booking`. Logic in `_shared/*.ts`, unit tested under Node. |
 | AI | An open model (`qwen3-vl:4b-instruct`) on our own Ollama service; Claude can be switched on with a key. Monthly allowance per person, reserved and refunded in the database. |
 | Web server | `scripts/serve-web.cjs`: the exported app, security headers (CSP, HSTS, frame-ancestors none), `/cal/<token>.ics` calendar feeds, robots and sitemap. |
-| Jobs | pg_cron: location purge, stale-location nudge, settle-up reminders, location-sharing expiry. Nightly database backups to a Railway bucket (`backup/`). |
+| Jobs | pg_cron: location purge, stale-location nudge, settle-up reminders, location-sharing expiry, trip reminders (every 15 minutes). Nightly database backups to a Railway bucket (`backup/`). |
 | Third parties | MET Norway (weather), Frankfurter (ECB rates), Photon (place search), OpenFreeMap (map tiles), Wikipedia/Commons (destination photos), Wikivoyage (things to do), Expo push, RevenueCat (Pro), Postmark (forwarded emails, off until set up), Sentry and PostHog (both off until keys). |
 | CI | GitHub Actions: typecheck, Deno check, lint, dependency advisories, gitleaks, unit and database tests (Postgres 16), web build, iPhone and Android bundles, native project generation, 28 browser suites against a local Supabase. |
 
@@ -64,7 +64,7 @@ Working = built, persisted, permission-checked in the database and covered by te
 | Tickets and documents, private, expiring links | Working | `trip-docs` bucket, signed URLs, "Only me", offline copies by choice. |
 | Document categories (insurance, ID, visa) and expiry | Working (M3.10) | `trip_documents.category`, `expires_on`; ID, visa and health start as “Only me”; warnings 30 days ahead or when it runs out before the trip ends. |
 | AI-read bookings reviewed before saving | Working (fixed) | Files: always a review form. Forwarded emails: were saved straight away; **now drafts until checked** (M1.3). |
-| Reminders: check-in, departure, cancellation, expiry | Missing → M3.9 | Only settle-up and stale-location reminders. |
+| Reminders: check-in, departure, cancellation, expiry | Working (M3.9) | `send_due_reminders()` at the trip's local time (`trips.timezone`): evening-before plan, 1 h before stops, 3 h before journeys, check-in morning, 2 days before free cancellation, 30 days before a document expires. Once each (`reminder_log`); a profile switch turns them off. Calendar feed events carry alarms. |
 | Flight status | Missing → M4.15 | Needs a paid provider; will be off until a key is set. |
 | Weather with source and time | Working | MET Norway, credited, for packing suggestions. |
 | Live location: opt-in, explained, stoppable, time-limited | Working (fixed) | Was **on by default** (contradicting the privacy policy) with no time limit; **now off until chosen, for 1 hour / tonight / whole trip**, stored at ~11 m (M1.1). |

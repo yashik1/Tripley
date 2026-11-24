@@ -52,6 +52,8 @@ export type Trip = {
   /** Map point of the destination, when it was picked from address search. */
   destination_lat: number | null;
   destination_lng: number | null;
+  /** IANA time zone for reminders ("Europe/Lisbon"); null until set. Older cached copies lack it. */
+  timezone?: string | null;
   /** Date coordination: the days the group is choosing from, and how many days the trip lasts. */
   date_window_start: string | null;
   date_window_end: string | null;
@@ -349,7 +351,7 @@ export type Challenge = {
 export type PostComment = { id: string; post_id: string; trip_id: string; user_id: string; body: string; created_at: string };
 
 /** Which notifications someone wants (unset = the default). */
-export type NotificationPrefs = { posts?: boolean; announcements?: boolean; comments?: boolean; reactions?: boolean };
+export type NotificationPrefs = { posts?: boolean; announcements?: boolean; comments?: boolean; reactions?: boolean; reminders?: boolean };
 
 export type Kitty = {
   id: string;
@@ -458,6 +460,8 @@ export type Booking = {
   source?: 'app' | 'email';
   /** Read from an email and not checked yet: private, not shareable, not in the calendar. */
   needs_review?: boolean;
+  /** The last day to cancel for free (a reminder comes two days before). Older cached copies lack it. */
+  cancel_by?: string | null;
   created_by: string;
   created_at: string;
   updated_at: string;

@@ -20,6 +20,9 @@ export function openNotification(n: Pick<AppNotification, 'kind' | 'data' | 'tri
   else if (n.kind === 'member_joined') router.push(`/trip/${tripId}/people`);
   else if (n.kind === 'room_assigned') router.push(`/trip/${tripId}/stays`);
   else if (n.kind.startsWith('dates')) router.push(`/trip/${tripId}/dates`);
+  else if (n.kind === 'reminder_stop' && typeof n.data.item_id === 'string') router.push(`/trip/${tripId}/plan/${n.data.item_id}`);
+  else if (n.kind === 'reminder_plan') router.push(`/trip/${tripId}/plan`);
+  else if (n.kind === 'reminder_booking' || n.kind === 'reminder_document') router.push(`/trip/${tripId}/bookings`);
   else if (n.kind === 'booking_from_email' && typeof n.data.booking_id === 'string') router.push(`/trip/${tripId}/booking/new?bookingId=${n.data.booking_id}`);
   else if (n.kind.startsWith('booking')) router.push(`/trip/${tripId}/bookings`);
   else router.push(`/trip/${tripId}/overview`);
@@ -38,5 +41,6 @@ export function notificationIcon(kind: string): IconName {
   if (kind === 'referral_reward') return 'gift';
   if (kind.startsWith('dates')) return 'calendar';
   if (kind.startsWith('booking')) return 'ticket';
+  if (kind.startsWith('reminder')) return 'clock';
   return 'bell';
 }

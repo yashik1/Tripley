@@ -124,6 +124,7 @@ export function NotificationPrefsCard() {
     { key: 'announcements', label: 'Announcements', detail: 'From the trip organizer', def: true },
     { key: 'comments', label: 'Comments on your posts', detail: 'When someone replies to you', def: true },
     { key: 'reactions', label: 'Reactions to your posts', detail: 'Off unless you want them', def: false },
+    { key: 'reminders', label: 'Reminders', detail: 'The evening before, an hour before plans, before journeys and check-ins, cancellation and document deadlines', def: true },
   ];
   const toggle = async (key: keyof NotificationPrefs, value: boolean) => {
     if (!user) return;

@@ -56,6 +56,17 @@ describe('calendar files', () => {
     expect(parts.map((p, i) => (i ? p.slice(1) : p)).join('')).toBe(`SUMMARY:${'é'.repeat(60)}`);
   });
 
+  it('timed stops and bookings carry a reminder; the all-day trip doesn’t', () => {
+    expect(lines.filter((l) => l === 'BEGIN:VALARM')).toHaveLength(2);
+    expect(lines).toContain('TRIGGER:-PT3H');
+    expect(lines).toContain('TRIGGER:-PT1H');
+    const trip = lines.slice(lines.indexOf(`UID:trip-${T}@tripley.app`), lines.indexOf('END:VEVENT'));
+    expect(trip).not.toContain('BEGIN:VALARM');
+    // Each alarm sits inside its event.
+    const stop = lines.slice(lines.indexOf('UID:stop-s1@tripley.app'));
+    expect(stop.indexOf('BEGIN:VALARM')).toBeLessThan(stop.indexOf('END:VEVENT'));
+  });
+
   it('rows without a day are skipped; a calendar with nothing is still valid', () => {
     expect(buildCalendar([{ ...events[2], start_day: null }], opts)).not.toContain('BEGIN:VEVENT');
     expect(buildCalendar([], opts)).toContain('BEGIN:VCALENDAR');

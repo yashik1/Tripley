@@ -106,6 +106,7 @@ function Form({
   const [f, setF] = useState<BookingForm>(initial);
   const [point, setPoint] = useState<{ lat: number; lng: number } | null>(booking?.lat != null && booking.lng != null ? { lat: booking.lat, lng: booking.lng } : null);
   const [isPrivate, setPrivate] = useState(booking?.private ?? false);
+  const [cancelBy, setCancelBy] = useState(booking?.cancel_by ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = (patch: Partial<BookingForm>) => setF((x) => ({ ...x, ...patch }));
@@ -119,6 +120,7 @@ function Form({
     if (f.startDay && !isISODate(f.startDay)) return setError('Pick the start day.');
     if (f.endDay && !isISODate(f.endDay)) return setError('Pick the end day.');
     if ((f.startTime && !f.startDay) || (f.endTime && !f.endDay)) return setError('Add the day for each time.');
+    if (cancelBy && !isISODate(cancelBy)) return setError('Pick the last day to cancel for free, or leave it empty.');
     if (f.startDay && f.endDay && (f.endDay < f.startDay || (f.endDay === f.startDay && f.startTime && f.endTime && f.endTime < f.startTime))) {
       return setError('It has to end after it starts.');
     }
@@ -141,6 +143,7 @@ function Form({
         notes: f.notes.trim() || null,
         traveller_ids: f.travellerIds,
         private: isPrivate,
+        cancel_by: cancelBy || null,
         ...(reviewing ? { needs_review: false as const } : {}),
       });
       if (docId) await updateDocument(docId, { booking_id: savedId, ...(isPrivate ? { private: true } : {}) });
@@ -197,6 +200,14 @@ function Form({
         <DateTimeField mode="date" label={journey ? 'Arrives' : f.kind === 'stay' ? 'Check-out' : 'Ends'} value={f.endDay} onChangeText={(v) => set({ endDay: v })} style={{ flex: 1 }} testID="booking-end-day" />
         <DateTimeField mode="time" label="Time" value={f.endTime} onChangeText={(v) => set({ endTime: v })} style={{ flex: 1 }} testID="booking-end-time" />
       </Row>
+      <DateTimeField
+        mode="date"
+        label="Free cancellation until (optional)"
+        value={cancelBy}
+        onChangeText={setCancelBy}
+        hint="You’ll get a reminder two days before."
+        testID="booking-cancel-by"
+      />
       {journey ? (
         <Row gap={space.md} align="flex-start">
           <Field label="From" testID="booking-from" value={f.fromPlace} onChangeText={(v) => set({ fromPlace: v })} placeholder="Lisbon LIS" maxLength={120} style={{ flex: 1 }} />

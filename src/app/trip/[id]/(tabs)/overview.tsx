@@ -13,6 +13,7 @@ import { Banner, Button, Card, Row, Screen, SectionTitle, Stack, Text } from '@/
 import { tripPlacePhoto } from '@/lib/place-photo';
 import { toSettlementRows } from '@/lib/api';
 import { usePlacePhotoLookup } from '@/lib/place-photo-lookup';
+import { useTripTimeZoneFill } from '@/lib/use-trip-timezone';
 import { summarizeForUser, computePairBalances } from '@/lib/balances';
 import { formatMoney } from '@/lib/currency';
 import { formatDate, formatDateRange, todayISO } from '@/lib/format';
@@ -68,6 +69,7 @@ export default function TripOverview() {
 
   // A trip without a photo for its destination: the organizer's device looks one up.
   usePlacePhotoLookup(trip, isOrganizer);
+  useTripTimeZoneFill(trip, isOrganizer);
 
   if (!trip) return <Screen>{null}</Screen>;
   const status = tripStatus(trip, today);

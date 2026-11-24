@@ -5,6 +5,16 @@ What changed, newest first. Details are in each commit; the plan is in `IMPLEMEN
 ## 24 November 2026: the implementation brief
 
 ### Planning (M3)
+- **Reminders at the trip's local time.**
+  - The evening before (from 19:00): tomorrow's plan.
+  - An hour before each plan stop, to everyone who hasn't said "Not going".
+  - Three hours before a flight, train, bus or ferry, and on the morning of a check-in, to the people it's for. A private booking reminds only its owner; a booking read from an email reminds nobody until it's checked.
+  - Two days before free cancellation ends (a new "Free cancellation until" field on bookings).
+  - 30 days before a document expires.
+  - Each is sent once, as a notification and a push.
+  - A "Reminders" switch in your notification settings turns them off.
+  - The trip's time zone comes from the destination's map point (looked up on the device, without the network), else the organizer's phone. Trip settings show it and can switch it. (`20261216000000_reminders.sql`, new: `@photostructure/tz-lookup`, CC0)
+- **Calendar alarms.** Plan stops and bookings in the calendar feed carry an alarm (1 hour and 3 hours before).
 - **Plan stops have a type, a cost and a link.** Getting there, stay, activity, food, event, free time or note, shown as an icon on the plan; a cost per person (for information: it isn't a bill); a link to tickets or a menu (https only). Stops added from a booking get their type from it. (`20261215000000_stop_kinds_doc_categories.sql`)
 - **Documents have a category and an expiry date.** Ticket, booking, insurance, ID or passport, visa, health or other. ID, visa and health papers start as "Only me". A passport or visa that runs out within 30 days, or before the trip ends, gets a warning. The person who added a document can change these details later.
 

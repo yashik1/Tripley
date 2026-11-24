@@ -10,6 +10,7 @@ import { trackFeature } from './analytics';
 import type { BillCategory } from './budget';
 import type { AdminOverview, FeedbackItem } from './feedback';
 import { findPlacePhoto } from './place-photo';
+import { guessTripTimeZone } from './timezone';
 import { Platform } from 'react-native';
 
 import { expandForPayers, type ShareRow, type SettlementRow } from './balances';
@@ -168,7 +169,9 @@ export async function createTrip(input: {
   theme?: Trip['theme'];
 }): Promise<Trip> {
   const organizer_id = await uid();
-  const trip = check(await supabase.from('trips').insert({ ...input, organizer_id }).select('*').single()) as Trip;
+  // For reminders at the right local time: the destination's, else this device's.
+  const timezone = guessTripTimeZone(input);
+  const trip = check(await supabase.from('trips').insert({ ...input, organizer_id, ...(timezone ? { timezone } : {}) }).select('*').single()) as Trip;
   trackFeature('trip_created');
   return trip;
 }
@@ -176,7 +179,7 @@ export async function createTrip(input: {
 export async function updateTrip(
   id: string,
   patch: Partial<
-    Pick<Trip, 'name' | 'starts_on' | 'ends_on' | 'invite_enabled' | 'ended_at' | 'destination' | 'destination_lat' | 'destination_lng' | 'cover_path' | 'theme' | 'place_photo_off' | 'budget_minor'>
+    Pick<Trip, 'name' | 'starts_on' | 'ends_on' | 'invite_enabled' | 'ended_at' | 'destination' | 'destination_lat' | 'destination_lng' | 'cover_path' | 'theme' | 'place_photo_off' | 'budget_minor' | 'timezone'>
   >,
 ): Promise<void> {
   check(await supabase.from('trips').update(patch).eq('id', id));
@@ -1112,7 +1115,7 @@ export async function listBookings(tripId: string): Promise<Booking[]> {
 
 export type BookingInput = Pick<
   Booking,
-  'kind' | 'title' | 'provider' | 'reference' | 'start_day' | 'start_time' | 'end_day' | 'end_time' | 'from_place' | 'to_place' | 'address' | 'lat' | 'lng' | 'notes' | 'traveller_ids' | 'private'
+  'kind' | 'title' | 'provider' | 'reference' | 'start_day' | 'start_time' | 'end_day' | 'end_time' | 'from_place' | 'to_place' | 'address' | 'lat' | 'lng' | 'notes' | 'traveller_ids' | 'private' | 'cancel_by'
 > & {
   /** false marks a booking read from an email as checked. */
   needs_review?: false;
