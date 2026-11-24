@@ -135,10 +135,12 @@ export function isPro(account: Account | null | undefined): boolean {
 // ---------------------------------------------------------------- trips
 
 export async function listMyTrips(): Promise<TripWithCount[]> {
+  const me = await uid();
   return check(
     await supabase
       .from('trips')
-      .select('*, trip_members(count), members:trip_members(user_id, profile:profiles(display_name, avatar_url))')
+      .select('*, trip_members(count), members:trip_members(user_id, profile:profiles(display_name, avatar_url)), mine:trip_members(archived_at, role)')
+      .eq('mine.user_id', me)
       .order('created_at', { ascending: false })
       .limit(5, { referencedTable: 'members' }),
   ) as TripWithCount[];
@@ -241,6 +243,29 @@ export async function removeMember(tripId: string, userId: string): Promise<void
 
 export async function leaveTrip(tripId: string): Promise<void> {
   await removeMember(tripId, await uid());
+}
+
+/** The organizer makes someone a co-organizer, or a member again. */
+export async function setMemberRole(tripId: string, userId: string, role: 'member' | 'co_organizer'): Promise<void> {
+  check(await supabase.rpc('set_member_role', { p_trip: tripId, p_user: userId, p_role: role }));
+}
+
+/** The organizer hands the trip to another member (and stays on as a co-organizer). */
+export async function transferTrip(tripId: string, toUserId: string): Promise<void> {
+  check(await supabase.rpc('transfer_trip', { p_trip: tripId, p_to: toUserId }));
+}
+
+/** A new trip of your own from this one, starting on `start`. Returns its id. */
+export async function duplicateTrip(tripId: string, start: string, name: string | null): Promise<string> {
+  const id = check(await supabase.rpc('duplicate_trip', { p_trip: tripId, p_start: start, p_name: name })) as string;
+  trackFeature('trip_created');
+  return id;
+}
+
+/** Hide a trip from your list, or show it again (just for you). */
+export async function setTripArchived(tripId: string, archived: boolean): Promise<void> {
+  const me = await uid();
+  check(await supabase.from('trip_members').update({ archived_at: archived ? new Date().toISOString() : null }).eq('trip_id', tripId).eq('user_id', me));
 }
 
 // ---------------------------------------------------------------- invites

@@ -19,6 +19,7 @@ import { keys } from '@/lib/queries';
 import { useTripId } from '@/lib/trip-context';
 import { usePlacePhotoLookup } from '@/lib/place-photo-lookup';
 import { deviceTimeZone, timeZoneAt, timeZoneLabel } from '@/lib/timezone';
+import { TripCopyCard } from '@/components/TripCopyCard';
 import { useTripData } from '@/lib/trip-hooks';
 import type { Trip } from '@/lib/types';
 import { useSharing } from '@/providers/SharingProvider';
@@ -28,10 +29,34 @@ export default function TripSettings() {
   const id = useTripId();
   const data = useTripData(id);
   if (!data.trip) return <Loading />;
-  return <TripSettingsForm key={data.trip.id} id={id} trip={data.trip} isOrganizer={data.isOrganizer} active={data.active} />;
+  return (
+    <TripSettingsForm
+      key={data.trip.id}
+      id={id}
+      trip={data.trip}
+      isOrganizer={data.isOrganizer}
+      isOwner={data.isOwner}
+      archived={!!data.myMembership?.archived_at}
+      active={data.active}
+    />
+  );
 }
 
-function TripSettingsForm({ id, trip, isOrganizer, active }: { id: string; trip: Trip; isOrganizer: boolean; active: boolean }) {
+function TripSettingsForm({
+  id,
+  trip,
+  isOrganizer,
+  isOwner,
+  archived,
+  active,
+}: {
+  id: string;
+  trip: Trip;
+  isOrganizer: boolean;
+  isOwner: boolean;
+  archived: boolean;
+  active: boolean;
+}) {
   const t = useTheme();
   const qc = useQueryClient();
   // "Looking for a photo…" really looks (say, after a save that was offline).
@@ -105,6 +130,7 @@ function TripSettingsForm({ id, trip, isOrganizer, active }: { id: string; trip:
           </Text>
         ) : null}
         <Text muted>Only the organizer can change trip details.</Text>
+        <TripCopyCard trip={trip} archived={archived} />
         {error ? <Banner tone="danger">{error}</Banner> : null}
         <Button
           title="Leave trip"
@@ -206,7 +232,7 @@ function TripSettingsForm({ id, trip, isOrganizer, active }: { id: string; trip:
         <Text variant="caption" faint>Sets the trip’s colours and cover art, and suggests packing, scavenger-hunt and bucket-list ideas. Everyone on the trip sees it.</Text>
       </Card>
       <Card>
-        <Field label="Trip name" value={name} onChangeText={setName} maxLength={80} />
+        <Field label="Trip name" value={name} onChangeText={setName} maxLength={80} testID="settings-name" />
         <PlaceField
           label="Destination"
           testID="settings-destination"
@@ -301,6 +327,8 @@ function TripSettingsForm({ id, trip, isOrganizer, active }: { id: string; trip:
         </Card>
       </Stack>
 
+      <TripCopyCard trip={trip} archived={archived} />
+
       <Stack gap={space.sm}>
         <SectionTitle>End of trip</SectionTitle>
         <Card>
@@ -325,16 +353,32 @@ function TripSettingsForm({ id, trip, isOrganizer, active }: { id: string; trip:
               ) : null}
             </>
           )}
-          <Button
-            title="Delete trip"
-            kind="ghost"
-            loading={busy === 'delete'}
-            onPress={async () => {
-              if (!(await confirm('Delete this trip?', 'All bills, balances and payments in it are deleted for everyone. This cannot be undone.', 'Delete', true))) return;
-              await run('delete', () => deleteTrip(id));
-              router.dismissTo('/');
-            }}
-          />
+          {isOwner ? (
+            <Button
+              title="Delete trip"
+              kind="ghost"
+              loading={busy === 'delete'}
+              onPress={async () => {
+                if (!(await confirm('Delete this trip?', 'All bills, balances and payments in it are deleted for everyone. This cannot be undone.', 'Delete', true))) return;
+                await run('delete', () => deleteTrip(id));
+                router.dismissTo('/');
+              }}
+              testID="trip-delete"
+            />
+          ) : (
+            // A co-organizer can step away like anyone else; only the organizer deletes the trip.
+            <Button
+              title="Leave trip"
+              kind="ghost"
+              loading={busy === 'leave'}
+              onPress={async () => {
+                if (!(await confirm('Leave this trip?', 'You will stop sharing your location and lose access to its bills.', 'Leave', true))) return;
+                await run('leave', () => leaveTrip(id));
+                router.dismissTo('/');
+              }}
+              testID="trip-leave"
+            />
+          )}
         </Card>
       </Stack>
     </Screen>

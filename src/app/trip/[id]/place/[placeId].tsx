@@ -50,7 +50,7 @@ export default function PlaceDetail() {
     );
   }
 
-  const canEdit = place.created_by === me || myMembership?.role === 'organizer';
+  const canEdit = place.created_by === me || myMembership?.role === 'organizer' || myMembership?.role === 'co_organizer';
   const mine = locations.data?.find((l) => l.user_id === me);
   const kindLabel = PLACE_KINDS.find((k) => k.kind === place.kind)?.label ?? 'Place';
 

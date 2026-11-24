@@ -47,6 +47,31 @@ export function tripStatus(trip: Dated, today: string): TripStatus {
 }
 
 /** The trip to put first: the one happening now, else the next to start, else the newest still being planned. */
+type Listed = Dated & { id: string; created_at: string; mine?: { archived_at: string | null }[] };
+
+/** You archived it (just for you). */
+export const isArchived = (t: { mine?: { archived_at: string | null }[] }) => !!t.mine?.[0]?.archived_at;
+
+/**
+ * My Trips in sections: on now and upcoming (soonest first), still planning
+ * (newest first), past (most recent first), and the ones you archived.
+ */
+export function groupTrips<T extends Listed>(trips: T[], today: string, exceptId?: string | null) {
+  const live = trips.filter((t) => t.id !== exceptId && !isArchived(t));
+  const kind = (t: T) => tripStatus(t, today).kind;
+  const newest = (a: T, b: T) => b.created_at.localeCompare(a.created_at);
+  return {
+    onNow: live
+      .filter((t) => kind(t) === 'ongoing' || kind(t) === 'upcoming')
+      .sort((a, b) => (a.starts_on ?? '').localeCompare(b.starts_on ?? '') || newest(a, b)),
+    planning: live.filter((t) => kind(t) === 'planning').sort(newest),
+    past: live
+      .filter((t) => kind(t) === 'completed')
+      .sort((a, b) => (b.ends_on ?? b.starts_on ?? '').localeCompare(a.ends_on ?? a.starts_on ?? '') || newest(a, b)),
+    archived: trips.filter((t) => isArchived(t)).sort(newest),
+  };
+}
+
 export function featuredTrip<T extends Dated & { created_at: string }>(trips: T[], today: string): T | null {
   const live = trips.filter((t) => !isOver(t, today));
   const rank = (t: T) => {

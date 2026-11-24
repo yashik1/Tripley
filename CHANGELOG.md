@@ -5,6 +5,9 @@ What changed, newest first. Details are in each commit; the plan is in `IMPLEMEN
 ## 24 November 2026: the implementation brief
 
 ### Planning (M3)
+- **Co-organizers.** The organizer can make anyone a co-organizer (People → Who helps organize). Co-organizers can edit the trip, its dates and plan, tidy posts, ideas and polls, and remove members. Only the organizer deletes the trip, chooses co-organizers or removes one. **Hand over the trip** makes someone else the organizer; you stay on as a co-organizer. (`20261218000000_co_organizer_enum.sql`, `20261218000100_roles_duplicate_archive.sql`)
+- **Duplicate a trip.** Anyone on a trip can start their own copy (Trip settings → Duplicate trip). It brings the plan, moved to the new dates, the ideas, group tasks and your packing list. People, bills, bookings and photos stay behind.
+- **Archive.** Hide a trip from your own list. My Trips now has sections: On now and upcoming, Planning, Past trips, and Archived (folded away).
 - **What the group wants.** Each person can give a budget for the trip, interests, a pace, and food and access needs (People → What the group wants). Only you see your answers. The group sees them added up without names; the budget range appears once three people have given one. The AI plan draft uses the same totals, never names. (`20261217000000_member_prefs.sql`)
 - **Who hasn't voted.** Open polls show "Waiting for: Ana, Ben" to everyone.
 - **Reminders at the trip's local time.**

@@ -25,7 +25,7 @@ import { keys, useInvitations, useItinerary, useNotifications, usePolls, useRece
 import { pollIsOpen } from '@/lib/group-decisions';
 import { ActivityRow } from '@/components/ActivityRow';
 import { OfflineNote } from '@/components/OfflineNote';
-import { featuredTrip, greeting, planningSteps, tripStatus } from '@/lib/trip-status';
+import { featuredTrip, greeting, groupTrips, isArchived, planningSteps, tripStatus } from '@/lib/trip-status';
 import { packingStep } from '@/lib/preparation';
 import type { TripStats, TripWithCount } from '@/lib/types';
 import { useAuth } from '@/providers/AuthProvider';
@@ -52,9 +52,9 @@ export function Dashboard() {
   }, []);
 
   const all = useMemo(() => trips.data ?? [], [trips.data]);
-  const featured = useMemo(() => featuredTrip(all, today), [all, today]);
-  const others = all.filter((x) => x.id !== featured?.id && tripStatus(x, today).kind !== 'completed');
-  const completed = all.filter((x) => x.id !== featured?.id && tripStatus(x, today).kind === 'completed');
+  const featured = useMemo(() => featuredTrip(all.filter((x) => !isArchived(x)), today), [all, today]);
+  const groups = useMemo(() => groupTrips(all, today, featured?.id), [all, today, featured?.id]);
+  const [showArchived, setShowArchived] = useState(false);
   const unread = (notifications.data ?? []).filter((n) => !n.read_at).length;
   const name = firstName(profile?.display_name || 'there');
   const status = featured ? tripStatus(featured, today) : null;
@@ -244,17 +244,30 @@ export function Dashboard() {
               </Stack>
             ) : null}
 
-            {/* The rest of your trips */}
-            {others.length > 0 ? (
-              <Stack gap={space.sm}>
-                <SectionTitle>{featured ? 'More trips' : 'Your trips'}</SectionTitle>
-                {others.map((trip) => <TripCard key={trip.id} trip={trip} stats={overview.data?.[trip.id]} me={me} />)}
-              </Stack>
-            ) : null}
-            {completed.length > 0 ? (
-              <Stack gap={space.sm}>
-                <SectionTitle>Completed trips</SectionTitle>
-                {completed.map((trip) => <TripCard key={trip.id} trip={trip} stats={overview.data?.[trip.id]} me={me} />)}
+            {/* The rest of your trips, in sections */}
+            {(
+              [
+                ['On now and upcoming', groups.onNow, 'trips-on-now'],
+                ['Planning', groups.planning, 'trips-planning'],
+                ['Past trips', groups.past, 'trips-past'],
+              ] as const
+            ).map(([title, list, testID]) =>
+              list.length > 0 ? (
+                <Stack key={title} gap={space.sm} testID={testID}>
+                  <SectionTitle>{title}</SectionTitle>
+                  {list.map((trip) => <TripCard key={trip.id} trip={trip} stats={overview.data?.[trip.id]} me={me} />)}
+                </Stack>
+              ) : null,
+            )}
+            {groups.archived.length > 0 ? (
+              <Stack gap={space.sm} testID="trips-archived">
+                <SectionTitle
+                  action={
+                    <Button title={showArchived ? 'Hide' : 'Show'} kind="ghost" small onPress={() => setShowArchived(!showArchived)} testID="trips-archived-toggle" />
+                  }>
+                  {`Archived (${groups.archived.length})`}
+                </SectionTitle>
+                {showArchived ? groups.archived.map((trip) => <TripCard key={trip.id} trip={trip} stats={overview.data?.[trip.id]} me={me} />) : null}
               </Stack>
             ) : null}
           </>

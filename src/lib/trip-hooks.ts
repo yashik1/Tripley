@@ -22,7 +22,10 @@ export function useTripData(tripId: string) {
       byId,
       nameOf,
       myMembership: byId.get(me) ?? null,
-      isOrganizer: trip.data?.organizer_id === me,
+      /** Runs the trip: the organizer or a co-organizer (the database checks the same). */
+      isOrganizer: trip.data?.organizer_id === me || byId.get(me)?.role === 'co_organizer',
+      /** Owns it: deletes it, hands it over, makes co-organizers. */
+      isOwner: trip.data?.organizer_id === me,
       // Treat the trip as active until it has loaded, so nothing flashes "ended".
       active: trip.data ? isTripActive(trip.data) : true,
       loading: trip.isLoading || members.isLoading,

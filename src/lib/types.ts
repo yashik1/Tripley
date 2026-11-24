@@ -78,7 +78,12 @@ export type TripTheme = 'beach' | 'ski' | 'city' | 'road_trip' | 'camping' | 'ce
 
 export type TripMemberPreview = { user_id: string; profile: { display_name: string; avatar_url: string | null } | null };
 
-export type TripWithCount = Trip & { trip_members: { count: number }[]; members?: TripMemberPreview[] };
+export type TripWithCount = Trip & {
+  trip_members: { count: number }[];
+  members?: TripMemberPreview[];
+  /** Your own membership: whether you archived it. */
+  mine?: { archived_at: string | null; role: Member['role'] }[];
+};
 
 /** Counts for the dashboard and planning progress (my_trip_overview). */
 export type TripStats = {
@@ -96,13 +101,16 @@ export type SharingMode = 'live' | 'saver';
 export type Member = {
   trip_id: string;
   user_id: string;
-  role: 'organizer' | 'member';
+  /** The organizer owns the trip; co-organizers help run it. */
+  role: 'organizer' | 'co_organizer' | 'member';
   location_sharing: boolean;
   sharing_mode: SharingMode;
   /** When their sharing stops by itself (null: when the trip ends). Older rows may lack it. */
   sharing_until?: string | null;
   arrival_alerts: boolean;
   joined_at: string;
+  /** You hid the trip from your list (only your own row has it set for you). */
+  archived_at?: string | null;
   profile: Profile;
 };
 

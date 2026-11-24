@@ -74,7 +74,7 @@ Working = built, persisted, permission-checked in the database and covered by te
 | Emergency info, insurance, check-in | Missing → M4.13 | |
 | Explore: destinations and things to do | Partial | Curated destinations; Wikivoyage guide per destination with one-tap add to ideas. No filters. |
 | Memories: album, timeline, recap | Working | Scrapbook, timeline, recap text. Album download missing → M4.16. |
-| Duplicate a trip | Partial → M3.12 | Templates exist; no one-tap duplicate. |
+| Duplicate a trip | Working (M3.12) | `duplicate_trip()`: the plan moved to new dates, ideas, group tasks and your packing list. |
 | Public guides and community | Not built (on purpose) | The brief asks for moderation first. |
 | Calendar export | Working | Private webcal/Google link per person or trip. |
 | Forward booking emails | Working, off until Postmark is set up | `email-booking`; drafts need a review. |
@@ -84,7 +84,7 @@ Working = built, persisted, permission-checked in the database and covered by te
 | Brief item | Status | Evidence / plan |
 |---|---|---|
 | Organizer and member permissions, enforced in the database | Working | RLS and security-definer RPCs; tested across 29 database suites. |
-| Co-organizers, hand-over | Missing → M3.12 | Only organizer and member. |
+| Co-organizers, hand-over | Working (M3.12) | `co_organizer` role; `is_trip_organizer()` covers both (every use checked); deleting, handing over and choosing co-organizers stay with the owner (`set_member_role`, `transfer_trip`). |
 | Member preferences (budget, interests, pace, needs) | Working (M3.11) | `trip_member_prefs`: each person reads only their own; the group gets `trip_prefs_summary()` without names (budget range from 3 answers); the AI plan draft gets the same totals. |
 | Who hasn't voted | Working (M3.11) | Open polls show “Waiting for: …” to everyone; dates and preferences too. |
 | AI plan draft with approval | Working | Nothing is added until picked. |
@@ -127,7 +127,7 @@ Scope: code, schema, policies and configuration in this repository; not a penetr
 | Keyboard focus visible on web. | Fixed |
 | Loading, empty, error and success states. | Fixed (error states) |
 | Desktop uses a 720 px phone-style column with bottom tabs. | M4.14 |
-| My Trips doesn't separate upcoming, past and archived. | M3.12 |
+| My Trips doesn't separate upcoming, past and archived. | Fixed (M3.12): sections and a personal archive. |
 | Colour isn't the only signal (statuses have text). | OK |
 
 ## 8. Tests run (24 November 2026)
