@@ -10,7 +10,7 @@ import { useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 
 import { ForwardEmailsCard } from '@/components/ForwardEmails';
-import { Banner, Button, Card, Chip, Loading, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
+import { Banner, Button, Card, Chip, LoadError, Loading, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
 import { AI_BETA, AI_WAIT_HINT } from '@/lib/ai-access';
 import { addBookingToPlan, deleteDocument, documentUrl, readBooking, ScanError, shareBooking, uploadDocument } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
@@ -52,6 +52,8 @@ export default function Bookings() {
     enabled: !!me,
     networkMode: 'always',
   });
+  if (bookings.error && !bookings.data) return <LoadError what="the bookings" error={bookings.error} onRetry={() => void bookings.refetch()} />;
+  if (documents.error && !documents.data) return <LoadError what="the documents" error={documents.error} onRetry={() => void documents.refetch()} />;
   if (loading || !trip || bookings.isLoading || documents.isLoading) return <Loading />;
   const list = sortBookings(bookings.data ?? []);
   const loose = docs.filter((d) => !d.booking_id || !list.some((b) => b.id === d.booking_id));

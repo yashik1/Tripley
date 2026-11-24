@@ -108,7 +108,9 @@ export function DestinationGuide({ tripId, destination, existingNames, active }:
       {guide.isLoading ? (
         <Text variant="caption" muted>Looking it up…</Text>
       ) : guide.error ? (
-        <Banner tone="warning">The guide isn’t available right now. Try again later.</Banner>
+        <Banner tone="warning" action={<Button title="Try again" small kind="secondary" onPress={() => void guide.refetch()} testID="guide-retry" />}>
+          The guide isn’t available right now.
+        </Banner>
       ) : !guide.data ? (
         <Text variant="caption" muted testID="guide-none">{`Wikivoyage has no guide for ${place}.`}</Text>
       ) : (

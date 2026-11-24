@@ -19,6 +19,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
+import { errorMessage, isNetworkError } from '@/lib/errors';
 import { colorFor, radius, space, useTheme, type Theme } from '@/theme';
 import { ContentSheet, PageBackdrop, ScreenBackdropContext } from './Backdrop';
 import { Icon, type IconName } from './Icon';
@@ -483,6 +484,63 @@ export function Loading({ label }: { label?: string }) {
       {label ? <Text muted>{label}</Text> : null}
     </View>
   );
+}
+
+/**
+ * When something couldn't load: what, why (offline, or the server's reason)
+ * and "Try again". Every data screen shows this instead of an empty page.
+ */
+export function LoadError({
+  what,
+  error,
+  onRetry,
+  back,
+}: {
+  /** "this bill", "your trips"… */
+  what: string;
+  error?: unknown;
+  onRetry?: () => void;
+  /** A way out when the page itself can't show (e.g. "My trips"). */
+  back?: { label: string; onPress: () => void };
+}) {
+  const t = useTheme();
+  const offline = isNetworkError(error);
+  return (
+    <View style={[styles.empty, { flex: 1, backgroundColor: t.bg }]} testID="load-error" accessibilityRole="alert">
+      <View style={[styles.emptyIcon, { backgroundColor: offline ? t.surfaceAlt : t.dangerSoft }]}>
+        <Icon name={offline ? 'cloudOff' : 'refresh'} size={28} color={offline ? t.textMuted : t.danger} />
+      </View>
+      <Text variant="heading" center>{`Couldn't load ${what}`}</Text>
+      <Text muted center>
+        {offline ? "You're offline and it isn't saved on this device yet. Try again when you're back online." : errorMessage(error)}
+      </Text>
+      {onRetry ? <Button title="Try again" icon="refresh" onPress={onRetry} testID="load-retry" /> : null}
+      {back ? <Button title={back.label} kind="ghost" onPress={back.onPress} /> : null}
+    </View>
+  );
+}
+
+/**
+ * Inside a page that shows other things too: a "Couldn't load … Try again"
+ * banner when a list failed and there's no saved copy to show instead.
+ */
+export function QueryError({ what, query }: { what: string; query: { error: unknown; data?: unknown; refetch: () => unknown } }) {
+  if (!query.error || query.data !== undefined) return null;
+  const offline = isNetworkError(query.error);
+  return (
+    <Banner
+      tone={offline ? 'warning' : 'danger'}
+      icon={offline ? 'cloudOff' : undefined}
+      title={`Couldn't load ${what}`}
+      action={<Button title="Try again" small kind="secondary" icon="refresh" onPress={() => void query.refetch()} testID="load-retry" />}>
+      {offline ? "You're offline and it isn't saved on this device yet." : errorMessage(query.error)}
+    </Banner>
+  );
+}
+
+/** A spinner while loading, or LoadError once it has failed. */
+export function LoadingOr({ error, what, onRetry, back }: { error: unknown; what: string; onRetry?: () => void; back?: { label: string; onPress: () => void } }) {
+  return error ? <LoadError what={what} error={error} onRetry={onRetry} back={back} /> : <Loading />;
 }
 
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {

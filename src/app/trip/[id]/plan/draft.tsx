@@ -8,7 +8,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Banner, Button, Card, Chip, Field, Loading, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
+import { Banner, Button, Card, Chip, Field, LoadError, Loading, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
 import { AI_BETA_NOTE, AI_WAIT_HINT } from '@/lib/ai-access';
 import { addItineraryItem, addSuggestionToPlan, draftPlan, ScanError, type PlanDraft } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
@@ -38,6 +38,7 @@ export default function DraftPlan() {
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState<'draft' | 'add' | null>(null);
   const [error, setError] = useState<string | null>(null);
+  if (account.error && !account.data) return <LoadError what="your AI allowance" error={account.error} onRetry={() => void account.refetch()} />;
   if (loading || !trip || account.isLoading) return <Loading />;
 
   if (ai.plan === 'off') {

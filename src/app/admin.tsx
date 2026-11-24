@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { ProgressBar } from '@/components/Travel';
-import { Banner, Button, Card, EmptyState, Loading, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
+import { Banner, Button, Card, EmptyState, LoadError, Loading, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
 import { adminFeedback, adminOverview, feedbackScreenshotUrl, isAppAdmin } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { feedbackMeta, milestoneProgress, type FeedbackItem } from '@/lib/feedback';
@@ -88,6 +88,7 @@ export default function Admin() {
     enabled: admin.data === true,
   });
 
+  if (admin.error && admin.data === undefined) return <LoadError what="the admin page" error={admin.error} onRetry={() => void admin.refetch()} />;
   if (admin.isLoading) return <Loading />;
   if (admin.data !== true) {
     return (

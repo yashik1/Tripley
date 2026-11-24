@@ -11,8 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { FeedPostCard } from '@/components/FeedPost';
 import { Icon, type IconName } from '@/components/Icon';
 import { Skeleton } from '@/components/Travel';
-import { Avatar, Banner, Card, EmptyState, Row, Text } from '@/components/ui';
-import { errorMessage } from '@/lib/errors';
+import { Avatar, Banner, Card, EmptyState, QueryError, Row, Text } from '@/components/ui';
 import { useFeed } from '@/lib/queries';
 import { useTripId } from '@/lib/trip-context';
 import { useTripData } from '@/lib/trip-hooks';
@@ -60,7 +59,7 @@ export default function FeedTab() {
       ) : (
         <Banner tone="info" icon="feed">This trip has ended. The feed is here to look back on.</Banner>
       )}
-      {feed.error ? <Banner tone="danger" title="Couldn't load the feed">{errorMessage(feed.error)}</Banner> : null}
+      <QueryError what="the feed" query={feed} />
     </View>
   );
 

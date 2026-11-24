@@ -11,7 +11,7 @@ import { Pressable, View } from 'react-native';
 
 import { DateTimeField } from '@/components/DateTimeField';
 import { AvatarStack } from '@/components/Travel';
-import { Banner, Button, Card, Chip, Field, Loading, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
+import { Banner, Button, Card, Chip, Field, LoadError, Loading, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
 import { remindAvailability, setDateWindow, setMyAvailability, updateTrip } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { answered, bestDates, calendarWeeks, dayCounts, windowDays } from '@/lib/date-coordination';
@@ -29,6 +29,7 @@ export default function FindDates() {
   const id = useTripId();
   const { trip, members, me, isOrganizer, active, loading } = useTripData(id);
   const availability = useAvailability(id);
+  if (availability.error && !availability.data) return <LoadError what="the dates" error={availability.error} onRetry={() => void availability.refetch()} />;
   if (loading || !trip || availability.isLoading) return <Loading />;
   if (!trip.date_window_start || !trip.date_window_end) {
     return isOrganizer && active ? <AskForm tripId={id} trip={trip} /> : <NotAsked />;

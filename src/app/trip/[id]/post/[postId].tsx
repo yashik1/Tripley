@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { FeedPostCard } from '@/components/FeedPost';
-import { Avatar, Banner, Button, Field, IconButton, Loading, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
+import { Avatar, Banner, Button, Field, IconButton, LoadError, Loading, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
 import { addPostComment, deletePostComment } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { firstName, timeAgo } from '@/lib/format';
@@ -25,6 +25,7 @@ export default function PostPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  if (post.error && !post.data) return <LoadError what="this post" error={post.error} onRetry={() => void post.refetch()} />;
   if (post.isLoading) return <Loading />;
   if (!post.data) {
     return (

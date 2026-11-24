@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { Switch, View } from 'react-native';
 
 import { DateTimeField } from '@/components/DateTimeField';
-import { Banner, Button, Card, Chip, Field, Loading, Row, Screen, Stack, Text } from '@/components/ui';
+import { Banner, Button, Card, Chip, Field, LoadError, Loading, Row, Screen, Stack, Text } from '@/components/ui';
 import { createPoll, createPollFromIdeas, createRankedPoll, createRankedPollFromIdeas, updatePoll } from '@/lib/api';
 import { combineLocal, splitLocal } from '@/lib/datetime-input';
 import { errorMessage, isNetworkError } from '@/lib/errors';
@@ -34,6 +34,7 @@ export default function PollForm() {
   const { me, isOrganizer } = useTripData(id);
   const polls = usePolls(id);
   if (!pollId) return <Form tripId={id} fromIdeas={fromIdeas === '1'} />;
+  if (polls.error && !polls.data) return <LoadError what="the polls" error={polls.error} onRetry={() => void polls.refetch()} />;
   if (polls.isLoading) return <Loading />;
   const poll = polls.data?.find((p) => p.id === pollId);
   if (!poll || !pollIsOpen(poll) || (poll.created_by !== me && !isOrganizer)) {

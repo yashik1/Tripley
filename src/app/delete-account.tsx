@@ -72,7 +72,10 @@ export default function DeleteAccount() {
       </Stack>
 
       {preview.isError || !p ? (
-        <Banner tone="danger" title="Couldn’t check your account">
+        <Banner
+          tone="danger"
+          title="Couldn’t check your account"
+          action={<Button title="Try again" small kind="secondary" onPress={() => void preview.refetch()} testID="load-retry" />}>
           {`${errorMessage(preview.error)} You need a connection to delete your account.`}
         </Banner>
       ) : (

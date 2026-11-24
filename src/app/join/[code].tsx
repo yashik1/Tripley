@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
 
 import { AgreeNote } from '@/components/Legal';
-import { Avatar, Banner, Button, Card, Field, Loading, Row, Screen, Stack, Text } from '@/components/ui';
+import { Avatar, Banner, Button, Card, Field, LoadError, Loading, Row, Screen, Stack, Text } from '@/components/ui';
 import { isConfigured } from '@/config';
 import { joinTripByCode, tripPreview } from '@/lib/api';
 import { hasAuth } from '@/lib/auth-methods';
@@ -72,6 +72,7 @@ export default function JoinTrip() {
   }, [session, profileLoading, needsName, p, auto, code, join]);
 
   if (needsName) return <Redirect href="/welcome" />;
+  if (preview.error && !preview.data) return <LoadError what="this invite" error={preview.error} onRetry={() => void preview.refetch()} />;
   if (preview.isLoading) return <Loading />;
 
   if (!p) {

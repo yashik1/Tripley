@@ -10,7 +10,7 @@ import { Switch, View } from 'react-native';
 
 import { DateTimeField } from '@/components/DateTimeField';
 import { PlaceField } from '@/components/PlaceField';
-import { Banner, Button, Card, Chip, Field, Loading, Row, Screen, Stack, Text } from '@/components/ui';
+import { Banner, Button, Card, Chip, Field, LoadError, Loading, Row, Screen, Stack, Text } from '@/components/ui';
 import { addRoom, createStay, deleteRoom, deleteStay, updateRoom, updateStay } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { isISODate } from '@/lib/format';
@@ -32,6 +32,7 @@ export default function StayEditor() {
   const { stayId } = useLocalSearchParams<{ stayId?: string }>();
   const { loading } = useTripData(id);
   const stays = useStays(id);
+  if (stayId && stays.error && !stays.data) return <LoadError what="this stay" error={stays.error} onRetry={() => void stays.refetch()} />;
   if (loading || (stayId && stays.isLoading)) return <Loading />;
   const stay = stayId ? stays.data?.stays.find((s) => s.id === stayId) ?? null : null;
   if (stayId && !stay) {

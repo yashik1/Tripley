@@ -4,7 +4,7 @@ import { RefreshControl } from 'react-native';
 
 import { PlanSwitch, PollCard } from '@/components/GroupDecisions';
 import { Skeleton } from '@/components/Travel';
-import { Button, EmptyState, Screen, SectionTitle, Stack } from '@/components/ui';
+import { Button, EmptyState, QueryError, Screen, SectionTitle, Stack } from '@/components/ui';
 import { pollIsOpen } from '@/lib/group-decisions';
 import { usePolls } from '@/lib/queries';
 import { useTripId } from '@/lib/trip-context';
@@ -23,6 +23,7 @@ export default function Polls() {
       refreshControl={<RefreshControl refreshing={polls.isRefetching} onRefresh={() => { polls.refetch(); }} />}
       footer={active ? <Button title="Start a poll" icon="poll" onPress={() => router.push({ pathname: '/trip/[id]/poll/new', params: { id } })} testID="start-poll" /> : undefined}>
       <PlanSwitch tripId={id} value="polls" />
+      <QueryError what="the polls" query={polls} />
       {polls.isLoading ? (
         <Skeleton height={180} />
       ) : all.length === 0 ? (

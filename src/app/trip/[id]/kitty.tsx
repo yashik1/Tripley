@@ -8,7 +8,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Avatar, Banner, Button, Card, Chip, Field, Loading, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
+import { Avatar, Banner, Button, Card, Chip, Field, LoadError, Loading, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
 import { newClientId } from '@/lib/ids';
 import { closeKitty, createKitty, kittyAddCash, kittyHandover, kittyPayout, respondToSettlement } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
@@ -30,6 +30,7 @@ export default function KittyScreen() {
   const kittiesQuery = useKitties(id);
   const kitties = useKittySummaries(id);
   const { trip, members, me } = useTripData(id);
+  if (kittiesQuery.error && !kittiesQuery.data) return <LoadError what="the kitty" error={kittiesQuery.error} onRetry={() => void kittiesQuery.refetch()} />;
   if (kittiesQuery.isLoading || !trip) return <Loading />;
   const open = kitties.filter((k) => !k.kitty.closed_at);
   const closed = kitties.filter((k) => k.kitty.closed_at);

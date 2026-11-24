@@ -53,7 +53,9 @@ export function ForwardEmailsCard({ tripId }: { tripId: string }) {
       ) : inbox.isLoading ? (
         <Text variant="caption" muted>Getting your address…</Text>
       ) : inbox.error || !address ? (
-        <Banner tone="warning">Your address isn’t available right now. Try again later.</Banner>
+        <Banner tone="warning" action={<Button title="Try again" small kind="secondary" onPress={() => void inbox.refetch()} />}>
+          Your address isn’t available right now.
+        </Banner>
       ) : (
         <>
           <Text style={{ fontWeight: '600' }} testID="inbox-address">

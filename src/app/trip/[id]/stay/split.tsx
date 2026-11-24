@@ -7,7 +7,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { Banner, Button, Card, Chip, Field, Loading, Row, Screen, Stack, Text } from '@/components/ui';
+import { Banner, Button, Card, Chip, Field, LoadError, Loading, Row, Screen, Stack, Text } from '@/components/ui';
 import { formatMoney, minorToInput, parseAmount } from '@/lib/currency';
 import { firstName } from '@/lib/format';
 import { useStays } from '@/lib/queries';
@@ -23,6 +23,7 @@ export default function SplitStay() {
   const stays = useStays(id);
   const [totalText, setTotalText] = useState('');
   const [by, setBy] = useState<SplitBy>('room');
+  if (stays.error && !stays.data) return <LoadError what="the rooms" error={stays.error} onRetry={() => void stays.refetch()} />;
   if (loading || !trip || stays.isLoading) return <Loading />;
   const stay = stays.data?.stays.find((s) => s.id === stayId);
   if (!stay) {

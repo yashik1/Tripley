@@ -24,6 +24,7 @@ import { takePendingJoin } from '@/lib/pending-join';
 import { keys, useInvitations, useItinerary, useNotifications, usePolls, useRecentPosts, useRsvps, useTripOverview, useTrips } from '@/lib/queries';
 import { pollIsOpen } from '@/lib/group-decisions';
 import { ActivityRow } from '@/components/ActivityRow';
+import { OfflineNote } from '@/components/OfflineNote';
 import { featuredTrip, greeting, planningSteps, tripStatus } from '@/lib/trip-status';
 import { packingStep } from '@/lib/preparation';
 import type { TripStats, TripWithCount } from '@/lib/types';
@@ -105,6 +106,7 @@ export function Dashboard() {
           headerTitle: () => <Brand size={18} onPress={() => router.push('/home')} testID="header-home" />,
         }}
       />
+      <OfflineNote updatedAt={trips.dataUpdatedAt || undefined} />
       <Screen refreshControl={<RefreshControl refreshing={trips.isRefetching} onRefresh={refresh} />}>
         <AnalyticsPrompt />
         {/* A. Welcome */}

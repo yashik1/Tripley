@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
-import { Avatar, Banner, Button, Card, Divider, ListRow, Loading, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
+import { Avatar, Banner, Button, Card, Divider, ListRow, LoadError, Loading, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
 import { deleteBill, receiptUrl } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { formatMoney } from '@/lib/currency';
@@ -30,6 +30,7 @@ export default function BillDetail() {
     if (bill.data?.receipt_path) receiptUrl(bill.data.receipt_path).then(setPhoto);
   }, [bill.data?.receipt_path]);
 
+  if (bill.error && !bill.data) return <LoadError what="this bill" error={bill.error} onRetry={() => void bill.refetch()} />;
   if (bill.isLoading) return <Loading />;
   const b = bill.data;
   if (!b || !trip) {

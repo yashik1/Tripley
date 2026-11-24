@@ -7,7 +7,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Avatar, Banner, Button, Card, Loading, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
+import { Avatar, Banner, Button, Card, LoadError, Loading, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
 import { toSettlementRows } from '@/lib/api';
 import { netPerMember } from '@/lib/balances';
 import { formatMoney } from '@/lib/currency';
@@ -22,7 +22,7 @@ import { space, useTheme } from '@/theme';
 export default function Insights() {
   const id = useTripId();
   const t = useTheme();
-  const { trip, members, isOrganizer, nameOf, byId, loading } = useTripData(id);
+  const { trip, members, isOrganizer, nameOf, byId, loading, error: loadError, refetch } = useTripData(id);
   const locations = useLocations(id);
   const shares = useShareRows(id);
   const settlements = useSettlements(id);
@@ -31,6 +31,7 @@ export default function Insights() {
   const rsvps = useRsvps(id);
   const availability = useAvailability(id);
   const [now] = useState(() => Date.now());
+  if (loadError && !trip) return <LoadError what="the insights" error={loadError} onRetry={() => void refetch()} />;
   if (loading || !trip) return <Loading />;
   if (!isOrganizer) {
     return (

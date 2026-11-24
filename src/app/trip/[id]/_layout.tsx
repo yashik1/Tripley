@@ -1,7 +1,9 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { View } from 'react-native';
 
-import { IconButton, Row } from '@/components/ui';
+import { IconButton, LoadError, Row } from '@/components/ui';
 import { ScreenBackdropContext } from '@/components/Backdrop';
+import { OfflineNote } from '@/components/OfflineNote';
 import { tripPlacePhoto } from '@/lib/place-photo';
 import { usePhotoUrl, useTrip, useTripRealtime } from '@/lib/queries';
 import { TripIdContext } from '@/lib/trip-context';
@@ -23,10 +25,24 @@ export default function TripLayout() {
   const cover = usePhotoUrl(trip.data?.cover_path);
   const backdrop = cover.data ?? (trip.data ? tripPlacePhoto(trip.data)?.url : null) ?? null;
 
+  // The trip itself couldn't load (offline with no saved copy, removed, or not yours): say so on every trip page.
+  if (trip.error && !trip.data) {
+    return (
+      <LoadError
+        what="this trip"
+        error={trip.error}
+        onRetry={() => void trip.refetch()}
+        back={{ label: 'My trips', onPress: () => router.replace('/') }}
+      />
+    );
+  }
+
   return (
     <TripIdContext.Provider value={id}>
     <TripPaletteContext.Provider value={tripPalette}>
     <ScreenBackdropContext.Provider value={backdrop}>
+    <View style={{ flex: 1 }}>
+    <OfflineNote updatedAt={trip.dataUpdatedAt || undefined} />
     <Stack
       screenOptions={{
         headerStyle: { backgroundColor: t.surface },
@@ -93,6 +109,7 @@ export default function TripLayout() {
       <Stack.Screen name="memories" options={{ title: 'Trip memories' }} />
       <Stack.Screen name="post/[postId]" options={{ title: 'Post' }} />
     </Stack>
+    </View>
     </ScreenBackdropContext.Provider>
     </TripPaletteContext.Provider>
     </TripIdContext.Provider>

@@ -8,7 +8,7 @@ import { Icon } from '@/components/Icon';
 import { MoneySwitch } from '@/components/MoneySwitch';
 import { SpendingChart } from '@/components/SpendingChart';
 import { paidPerMember, spendPerMember, type ShareRow } from '@/lib/balances';
-import { Avatar, Banner, Button, Card, EmptyState, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
+import { Avatar, Banner, Button, Card, EmptyState, QueryError, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
 import { formatMoney } from '@/lib/currency';
 import { formatDate, timeAgo } from '@/lib/format';
 import { discardQueuedBill, flushOutbox, retryQueuedBill, useOutbox } from '@/lib/outbox';
@@ -109,7 +109,8 @@ export default function BillsTab() {
         </Stack>
       ) : null}
 
-      {bills.isLoading ? null : list.length === 0 ? (
+      <QueryError what="the bills" query={bills} />
+      {bills.isLoading || (bills.error && !bills.data) ? null : list.length === 0 ? (
         <EmptyState
           icon="bills"
           title="No bills yet"

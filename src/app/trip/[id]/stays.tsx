@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
-import { Banner, Button, Card, Chip, Loading, Row, Screen, Stack, Text } from '@/components/ui';
+import { Banner, Button, Card, Chip, LoadError, Loading, Row, Screen, Stack, Text } from '@/components/ui';
 import { leaveBed, pickBed } from '@/lib/api';
 import { errorMessage, isNetworkError } from '@/lib/errors';
 import { firstName, formatDateRange } from '@/lib/format';
@@ -24,6 +24,7 @@ export default function Stays() {
   const id = useTripId();
   const { members, me, isOrganizer, active, loading } = useTripData(id);
   const stays = useStays(id);
+  if (stays.error && !stays.data) return <LoadError what="the rooms" error={stays.error} onRetry={() => void stays.refetch()} />;
   if (loading || stays.isLoading) return <Loading />;
   const data = stays.data ?? { stays: [], rooms: [], guests: [] };
   const nameOf = (uid: string) => (uid === me ? 'You' : firstName(members.find((m) => m.user_id === uid)?.profile.display_name || 'Friend'));

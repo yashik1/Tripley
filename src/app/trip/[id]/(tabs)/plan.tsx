@@ -11,7 +11,7 @@ import { TripCalendarButton } from '@/components/CalendarLink';
 import { PlanSwitch } from '@/components/GroupDecisions';
 import { Icon } from '@/components/Icon';
 import { RouteCard } from '@/components/RouteCard';
-import { Banner, Button, Card, EmptyState, Row, Screen, Stack, Text } from '@/components/ui';
+import { Banner, Button, Card, EmptyState, QueryError, Row, Screen, Stack, Text } from '@/components/ui';
 import { setRsvp } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { formatDate, todayISO } from '@/lib/format';
@@ -144,7 +144,8 @@ export default function PlanTab() {
           </Row>
         </Card>
       ))}
-      {itinerary.isLoading ? null : dayItems.length === 0 && waiting.length === 0 ? (
+      <QueryError what="the plan" query={itinerary} />
+      {itinerary.isLoading || (itinerary.error && !itinerary.data) ? null : dayItems.length === 0 && waiting.length === 0 ? (
         <EmptyState
           icon="calendar"
           title={items.length === 0 ? 'Plan the trip together' : `Nothing planned for ${label === 'Today' ? 'today' : label}`}

@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { Linking, View } from 'react-native';
 
 import { placeEmoji, PLACE_KINDS } from '@/components/TripMap.types';
-import { Banner, Button, Card, Loading, Row, Screen, Stack as Col, Text } from '@/components/ui';
+import { Banner, Button, Card, LoadError, Loading, Row, Screen, Stack as Col, Text } from '@/components/ui';
 import { deletePlace, tripPhotoUrl, updatePlace } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { errorMessage } from '@/lib/errors';
@@ -39,6 +39,7 @@ export default function PlaceDetail() {
     };
   }, [place?.photo_path]);
 
+  if (places.error && !places.data) return <LoadError what="this place" error={places.error} onRetry={() => void places.refetch()} />;
   if (places.isLoading) return <Loading />;
   if (!place) {
     return (

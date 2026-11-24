@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { Linking, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
-import { Avatar, Banner, Button, Card, Field, IconButton, Loading, Row, Screen, SectionTitle, Segmented, Stack, Text } from '@/components/ui';
+import { Avatar, Banner, Button, Card, Field, IconButton, LoadError, Loading, Row, Screen, SectionTitle, Segmented, Stack, Text } from '@/components/ui';
 import { addItineraryComment, deleteItineraryComment, deleteItineraryItem, moveItineraryItem, setRsvp, updateItineraryItem } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { errorMessage } from '@/lib/errors';
@@ -36,6 +36,7 @@ export default function PlanItem() {
   const [error, setError] = useState<string | null>(null);
 
   const item = itinerary.data?.find((i) => i.id === itemId);
+  if (itinerary.error && !itinerary.data) return <LoadError what="this stop" error={itinerary.error} onRetry={() => void itinerary.refetch()} />;
   if (!item) {
     return itinerary.isLoading ? (
       <Loading />

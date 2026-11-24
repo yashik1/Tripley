@@ -14,7 +14,7 @@ import { Platform, Pressable, View } from 'react-native';
 import { CurrencyPicker } from '@/components/CurrencyPicker';
 import { DateTimeField } from '@/components/DateTimeField';
 import { Icon } from '@/components/Icon';
-import { Avatar, Banner, Button, Card, Chip, Field, IconButton, Loading, Row, Screen, SectionTitle, Segmented, Stack, Text } from '@/components/ui';
+import { Avatar, Banner, Button, Card, Chip, Field, IconButton, LoadError, Loading, Row, Screen, SectionTitle, Segmented, Stack, Text } from '@/components/ui';
 import { AI_BETA, AI_WAIT_HINT, type AiAccess } from '@/lib/ai-access';
 import { receiptUrl, saveBill, ScanError, scanReceipt, updateStay, uploadReceipt, type SaveBillPayload } from '@/lib/api';
 import { BILL_CATEGORIES, CATEGORY_INFO, guessCategory, isBillCategory, type BillCategory } from '@/lib/budget';
@@ -48,6 +48,8 @@ export default function BillEditor() {
   const existing = useBill(billId ?? '');
   const kittyList = useKitties(id);
 
+  if (billId && existing.error && !existing.data) return <LoadError what="this bill" error={existing.error} onRetry={() => void existing.refetch()} />;
+  if (kitty && kittyList.error && !kittyList.data) return <LoadError what="the kitty" error={kittyList.error} onRetry={() => void kittyList.refetch()} />;
   if (loading || !trip || (billId && existing.isLoading) || (kitty && kittyList.isLoading)) return <Loading />;
   return (
     <BillForm

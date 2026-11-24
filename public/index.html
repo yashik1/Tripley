@@ -37,6 +37,20 @@
         height: 100%;
         flex: 1;
       }
+      /* Keyboard users can see where they are (mouse and touch get no ring). */
+      :focus-visible {
+        outline: 3px solid #2563eb !important;
+        outline-offset: 2px;
+      }
+      :focus:not(:focus-visible) {
+        outline: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
     </style>
   </head>
 

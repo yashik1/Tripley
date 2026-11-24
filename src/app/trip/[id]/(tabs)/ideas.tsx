@@ -6,7 +6,7 @@ import { RefreshControl, ScrollView } from 'react-native';
 import { DestinationGuide } from '@/components/DestinationGuide';
 import { PlanSwitch, SuggestionCard } from '@/components/GroupDecisions';
 import { Skeleton } from '@/components/Travel';
-import { Button, Card, Chip, EmptyState, Screen, Stack, Text } from '@/components/ui';
+import { Button, Card, Chip, EmptyState, QueryError, Screen, Stack, Text } from '@/components/ui';
 import { CATEGORIES, rankSuggestions } from '@/lib/group-decisions';
 import { useSuggestions } from '@/lib/queries';
 import { useTripId } from '@/lib/trip-context';
@@ -54,6 +54,7 @@ export default function Ideas() {
       {trip?.destination ? (
         <DestinationGuide tripId={id} destination={trip.destination} existingNames={(ideas.data ?? []).map((s) => s.name)} active={active} />
       ) : null}
+      <QueryError what="the ideas" query={ideas} />
       {ideas.isLoading ? (
         <Stack gap={space.sm}>
           <Skeleton height={140} />

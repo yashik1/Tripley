@@ -5,7 +5,7 @@ import { Pressable, RefreshControl, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
 import { MoneySwitch } from '@/components/MoneySwitch';
-import { Avatar, Banner, Button, Card, EmptyState, ListRow, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
+import { Avatar, Banner, Button, Card, EmptyState, ListRow, QueryError, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
 import { remindToSettle, respondToSettlement, toSettlementRows, undoSettlement } from '@/lib/api';
 import { computePairBalances, summarizeForUser } from '@/lib/balances';
 import { formatMoney } from '@/lib/currency';
@@ -72,7 +72,9 @@ export default function BalancesTab() {
       }>
       <MoneySwitch tripId={id} value="balances" />
       {error ? <Banner tone="danger">{error}</Banner> : null}
-      {loading ? null : (
+      <QueryError what="the bills" query={shares} />
+      <QueryError what="the payments" query={settlements} />
+      {loading || (shares.error && !shares.data) || (settlements.error && !settlements.data) ? null : (
         <Card style={{ alignItems: 'center' }}>
           <Text variant="caption" muted>
             {mine.netMinor > 0 ? 'Overall you are owed' : mine.netMinor < 0 ? 'Overall you owe' : 'You are all settled up'}

@@ -10,7 +10,7 @@ import { Switch, View } from 'react-native';
 
 import { DateTimeField } from '@/components/DateTimeField';
 import { PlaceField } from '@/components/PlaceField';
-import { Banner, Button, Card, Chip, Field, Loading, Row, Screen, Stack, Text } from '@/components/ui';
+import { Banner, Button, Card, Chip, Field, LoadError, Loading, Row, Screen, Stack, Text } from '@/components/ui';
 import { deleteBooking, saveBooking, updateDocument } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { BOOKING_KINDS, formFromRead, type BookingForm, type ReadBooking } from '@/lib/documents';
@@ -61,6 +61,7 @@ export default function BookingEditor() {
   const { bookingId, docId, read } = useLocalSearchParams<{ bookingId?: string; docId?: string; read?: string }>();
   const { members, me, loading } = useTripData(id);
   const bookings = useBookings(id);
+  if (bookingId && bookings.error && !bookings.data) return <LoadError what="this booking" error={bookings.error} onRetry={() => void bookings.refetch()} />;
   if (loading || (bookingId && bookings.isLoading)) return <Loading />;
   const booking = bookingId ? bookings.data?.find((b) => b.id === bookingId) ?? null : null;
   if (bookingId && !booking) {

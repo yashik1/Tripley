@@ -10,7 +10,7 @@ import { useMemo, useState } from 'react';
 import { DateTimeField } from '@/components/DateTimeField';
 import { FoundNote, PlaceField } from '@/components/PlaceField';
 import { placeEmoji } from '@/components/TripMap.types';
-import { Banner, Button, Card, Chip, Field, Loading, Row, Screen, Stack, Text } from '@/components/ui';
+import { Banner, Button, Card, Chip, Field, LoadError, Loading, Row, Screen, Stack, Text } from '@/components/ui';
 import { addItineraryItemOnce, updateItineraryItem, type ItineraryInput } from '@/lib/api';
 import { newClientId } from '@/lib/ids';
 import { queueStop } from '@/lib/plan-outbox';
@@ -34,6 +34,7 @@ export default function PlanItemForm() {
   const { trip, loading } = useTripData(id);
   const itinerary = useItinerary(id);
   const existing = itemId ? itinerary.data?.find((i) => i.id === itemId) : undefined;
+  if (itinerary.error && !itinerary.data) return <LoadError what="the plan" error={itinerary.error} onRetry={() => void itinerary.refetch()} />;
   if (itemId && !existing) return itinerary.isLoading || loading ? <Loading /> : <Missing />;
   // Wait for the trip so the day choices (and the default day) come from its dates.
   if (loading || !trip) return <Loading />;
