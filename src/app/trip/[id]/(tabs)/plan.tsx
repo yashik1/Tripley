@@ -195,7 +195,7 @@ export default function PlanTab() {
                         </Row>
                       ) : null}
                       {item.cost_minor != null && item.cost_currency ? (
-                        <Text variant="caption" muted testID={`stop-cost-${item.title}`}>
+                        <Text variant="caption" muted testID={`plan-cost-${item.title}`}>
                           {formatMoney(item.cost_minor, item.cost_currency)} each{item.url ? ' · 🔗 link' : ''}
                         </Text>
                       ) : item.url ? (

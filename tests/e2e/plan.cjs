@@ -103,7 +103,7 @@ async function addStop(page, tripId, f) {
     await ana.goto(`${BASE}/trip/${tripId}/plan`);
     await ana.getByTestId('stop-Tile museum').getByTestId('stop-clash').waitFor({ timeout: 15000 });
     ok('Ana sees it too, live');
-    const order = await ana.locator('[data-testid^="stop-"][data-testid$="museum"], [data-testid="stop-Lunch"]').allInnerTexts();
+    const order = await ana.locator('[data-testid="stop-Tile museum"], [data-testid="stop-Lunch"]').allInnerTexts();
     expect(order[0].includes('Tile museum') && order[1].includes('Lunch'), 'stops are in time order');
     await shot(ana, 'plan-clash');
 
