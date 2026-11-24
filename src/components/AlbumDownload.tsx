@@ -7,7 +7,8 @@ import { downloadTripPhoto, listAlbumPhotos } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { saveBytesFile } from '@/lib/save-file';
 
-export function AlbumDownload({ tripId, tripName, nameOf }: { tripId: string; tripName: string; nameOf: (id: string) => string }) {
+/** realNameOf: people's names as they are (not "You"), since the zip gets shared. */
+export function AlbumDownload({ tripId, tripName, realNameOf }: { tripId: string; tripName: string; realNameOf: (id: string) => string }) {
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -18,8 +19,7 @@ export function AlbumDownload({ tripId, tripName, nameOf }: { tripId: string; tr
     setProgress({ done: 0, total: 0 });
     try {
       const photos = await listAlbumPhotos(tripId);
-      // Real names in the files, not "You".
-      const files = albumNames(photos, (u) => (nameOf(u) === 'You' ? 'Me' : nameOf(u)));
+      const files = albumNames(photos, realNameOf);
       if (!files.length) {
         setNote('No photos yet. Photos from the feed, the scrapbook and pinned places go in.');
         return;

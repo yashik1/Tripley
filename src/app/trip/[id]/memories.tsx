@@ -37,7 +37,7 @@ const SECTION_LABELS: { key: RecapSection; label: string }[] = [
 export default function Memories() {
   const id = useTripId();
   const t = useTheme();
-  const { trip, members, me, nameOf } = useTripData(id);
+  const { trip, members, me, byId } = useTripData(id);
   const feed = useFeed(id);
   const itinerary = useItinerary(id);
   const rsvps = useRsvps(id);
@@ -111,7 +111,7 @@ export default function Memories() {
         </Row>
       </Stack>
 
-      <AlbumDownload tripId={id} tripName={trip.name} nameOf={nameOf} />
+      <AlbumDownload tripId={id} tripName={trip.name} realNameOf={(u) => byId.get(u)?.profile.display_name?.trim() || 'Former member'} />
 
       <Button title="Open the scrapbook" icon="photo" kind="secondary" onPress={() => router.push(`/trip/${id}/fun/scrapbook`)} testID="recap-scrapbook" />
 

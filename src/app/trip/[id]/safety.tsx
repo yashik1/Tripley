@@ -34,7 +34,8 @@ export default function Safety() {
       </Banner>
       {trip.destination ? <EmergencyNumbers destination={trip.destination} /> : <Text muted>Add the trip’s destination to see its emergency numbers.</Text>}
       <CheckIns tripId={id} me={me} memberIds={members.map((m) => m.user_id)} nameOf={nameOf} />
-      <MyCard key={mine?.updated_at ?? 'new'} tripId={id} card={mine} />
+      {/* Not keyed on the saved card: saving would remount the form and lose "Saved." */}
+      <MyCard tripId={id} card={mine} />
       {shared.length > 0 ? (
         <Stack gap={space.sm}>
           <SectionTitle>Shared with the group</SectionTitle>
