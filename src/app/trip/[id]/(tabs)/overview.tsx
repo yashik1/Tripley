@@ -4,20 +4,20 @@
  * part of the trip with a way into each.
  */
 import { router } from 'expo-router';
-import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, RefreshControl, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/Icon';
 import { AvatarStack, ProgressBar, QuickAction, StatusPill, TripCover } from '@/components/Travel';
 import { Banner, Button, Card, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
 import { tripPlacePhoto } from '@/lib/place-photo';
-import { refreshPlacePhoto, toSettlementRows } from '@/lib/api';
+import { toSettlementRows } from '@/lib/api';
+import { usePlacePhotoLookup } from '@/lib/place-photo-lookup';
 import { summarizeForUser, computePairBalances } from '@/lib/balances';
 import { formatMoney } from '@/lib/currency';
 import { formatDate, formatDateRange, todayISO } from '@/lib/format';
 import { rsvpSummary, timeRange } from '@/lib/itinerary';
-import { keys, useAvailability, useBookings, useStays, useChallenges, useFeed, useItinerary, usePlaces, usePolls, useRsvps, useSettlements, useShareRows, useSuggestions, useTasks, useTripOverview } from '@/lib/queries';
+import { useAvailability, useBookings, useStays, useChallenges, useFeed, useItinerary, usePlaces, usePolls, useRsvps, useSettlements, useShareRows, useSuggestions, useTasks, useTripOverview } from '@/lib/queries';
 import { packingStep, progress as taskProgress } from '@/lib/preparation';
 import { pollIsOpen } from '@/lib/group-decisions';
 import { sortBookings } from '@/lib/documents';
@@ -26,9 +26,6 @@ import { useTripId } from '@/lib/trip-context';
 import { useTripData } from '@/lib/trip-hooks';
 import { planningSteps, tripStatus } from '@/lib/trip-status';
 import { radius, space, useTheme } from '@/theme';
-
-// Destination photo lookups already tried this session (trip and destination).
-const placePhotoTried = new Set<string>();
 
 export default function TripOverview() {
   const id = useTripId();
@@ -69,18 +66,8 @@ export default function TripOverview() {
   );
   const upcoming = (itinerary.data ?? []).filter((i) => i.day >= today).slice(0, 3);
 
-  // A trip from before destination photos, or whose destination changed: the
-  // organizer's device looks a photo up, once (members only show it).
-  const qc = useQueryClient();
-  const destination = trip?.destination?.trim() ?? '';
-  const needsPhoto = !!trip && isOrganizer && !!destination && !trip.place_photo_off && trip.place_photo_for !== destination;
-  useEffect(() => {
-    if (!needsPhoto || !trip || placePhotoTried.has(`${trip.id}|${destination}`)) return;
-    placePhotoTried.add(`${trip.id}|${destination}`);
-    refreshPlacePhoto(trip)
-      .then(() => Promise.all([qc.invalidateQueries({ queryKey: keys.trip(trip.id) }), qc.invalidateQueries({ queryKey: keys.trips })]))
-      .catch(() => undefined);
-  }, [needsPhoto, trip, destination, qc]);
+  // A trip without a photo for its destination: the organizer's device looks one up.
+  usePlacePhotoLookup(trip, isOrganizer);
 
   if (!trip) return <Screen>{null}</Screen>;
   const status = tripStatus(trip, today);

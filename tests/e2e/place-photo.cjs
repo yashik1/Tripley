@@ -180,6 +180,8 @@ async function status(page, text) {
 
     console.log('6. Nothing found: the illustration stays');
     await ana.goto(`${BASE}/trip/${tripId}/settings`);
+    // Wait for the page to show the trip as it is now (Porto's photo) before changing it.
+    await status(ana, 'Rui Silva');
     await ana.getByTestId('settings-destination').fill('Nowhereville');
     await ana.getByTestId('settings-save').click();
     await status(ana, 'No free photo found');

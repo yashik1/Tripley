@@ -1,6 +1,6 @@
 /**
  * "Things to do", end to end: Ana's Lisbon trip shows a guide from
- * Wikivoyage (answered by the test) once she opens it: sights first, then
+ * Wikivoyage (answered by the test) once she opens it, with its district pages: sights first, then
  * food. One tap puts a place on the bucket list, with its map point and
  * hours; it then shows as added. The credit links to the article. Only the
  * destination's name was sent. A place Wikivoyage doesn't know says so.
@@ -93,7 +93,8 @@ async function wikivoyage(route) {
     expect(asked.length === 0, 'Wikivoyage not asked before opening');
     await ana.getByTestId('guide-open').click();
     await ana.getByTestId('guide-item-Castelo de São Jorge').waitFor({ timeout: 15000 });
-    expect(asked[0] === 'Lisbon' && asked[1] === 'Lisbon/Baixa', `the article, then its district page (${asked.join(', ')})`);
+    // District pages linked anywhere in the article are read (here Belém, in a listing, and Baixa).
+    expect(asked[0] === 'Lisbon' && asked[1] === 'Lisbon/Belém|Lisbon/Baixa', `the article, then its district pages in one request (${asked.join(', ')})`);
     expect((await ana.getByTestId('guide-item-Castelo de São Jorge').innerText()).includes('Daily 09:00-21:00'), 'sights first, with hours and price');
     expect((await ana.getByTestId('guide-item-Mosteiro dos Jerónimos').innerText()).includes('Belém'), 'links read as plain text');
     expect((await ana.getByTestId('guide-credit').innerText()).includes('Wikivoyage · CC BY-SA 4.0'), 'credited to Wikivoyage');

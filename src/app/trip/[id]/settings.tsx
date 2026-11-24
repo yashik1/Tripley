@@ -17,6 +17,7 @@ import { errorMessage } from '@/lib/errors';
 import { isISODate } from '@/lib/format';
 import { keys } from '@/lib/queries';
 import { useTripId } from '@/lib/trip-context';
+import { usePlacePhotoLookup } from '@/lib/place-photo-lookup';
 import { useTripData } from '@/lib/trip-hooks';
 import type { Trip } from '@/lib/types';
 import { useSharing } from '@/providers/SharingProvider';
@@ -32,6 +33,8 @@ export default function TripSettings() {
 function TripSettingsForm({ id, trip, isOrganizer, active }: { id: string; trip: Trip; isOrganizer: boolean; active: boolean }) {
   const t = useTheme();
   const qc = useQueryClient();
+  // "Looking for a photo…" really looks (say, after a save that was offline).
+  usePlacePhotoLookup(trip, isOrganizer);
   const sharing = useSharing();
   const [name, setName] = useState(trip.name);
   const [destination, setDestination] = useState(trip.destination ?? '');
