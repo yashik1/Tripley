@@ -13,3 +13,13 @@ export async function saveTextFile(name: string, text: string, mime: string): Pr
   await file.write(text);
   await Sharing.shareAsync(file.uri, { mimeType: mime, dialogTitle: name, UTI: mime === 'text/csv' ? 'public.comma-separated-values-text' : undefined });
 }
+
+/** Save a binary file (a zip) on a phone: written to the cache, then the share sheet. */
+export async function saveBytesFile(name: string, bytes: Uint8Array, mime: string): Promise<void> {
+  if (!(await Sharing.isAvailableAsync())) throw new Error('Sharing files isn’t available on this device.');
+  const file = new File(Paths.cache, name);
+  if (file.exists) file.delete();
+  file.create();
+  await file.write(bytes);
+  await Sharing.shareAsync(file.uri, { mimeType: mime, dialogTitle: name, UTI: mime === 'application/zip' ? 'public.zip-archive' : undefined });
+}

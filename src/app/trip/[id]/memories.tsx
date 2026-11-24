@@ -8,6 +8,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Platform, Share, Switch, View } from 'react-native';
 
+import { AlbumDownload } from '@/components/AlbumDownload';
 import { PhotoGrid } from '@/components/FeedPost';
 import { AvatarStack, StatusPill, TripCover } from '@/components/Travel';
 import { Banner, Button, Card, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
@@ -36,7 +37,7 @@ const SECTION_LABELS: { key: RecapSection; label: string }[] = [
 export default function Memories() {
   const id = useTripId();
   const t = useTheme();
-  const { trip, members, me } = useTripData(id);
+  const { trip, members, me, nameOf } = useTripData(id);
   const feed = useFeed(id);
   const itinerary = useItinerary(id);
   const rsvps = useRsvps(id);
@@ -109,6 +110,8 @@ export default function Memories() {
           <Text variant="caption" muted>{members.length} travellers</Text>
         </Row>
       </Stack>
+
+      <AlbumDownload tripId={id} tripName={trip.name} nameOf={nameOf} />
 
       <Button title="Open the scrapbook" icon="photo" kind="secondary" onPress={() => router.push(`/trip/${id}/fun/scrapbook`)} testID="recap-scrapbook" />
 

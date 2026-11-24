@@ -5,6 +5,7 @@ What changed, newest first. Details are in each commit; the plan is in `IMPLEMEN
 ## 24 November 2026: the implementation brief
 
 ### Additions (M4)
+- **Download photos.** Memories → "Download photos (zip)": every photo from the feed, the scrapbook and pinned places that you can see, as one zip with a folder per day and files named by who added them. Progress is shown; up to 300 MB at a time. On a phone it opens the share sheet. (new: `fflate`, MIT)
 - **Safety.** A Safety page on each trip (from the overview):
   - the destination country's emergency numbers from Wikidata (CC0), credited and dated, with "check locally";
   - your safety card (emergency contact, travel insurance, medical notes), private unless you share it with the group;

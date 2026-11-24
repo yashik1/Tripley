@@ -9,6 +9,7 @@ import { extensionFor, type ReadBooking } from './documents';
 import { trackFeature } from './analytics';
 import type { BillCategory } from './budget';
 import type { AdminOverview, FeedbackItem } from './feedback';
+import type { AlbumPhoto } from './album';
 import { findPlacePhoto } from './place-photo';
 import { guessTripTimeZone } from './timezone';
 import { Platform } from 'react-native';
@@ -1070,6 +1071,33 @@ export async function uploadTripPhoto(tripId: string, localUri: string): Promise
   const body = await (await fetch(localUri)).arrayBuffer();
   check(await supabase.storage.from('trip-photos').upload(path, body, { contentType: 'image/jpeg', upsert: false }));
   return path;
+}
+
+/** Every photo on the trip you can see: feed posts, scrapbook memories and pinned places, with their day and who added them. */
+export async function listAlbumPhotos(tripId: string): Promise<AlbumPhoto[]> {
+  const [posts, memories, places] = await Promise.all([
+    supabase.from('post_photos').select('path, position, post:trip_posts!inner(created_at, author_id)').eq('trip_id', tripId).then(check),
+    supabase.from('trip_memories').select('photo_paths, happened_on, created_by, created_at').eq('trip_id', tripId).then(check),
+    supabase.from('trip_places').select('photo_path, created_by, created_at').eq('trip_id', tripId).not('photo_path', 'is', null).then(check),
+  ]);
+  const out: AlbumPhoto[] = [];
+  for (const r of posts as unknown as { path: string; position: number; post: { created_at: string; author_id: string | null } }[]) {
+    out.push({ path: r.path, day: r.post.created_at.slice(0, 10), by: r.post.author_id, order: Date.parse(r.post.created_at) + r.position });
+  }
+  for (const m of memories as unknown as { photo_paths: string[]; happened_on: string; created_by: string; created_at: string }[]) {
+    m.photo_paths.forEach((path, i) => out.push({ path, day: m.happened_on, by: m.created_by, order: Date.parse(m.created_at) + i }));
+  }
+  for (const p of places as unknown as { photo_path: string; created_by: string; created_at: string }[]) {
+    out.push({ path: p.photo_path, day: p.created_at.slice(0, 10), by: p.created_by, order: Date.parse(p.created_at) });
+  }
+  return out;
+}
+
+/** One trip photo's bytes (storage checks you're on the trip). */
+export async function downloadTripPhoto(path: string): Promise<Uint8Array> {
+  const { data, error } = await supabase.storage.from('trip-photos').download(path);
+  if (error || !data) throw error ?? new Error('Couldn’t download a photo.');
+  return new Uint8Array(await data.arrayBuffer());
 }
 
 export async function tripPhotoUrl(path: string): Promise<string | null> {
