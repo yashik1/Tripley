@@ -81,8 +81,9 @@ const errors = [];
     expect(ics.includes('Booking code: ABC123'), 'the flight with its booking code');
     expect(res.headers()['x-robots-tag'] === 'noindex', 'kept out of search engines');
 
-    const one = await (await ana.request.get(`${BASE}/cal/${token}.ics?trip=${tripId}`)).text();
-    expect(one.includes('X-WR-CALNAME:Lisbon, Calendar edition'), 'one trip on its own, named after it');
+    const one = (await (await ana.request.get(`${BASE}/cal/${token}.ics?trip=${tripId}`)).text()).replace(/\r\n /g, '');
+    // Commas in calendar text are escaped ("\,").
+    expect(one.includes('X-WR-CALNAME:Lisbon\\, Calendar edition'), 'one trip on its own, named after it');
 
     console.log('4. The plan screen offers this trip');
     await ana.goto(`${BASE}/trip/${tripId}/plan`);

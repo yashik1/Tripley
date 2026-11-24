@@ -187,6 +187,8 @@ const visible = (page, text) => page.locator(`text=${JSON.stringify(text)} >> vi
     await db.query('update public.trips set ended_at = now() where id = $1', [tripId]);
     await ana.goto(`${BASE}/trip/${tripId}/fun/awards`);
     await ana.getByText('The winners').waitFor({ timeout: 15000 });
+    // The votes load after the trip; wait for them to be counted.
+    await ana.waitForFunction(() => !/Counting/.test(document.querySelector('[data-testid="award-result-food_scout"]')?.textContent ?? 'Counting'), null, { timeout: 15000 });
     const winner = await ana.getByTestId('award-result-food_scout').innerText();
     expect(winner === 'Winner: You · 1 vote', `once the trip is over the leader is the winner (${winner})`);
 

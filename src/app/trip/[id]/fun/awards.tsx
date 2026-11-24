@@ -60,9 +60,11 @@ export default function TripAwards() {
             <Text style={{ fontSize: 20 }}>{r.emoji}</Text>
             <View style={{ flex: 1 }}>
               <Text variant="label">{r.label}</Text>
-              <Text variant="caption" muted testID={`award-result-${r.key}`}>{awardHeadline(r, over, short)}</Text>
+              <Text variant="caption" muted testID={`award-result-${r.key}`}>
+                {votes.isLoading ? 'Counting the votes…' : awardHeadline(r, over, short)}
+              </Text>
             </View>
-            {r.leaders.length === 1 ? <Text style={{ fontSize: 18 }}>{over ? '🥇' : '⭐'}</Text> : null}
+            {r.leaders.length === 1 && !votes.isLoading ? <Text style={{ fontSize: 18 }}>{over ? '🥇' : '⭐'}</Text> : null}
           </Row>
         ))}
         {!over ? <Text variant="caption" faint>Leaders become the winners when the trip ends.</Text> : null}
