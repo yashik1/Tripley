@@ -160,7 +160,7 @@ const shares = async (db, tripId, title) =>
     expect(lines.includes('Bills') && lines.includes('Payments') && lines.includes('Balances'), 'bills, payments and balances');
     expect(lines.some((l) => /^Date,Title,Category,Paid by,Split,Currency,Amount,Amount \(USD\),Ana Costa \(USD\),Ben Ortiz \(USD\),Cleo Park \(USD\)$/.test(l)), 'a column for each person, by real name');
     expect(lines.some((l) => /,Groceries,.*,percent,USD,100\.00,100\.00,50\.00,30\.00,20\.00$/.test(l)), 'groceries by percentage');
-    expect(lines.some((l) => /,Dinner,.*"Ben Ortiz 60\.00; Ana Costa 30\.00",equal,/.test(l)), 'dinner with both payers');
+    expect(lines.some((l) => /,Dinner,[^,]*,"?Ben Ortiz 60\.00; Ana Costa 30\.00"?,equal,/.test(l)), `dinner with both payers (${lines.find((l) => l.includes(',Dinner,'))})`);
     expect(lines.includes('Ana Costa,430.00,280.00,150.00'), 'Ana paid 430, had 280, is owed 150');
 
     console.log('7. History: the bill and the activity log');

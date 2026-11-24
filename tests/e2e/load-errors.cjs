@@ -68,19 +68,9 @@ async function shot(page, name) {
     const tripId = /\/trip\/([0-9a-f-]{36})/.exec(ana.url())[1];
 
     // (Pages the overview hasn't loaded yet: with a saved copy, the saved copy shows instead.)
-    console.log('3. The kitty can’t load: the page says so; Try again works');
+    console.log('3. The bills can’t load: a banner with Try again; the tab still works');
     const block = (r) => r.abort('failed');
-    await ctx.route('**/rest/v1/trip_kitties*', block);
-    await ana.goto(`${BASE}/trip/${tripId}/kitty`);
-    await ana.getByTestId('load-error').waitFor({ timeout: 30000 });
-    expect((await ana.getByTestId('load-error').innerText()).includes("Couldn't load the kitty"), '"Couldn\'t load the kitty"');
-    await shot(ana, 'kitty-error');
-    await ctx.unroute('**/rest/v1/trip_kitties*', block);
-    await ana.getByTestId('load-retry').click();
-    await ana.getByTestId('start-kitty').waitFor({ timeout: 15000 });
-    expect((await ana.getByTestId('load-error').count()) === 0, 'after Try again, the kitty page shows');
-
-    console.log('4. The bills can’t load: a banner with Try again; the tab still works');
+    // First: the kitty page (step 4) loads the bills too, and a saved copy is shown instead of an error.
     await ctx.route('**/rest/v1/bills*', block);
     await ana.goto(`${BASE}/trip/${tripId}/bills`);
     await ana.getByText("Couldn't load the bills").waitFor({ timeout: 30000 });
@@ -90,6 +80,17 @@ async function shot(page, name) {
     await ana.getByTestId('load-retry').first().click();
     await ana.waitForFunction(() => !document.body.innerText.includes("Couldn't load the bills"), null, { timeout: 15000 });
     ok('after Try again, the bills load');
+
+    console.log('4. The kitty can’t load: the page says so; Try again works');
+    await ctx.route('**/rest/v1/trip_kitties*', block);
+    await ana.goto(`${BASE}/trip/${tripId}/kitty`);
+    await ana.getByTestId('load-error').waitFor({ timeout: 30000 });
+    expect((await ana.getByTestId('load-error').innerText()).includes("Couldn't load the kitty"), '"Couldn\'t load the kitty"');
+    await shot(ana, 'kitty-error');
+    await ctx.unroute('**/rest/v1/trip_kitties*', block);
+    await ana.getByTestId('load-retry').click();
+    await ana.getByTestId('start-kitty').waitFor({ timeout: 15000 });
+    expect((await ana.getByTestId('load-error').count()) === 0, 'after Try again, the kitty page shows');
 
     console.log('5. Offline: the trip says when its saved copy is from');
     await ana.goto(`${BASE}/trip/${tripId}/overview`);
