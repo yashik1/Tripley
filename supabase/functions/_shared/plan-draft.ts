@@ -37,7 +37,38 @@ export type PlanContext = {
   decided: { question: string; winner: string }[];
   stops: { day: string; title: string; starts_at: string | null; ends_at: string | null }[];
   bookings: { kind: string; title: string; start_day: string | null; start_time: string | null; end_day: string | null; end_time: string | null }[];
+  /** What the group wants, added up without names (groupText below). */
+  group?: string | null;
 };
+
+/** trip_prefs_summary(): the group's answers without names. */
+export type GroupSummary = {
+  members: number;
+  answered: number;
+  budget: { min: number; median: number; max: number } | null;
+  interests: { interest: string; count: number }[];
+  pace: Record<string, number>;
+  diets: string[];
+  access: string[];
+};
+
+const ZERO_DECIMAL = new Set(['BIF', 'CLP', 'DJF', 'GNF', 'ISK', 'JPY', 'KMF', 'KRW', 'PYG', 'RWF', 'UGX', 'VND', 'VUV', 'XAF', 'XOF', 'XPF']);
+const THREE_DECIMAL = new Set(['BHD', 'IQD', 'JOD', 'KWD', 'LYD', 'OMR', 'TND']);
+const major = (minor: number, currency: string) => Math.round(minor / 10 ** (ZERO_DECIMAL.has(currency) ? 0 : THREE_DECIMAL.has(currency) ? 3 : 2));
+
+/** One line for the prompt, or null when nobody has said anything useful. Never names. */
+export function groupText(s: GroupSummary | null | undefined, currency: string): string | null {
+  if (!s || s.answered === 0) return null;
+  const parts: string[] = [];
+  if (s.interests.length) parts.push(`interests: ${s.interests.slice(0, 6).map((i) => `${i.interest} (${i.count})`).join(', ')}`);
+  const pace = Object.entries(s.pace).filter(([, n]) => n > 0);
+  if (pace.length) parts.push(`pace: ${pace.map(([p, n]) => `${p} (${n})`).join(', ')}`);
+  if (s.budget) parts.push(`budget per person for the whole trip: ${major(s.budget.min, currency)} to ${major(s.budget.max, currency)} ${currency} (middle ${major(s.budget.median, currency)})`);
+  if (s.diets.length) parts.push(`food needs: ${s.diets.slice(0, 8).join(', ')}`);
+  if (s.access.length) parts.push(`access needs: ${s.access.slice(0, 5).join('; ')}`);
+  if (!parts.length) return null;
+  return `${s.answered} of ${s.members} people said: ${parts.join('; ')}`.replace(/\s+/g, ' ').slice(0, 800);
+}
 
 export type DraftStop = { title: string; starts_at: string | null; ends_at: string | null; place_name: string | null; notes: string | null; suggestion_id: string | null };
 export type Draft = { days: { day: string; stops: DraftStop[] }[]; notes: string | null };
@@ -182,6 +213,7 @@ export function planPrompt(ctx: PlanContext, days: string[], pace: Pace, notes: 
 Rules:
 - Plan only these days: ${days.join(', ')}. Each date has time slots: ${SLOTS[pace].map((slot) => `${slot} (${SLOT_TIMES[slot]})`).join(', ')}. ${SLOTS[pace][0]} and ${SLOTS[pace][1]} always get a stop; fill the other slots when they fit, else null. A stop's times fall in its slot.
 - Pace: ${pace}. At most ${STOPS_PER_DAY[pace]} stops a day, including meals. Leave the time around existing plans and bookings free.
+- Respect the group's food and access needs, and lean towards their interests and budget when they're given.
 - Prefer the bucket-list ideas, most-voted first, and the group's decisions. When a stop is one of the ideas, set suggestion_id to that idea's id exactly; otherwise null. Ideas marked "already planned" must not be suggested again.
 ${ctx.trip.destination ? "- Every stop is at the trip's destination (given below) or an easy day trip from it. Don't plan other cities or regions.\n" : ''}- Group nearby places on the same day. Times are local, 24-hour HH:MM; leave realistic travel time between stops. Nothing before 08:00 or after 23:00.
 - You may add a few well-known places at the destination that fit, but don't invent opening hours, prices or bookings. Titles are short.
@@ -201,6 +233,7 @@ Already in the plan (keep these times free):
 ${lines(ctx.stops.map((s) => `${s.day} ${s.starts_at ?? ''}${s.ends_at ? `-${s.ends_at}` : ''} ${s.title}`.replace(/\s+/g, ' ')))}
 Bookings (keep these times free):
 ${lines(ctx.bookings.map((b) => `${b.kind}: ${b.title}, ${[b.start_day, b.start_time].filter(Boolean).join(' ')}${b.end_day ? ` to ${[b.end_day, b.end_time].filter(Boolean).join(' ')}` : ''}`))}
+What the group wants (their preferences): ${ctx.group ?? 'not given'}
 What the group asked for: ${notes ?? 'nothing in particular'}
 </trip>
 

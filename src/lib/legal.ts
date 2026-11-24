@@ -115,6 +115,10 @@ export const PRIVACY: LegalDoc = {
           text: 'While a trip is on and you have sharing turned on, your device sends your latest position, its accuracy, your direction and speed, your battery level and the time. On a phone this can continue in the background if you allow “Always” location access. We also work out whether you’re inside a place the group pinned for arrival alerts. Places and posts can also include a map point you choose to add.',
         },
         {
+          lead: 'What you want from a trip.',
+          text: 'If you fill them in: your budget for the trip, interests, pace, food needs and access needs. Only you see your answers. The others on the trip see everyone’s answers added up, without names; a budget range only once at least three people have given one. The AI plan draft gets the same totals, never names. Leaving the trip deletes your answers.',
+        },
+        {
           lead: 'Money.',
           text: 'Bills (amounts, items, who had what and who paid), receipt photos, the exchange rate used, payments marked as made, cash kitties, and any payment details you choose to add to your profile, such as a UPI ID, Venmo username or IBAN. Each trip keeps a history of who added, changed or deleted a bill, who recorded or confirmed a payment, and who joined or left; everyone on the trip can see it, and it’s deleted with the trip. Tripley doesn’t process payments and never sees your card details or bank login.',
         },

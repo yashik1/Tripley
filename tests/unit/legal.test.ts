@@ -75,6 +75,13 @@ describe('the privacy policy matches what the code does', () => {
     expect(migrations).toContain("t.ends_on >= (now() at time zone 'utc')::date - 1");
   });
 
+  it('trip preferences: yours alone; totals for the group; no budget range from fewer than three', () => {
+    expect(privacy).toContain('Only you see your answers.');
+    expect(privacy).toContain('a budget range only once at least three people have given one');
+    expect(migrations).toContain('create policy "prefs: your own" on public.trip_member_prefs for all to authenticated\n  using (user_id = auth.uid())');
+    expect(migrations).toContain("'budget', case when v_n >= 3 then");
+  });
+
   it('deletes your position when you leave a trip', () => {
     expect(privacy).toContain('Leaving a trip deletes your position');
     expect(migrations).toContain('foreign key (trip_id, user_id) references public.trip_members (trip_id, user_id) on delete cascade');

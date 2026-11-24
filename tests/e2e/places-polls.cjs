@@ -232,8 +232,11 @@ async function pick(page, testID, value) {
     const hours = Math.round((new Date(y, mo - 1, d, 20, 0).getTime() - Date.now()) / 3_600_000);
     const label = hours < 36 ? `Closes in ${hours} h` : `Closes in ${Math.round(hours / 24)} days`;
     expect((await boat.innerText()).includes(label), `it closes at the picked time (“${label}”)`);
+    expect((await boat.getByTestId('poll-waiting').innerText()) === 'Waiting for: you, Ben', 'everyone sees who hasn’t answered yet');
     await boat.getByTestId('poll-option-Friday').click();
     await boat.getByText('☑ Friday').waitFor({ timeout: 10000 });
+    await ana.waitForFunction(() => document.querySelector('[data-testid="poll-waiting"]')?.textContent === 'Waiting for: Ben', null, { timeout: 10000 });
+    ok('once Ana votes: “Waiting for: Ben”');
     await boat.getByTestId('poll-option-Saturday').click();
     await boat.getByText('☑ Saturday').waitFor({ timeout: 10000 });
     expect((await boat.innerText()).includes('1 person voted'), 'two picks, one person');
@@ -273,6 +276,27 @@ async function pick(page, testID, value) {
     await dinner.waitFor({ timeout: 15000 });
     expect((await dinner.getByTestId('poll-edit').count()) === 0, 'Ben can’t edit the organizer’s poll');
     expect((await ben.getByTestId('poll-Which days work for the boat trip?').getByTestId('poll-edit').count()) === 1, 'but can edit his own');
+
+    console.log('10. What everyone wants: totals for the group, no names');
+    await ana.goto(`${BASE}/trip/${tripId}/people`);
+    await ana.getByTestId('group-prefs').waitFor({ timeout: 15000 });
+    expect((await ana.getByTestId('group-prefs-count').innerText()).startsWith('Nobody has said yet.'), 'nobody has said yet');
+    await ana.getByTestId('group-prefs-edit').click();
+    await ana.getByTestId('prefs-budget').fill('800');
+    await ana.getByTestId('prefs-interest-food').click();
+    await ana.getByTestId('prefs-interest-history').click();
+    await ana.getByTestId('prefs-diet').fill('Vegetarian');
+    await ana.getByTestId('prefs-save').click();
+    await ana.waitForFunction(() => document.querySelector('[data-testid="group-prefs-count"]')?.textContent?.startsWith('1 of 2'), null, { timeout: 15000 });
+    const prefs = await ana.getByTestId('group-prefs').innerText();
+    expect(prefs.includes('Waiting for: Ben'), 'who hasn’t said');
+    expect(prefs.includes('Food ×1') && prefs.includes('History ×1') && prefs.includes('vegetarian'), 'interests and food needs, added up');
+    expect(prefs.includes('Shown once 3 people have given one (1 so far)'), 'no budget range from one person');
+    await shot(ana, 'group-prefs');
+    await ben.goto(`${BASE}/trip/${tripId}/people`);
+    await ben.getByTestId('group-prefs').waitFor({ timeout: 15000 });
+    const benSees = await ben.getByTestId('group-prefs').innerText();
+    expect(benSees.includes('vegetarian') && !benSees.includes('Ana'), 'Ben sees the totals, not whose they are');
 
     expect(errors.length === 0, `no page errors${errors.length ? `: ${errors.join('; ')}` : ''}`);
     csp.assertNone();

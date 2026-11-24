@@ -71,6 +71,7 @@
     "toggle_suggestion_vote",
     "trip_fun_feature_available",
     "trip_is_active",
+    "trip_prefs_summary",
     "trip_preview",
     "try_uuid",
     "update_poll",

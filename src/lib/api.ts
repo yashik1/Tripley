@@ -68,6 +68,8 @@ import type {
   TripWithCount,
   AuditEntry,
   DocumentCategory,
+  MemberPrefs,
+  PrefsSummary,
 } from './types';
 
 function check<T>(res: { data: T; error: unknown }): T {
@@ -401,6 +403,28 @@ export async function saveBill(payload: SaveBillPayload): Promise<string> {
 
 export async function deleteBill(billId: string): Promise<void> {
   check(await supabase.from('bills').delete().eq('id', billId));
+}
+
+// ---------------------------------------------------------------- what people want
+
+export type PrefsInput = Pick<MemberPrefs, 'budget_minor' | 'interests' | 'pace' | 'diet' | 'access_needs'>;
+
+/** Your own answers for this trip, or null before you've given any. */
+export async function getMyPrefs(tripId: string): Promise<MemberPrefs | null> {
+  const me = await uid();
+  return check(await supabase.from('trip_member_prefs').select('*').eq('trip_id', tripId).eq('user_id', me).maybeSingle()) as MemberPrefs | null;
+}
+
+/** Saves your answers (an update, or the first insert: an upsert would need rights to change the trip). */
+export async function saveMyPrefs(tripId: string, input: PrefsInput): Promise<void> {
+  const me = await uid();
+  const updated = check(await supabase.from('trip_member_prefs').update(input).eq('trip_id', tripId).eq('user_id', me).select('trip_id')) as unknown[];
+  if (updated.length) return;
+  check(await supabase.from('trip_member_prefs').insert({ trip_id: tripId, ...input }));
+}
+
+export async function getPrefsSummary(tripId: string): Promise<PrefsSummary> {
+  return check(await supabase.rpc('trip_prefs_summary', { p_trip: tripId })) as PrefsSummary;
 }
 
 // ---------------------------------------------------------------- edit history

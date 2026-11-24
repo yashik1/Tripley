@@ -19,7 +19,7 @@ import { askAi, backgroundRunner, inlineWaitMs } from '../_shared/ai-provider.ts
 import { quotaDeps } from '../_shared/ai-quota.ts';
 import { envNumber } from '../_shared/env.ts';
 import { clientIp, ipLimiter } from '../_shared/http.ts';
-import { handlePlanDraft, type PlanContext } from '../_shared/plan-draft.ts';
+import { groupText, handlePlanDraft, type GroupSummary, type PlanContext } from '../_shared/plan-draft.ts';
 import type { AiReadResult } from '../_shared/scan.ts';
 import { adminClient, userClient } from '../_shared/supabase.ts';
 
@@ -40,11 +40,11 @@ function draft(prompt: string, schema: Record<string, unknown>): Promise<AiReadR
 
 async function loadContext(authorization: string, tripId: string): Promise<PlanContext | null> {
   const db = userClient(authorization);
-  const trip = await db.from('trips').select('name, destination, starts_on, ends_on').eq('id', tripId).maybeSingle();
+  const trip = await db.from('trips').select('name, destination, starts_on, ends_on, base_currency').eq('id', tripId).maybeSingle();
   if (trip.error) throw trip.error;
   if (!trip.data) return null;
   const today = new Date().toISOString().slice(0, 10);
-  const [ideas, polls, stops, bookings] = await Promise.all([
+  const [ideas, polls, stops, bookings, group] = await Promise.all([
     db.from('trip_suggestions').select('id, name, category, address, itinerary_item_id, suggestion_votes(user_id)').eq('trip_id', tripId).limit(60),
     db
       .from('trip_polls')
@@ -53,13 +53,17 @@ async function loadContext(authorization: string, tripId: string): Promise<PlanC
       .limit(30),
     db.from('itinerary_items').select('day, title, starts_at, ends_at').eq('trip_id', tripId).gte('day', today).limit(150),
     db.from('trip_bookings').select('kind, title, start_day, start_time, end_day, end_time').eq('trip_id', tripId).limit(60),
+    // What the group wants, without names. Optional: a draft without it still works.
+    db.rpc('trip_prefs_summary', { p_trip: tripId }),
   ]);
   for (const r of [ideas, polls, stops, bookings]) if (r.error) throw r.error;
   type Idea = { id: string; name: string; category: string; address: string | null; itinerary_item_id: string | null; suggestion_votes: unknown[] };
   type PollRow = { question: string; closed_at: string | null; closes_at: string | null; poll_options: { id: string; label: string }[]; poll_votes: { option_id: string }[] };
   const now = Date.now();
+  const { base_currency: currency, ...tripInfo } = trip.data as PlanContext['trip'] & { base_currency: string };
   return {
-    trip: trip.data,
+    trip: tripInfo,
+    group: group.error ? null : groupText(group.data as GroupSummary, currency),
     ideas: ((ideas.data ?? []) as Idea[])
       .map((i) => ({ id: i.id, name: i.name, category: i.category, address: i.address, votes: i.suggestion_votes?.length ?? 0, planned: !!i.itinerary_item_id }))
       .sort((a, b) => b.votes - a.votes),

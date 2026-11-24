@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl } from 'react-native';
 
+import { GroupPrefsCard } from '@/components/GroupPrefsCard';
 import { Avatar, Banner, Button, Card, IconButton, ListRow, Screen, SectionTitle, Stack, Text } from '@/components/ui';
 import { cancelInvitation, removeMember } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
@@ -18,7 +19,7 @@ export default function PeopleTab() {
   const id = useTripId();
   const t = useTheme();
   const qc = useQueryClient();
-  const { members, me, isOrganizer, refetch, loading } = useTripData(id);
+  const { members, me, isOrganizer, refetch, loading, trip, nameOf } = useTripData(id);
   const invites = useSentInvitations(id);
   const [error, setError] = useState<string | null>(null);
 
@@ -72,6 +73,8 @@ export default function PeopleTab() {
           })}
         </Card>
       </Stack>
+
+      {trip ? <GroupPrefsCard tripId={id} currency={trip.base_currency} nameOf={nameOf} /> : null}
 
       {(invites.data ?? []).length > 0 ? (
         <Stack gap={space.sm}>

@@ -5,6 +5,8 @@ What changed, newest first. Details are in each commit; the plan is in `IMPLEMEN
 ## 24 November 2026: the implementation brief
 
 ### Planning (M3)
+- **What the group wants.** Each person can give a budget for the trip, interests, a pace, and food and access needs (People → What the group wants). Only you see your answers. The group sees them added up without names; the budget range appears once three people have given one. The AI plan draft uses the same totals, never names. (`20261217000000_member_prefs.sql`)
+- **Who hasn't voted.** Open polls show "Waiting for: Ana, Ben" to everyone.
 - **Reminders at the trip's local time.**
   - The evening before (from 19:00): tomorrow's plan.
   - An hour before each plan stop, to everyone who hasn't said "Not going".

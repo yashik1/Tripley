@@ -550,3 +550,30 @@ export type PassportStamp = {
   note: string | null;
   created_at: string;
 };
+
+/** Your own answers for a trip (only you read them). */
+export type MemberPrefs = {
+  trip_id: string;
+  user_id: string;
+  budget_minor: number | null;
+  interests: string[];
+  pace: 'relaxed' | 'balanced' | 'packed' | null;
+  diet: string | null;
+  access_needs: string | null;
+  updated_at: string;
+};
+
+/** The group's answers together, without names (trip_prefs_summary). */
+export type PrefsSummary = {
+  members: number;
+  answered: number;
+  /** People who haven't answered yet. */
+  waiting: string[];
+  budget_count: number;
+  /** Only once at least three people gave a budget. */
+  budget: { min: number; median: number; max: number } | null;
+  interests: { interest: string; count: number }[];
+  pace: Partial<Record<'relaxed' | 'balanced' | 'packed', number>>;
+  diets: string[];
+  access: string[];
+};

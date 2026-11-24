@@ -85,8 +85,8 @@ Working = built, persisted, permission-checked in the database and covered by te
 |---|---|---|
 | Organizer and member permissions, enforced in the database | Working | RLS and security-definer RPCs; tested across 29 database suites. |
 | Co-organizers, hand-over | Missing → M3.12 | Only organizer and member. |
-| Member preferences (budget, interests, pace, needs) | Missing → M3.11 | |
-| Who hasn't voted | Partial → M3.11 | Dates show it to everyone; polls only to the organizer (Insights). |
+| Member preferences (budget, interests, pace, needs) | Working (M3.11) | `trip_member_prefs`: each person reads only their own; the group gets `trip_prefs_summary()` without names (budget range from 3 answers); the AI plan draft gets the same totals. |
+| Who hasn't voted | Working (M3.11) | Open polls show “Waiting for: …” to everyone; dates and preferences too. |
 | AI plan draft with approval | Working | Nothing is added until picked. |
 | AI fallback when the model is unavailable | Working | Reads are refunded, the app explains, manual entry always works. |
 

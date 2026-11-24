@@ -16,7 +16,8 @@ import { firstName, formatDate, todayISO } from '@/lib/format';
 import { categoryOf, closingLabel, pollResults } from '@/lib/group-decisions';
 import { directionsUrl } from '@/lib/map-links';
 import { planDays } from '@/lib/itinerary';
-import { keys, useItinerary, useTrip } from '@/lib/queries';
+import { waitingFor } from '@/lib/prefs';
+import { keys, useItinerary, useMembers, useTrip } from '@/lib/queries';
 import type { Poll, Suggestion } from '@/lib/types';
 import { radius, space, useTheme } from '@/theme';
 import { PhotoGrid } from './FeedPost';
@@ -157,6 +158,10 @@ export function PollCard({ poll, me, nameOf, canModerate, active }: { poll: Poll
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const r = pollResults(poll, me);
+  // Everyone sees who hasn't answered an open poll yet (votes are already visible to the trip).
+  const members = useMembers(poll.trip_id);
+  const voted = new Set(poll.poll_votes.map((v) => v.user_id));
+  const waiting = r.open ? waitingFor((members.data ?? []).map((m) => m.user_id).filter((u) => !voted.has(u)), (u) => (u === me ? 'you' : nameOf(u))) : null;
   const closing = closingLabel(poll);
   const canManage = poll.created_by === me || canModerate;
   const trip = useTrip(poll.trip_id);
@@ -225,6 +230,11 @@ export function PollCard({ poll, me, nameOf, canModerate, active }: { poll: Poll
         {poll.multiple && r.open ? <Text variant="caption" muted>Pick as many as you like</Text> : null}
         {ranked && r.open && canVote ? <Text variant="caption" muted>Tap them in order: your first choice first</Text> : null}
         {ranked && !r.open ? <Text variant="caption" muted>Ranked: first choices score most</Text> : null}
+        {waiting ? (
+          <Text variant="caption" muted testID="poll-waiting">
+            {waiting}
+          </Text>
+        ) : null}
       </View>
       <View style={{ gap: space.xs }}>
         {r.options.map((o) => (
