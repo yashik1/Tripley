@@ -136,3 +136,34 @@ export function paidPerMember(shares: ShareRow[]): Map<string, number> {
   for (const s of shares) out.set(s.paidBy, (out.get(s.paidBy) ?? 0) + s.amountBaseMinor);
   return out;
 }
+
+export type Transfer = { from: string; to: string; amountMinor: number };
+
+/**
+ * The fewest payments that settle everyone (at most one fewer than the people
+ * involved), from each person's net position (positive = is owed). Greedy:
+ * the person who owes most pays the person owed most, as much as both allow,
+ * until nobody is left. Whole minor units only; ties go by id so the plan is
+ * the same on every phone.
+ */
+export function simplifyDebts(net: Map<string, number>): Transfer[] {
+  const creditors = [...net].filter(([, v]) => v > 0).map(([id, v]) => ({ id, left: v }));
+  const debtors = [...net].filter(([, v]) => v < 0).map(([id, v]) => ({ id, left: -v }));
+  const order = (a: { id: string; left: number }, b: { id: string; left: number }) => b.left - a.left || (a.id < b.id ? -1 : 1);
+  const out: Transfer[] = [];
+  creditors.sort(order);
+  debtors.sort(order);
+  while (creditors.length && debtors.length) {
+    const c = creditors[0];
+    const d = debtors[0];
+    const amount = Math.min(c.left, d.left);
+    out.push({ from: d.id, to: c.id, amountMinor: amount });
+    c.left -= amount;
+    d.left -= amount;
+    if (c.left === 0) creditors.shift();
+    if (d.left === 0) debtors.shift();
+    creditors.sort(order);
+    debtors.sort(order);
+  }
+  return out;
+}

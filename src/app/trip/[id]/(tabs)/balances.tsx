@@ -5,9 +5,9 @@ import { Pressable, RefreshControl, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
 import { MoneySwitch } from '@/components/MoneySwitch';
-import { Avatar, Banner, Button, Card, EmptyState, ListRow, QueryError, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
+import { Avatar, Banner, Button, Card, EmptyState, ListRow, QueryError, Row, Screen, SectionTitle, Segmented, Stack, Text } from '@/components/ui';
 import { remindToSettle, respondToSettlement, toSettlementRows, undoSettlement } from '@/lib/api';
-import { computePairBalances, summarizeForUser } from '@/lib/balances';
+import { computePairBalances, netPerMember, simplifyDebts, summarizeForUser } from '@/lib/balances';
 import { formatMoney } from '@/lib/currency';
 import { errorMessage } from '@/lib/errors';
 import { timeAgo } from '@/lib/format';
@@ -33,6 +33,13 @@ export default function BalancesTab() {
     () => computePairBalances(shares.data ?? [], toSettlementRows(settlements.data ?? [])),
     [shares.data, settlements.data],
   );
+  // The fewest payments that settle everyone (A owes B and B owes C: A pays C).
+  const plan = useMemo(
+    () => simplifyDebts(netPerMember(shares.data ?? [], toSettlementRows(settlements.data ?? []))),
+    [shares.data, settlements.data],
+  );
+  const [view, setView] = useState<'fewest' | 'pairs' | null>(null);
+  const shown = view ?? (plan.length < pairs.length ? 'fewest' : 'pairs');
   const mine = summarizeForUser(pairs, me);
   const others = pairs.filter((p) => p.from !== me && p.to !== me);
   const toConfirm = (settlements.data ?? []).filter((s) => s.to_user === me && s.status === 'paid');
@@ -146,7 +153,44 @@ export default function BalancesTab() {
         </Stack>
       ) : null}
 
-      {mine.owes.length > 0 ? (
+      {pairs.length > 0 ? (
+        <Segmented
+          value={shown}
+          onChange={setView}
+          options={[
+            { value: 'fewest', label: `Fewest payments (${plan.length})` },
+            { value: 'pairs', label: 'Person to person' },
+          ]}
+        />
+      ) : null}
+
+      {shown === 'fewest' && plan.length > 0 ? (
+        <Stack gap={space.sm}>
+          <SectionTitle>{`Settle up in ${plan.length} ${plan.length === 1 ? 'payment' : 'payments'}`}</SectionTitle>
+          <Card testID="settle-plan">
+            {plan.map((p) => (
+              <ListRow
+                key={`${p.from}-${p.to}`}
+                left={avatarFor(p.from === me ? p.to : p.from)}
+                title={p.from === me ? `You pay ${nameOf(p.to)}` : p.to === me ? `${nameOf(p.from)} pays you` : `${nameOf(p.from)} pays ${nameOf(p.to)}`}
+                right={
+                  <Row gap={space.sm}>
+                    <Text variant="money" color={p.from === me ? t.danger : p.to === me ? t.success : t.text}>{formatMoney(p.amountMinor, base)}</Text>
+                    {p.from === me ? (
+                      <Button title="Pay" small onPress={() => router.push(`/trip/${id}/settle/${p.to}?amount=${p.amountMinor}&dir=pay`)} testID={`plan-pay-${p.to}`} />
+                    ) : p.to === me ? (
+                      <Button title="Record" small kind="secondary" onPress={() => router.push(`/trip/${id}/settle/${p.from}?amount=${p.amountMinor}&dir=receive`)} testID={`plan-record-${p.from}`} />
+                    ) : null}
+                  </Row>
+                }
+              />
+            ))}
+          </Card>
+          <Text variant="caption" faint>Everyone ends up square with fewer transfers. Switch to “Person to person” to see who owes whom from each bill.</Text>
+        </Stack>
+      ) : null}
+
+      {shown === 'pairs' && mine.owes.length > 0 ? (
         <Stack gap={space.sm}>
           <SectionTitle>You owe</SectionTitle>
           <Card>
@@ -168,7 +212,7 @@ export default function BalancesTab() {
         </Stack>
       ) : null}
 
-      {mine.owed.length > 0 ? (
+      {shown === 'pairs' && mine.owed.length > 0 ? (
         <Stack gap={space.sm}>
           <SectionTitle>Owed to you</SectionTitle>
           <Card>
@@ -191,7 +235,7 @@ export default function BalancesTab() {
         <EmptyState icon="balances" title="Nothing to settle" body="When someone adds a bill, who owes whom shows up here." />
       ) : null}
 
-      {others.length > 0 ? (
+      {shown === 'pairs' && others.length > 0 ? (
         <Stack gap={space.sm}>
           <SectionTitle>Between others</SectionTitle>
           <Card>

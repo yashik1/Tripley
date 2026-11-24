@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   computePairBalances,
   netPerMember,
+  simplifyDebts,
   summarizeForUser,
   type SettlementRow,
   type ShareRow,
@@ -64,5 +65,43 @@ describe('summaries', () => {
     const net = netPerMember(shares, []);
     expect([...net.values()].reduce((a, b) => a + b, 0)).toBe(0);
     expect(net.get('maya')).toBe(1700);
+  });
+});
+
+describe('settle up in the fewest payments', () => {
+  const net = (o: Record<string, number>) => new Map(Object.entries(o));
+  const check = (n: Map<string, number>, plan: { from: string; to: string; amountMinor: number }[]) => {
+    const after = new Map(n);
+    for (const t of plan) {
+      expect(t.amountMinor).toBeGreaterThan(0);
+      after.set(t.from, (after.get(t.from) ?? 0) + t.amountMinor);
+      after.set(t.to, (after.get(t.to) ?? 0) - t.amountMinor);
+    }
+    for (const v of after.values()) expect(v).toBe(0);
+  };
+
+  it('a chain A→B→C becomes one payment A→C', () => {
+    const n = net({ a: -1000, b: 0, c: 1000 });
+    expect(simplifyDebts(n)).toEqual([{ from: 'a', to: 'c', amountMinor: 1000 }]);
+  });
+
+  it('settles everyone exactly, in at most n−1 payments', () => {
+    let seed = 7;
+    const rand = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
+    for (let round = 0; round < 200; round += 1) {
+      const people = 2 + Math.floor(rand() * 8);
+      const values = Array.from({ length: people - 1 }, () => Math.floor(rand() * 200_001) - 100_000);
+      values.push(-values.reduce((a, b) => a + b, 0));
+      const n = new Map(values.map((v, i) => [`p${i}`, v]));
+      const plan = simplifyDebts(n);
+      check(n, plan);
+      expect(plan.length).toBeLessThanOrEqual(Math.max(0, values.filter((v) => v !== 0).length - 1));
+    }
+  });
+
+  it('nothing to do when everyone is square; the same plan every time', () => {
+    expect(simplifyDebts(net({ a: 0, b: 0 }))).toEqual([]);
+    const n = net({ a: -500, b: -500, c: 600, d: 400 });
+    expect(simplifyDebts(n)).toEqual(simplifyDebts(new Map([...n].reverse())));
   });
 });

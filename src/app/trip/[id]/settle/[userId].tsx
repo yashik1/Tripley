@@ -20,7 +20,8 @@ const METHODS = ['UPI', 'PhonePe', 'Paytm', 'Venmo', 'Zelle', 'PayPal', 'Revolut
 
 export default function SettleUp() {
   const id = useTripId();
-  const { userId } = useLocalSearchParams<{ userId: string }>();
+  // From the "fewest payments" plan: how much, and which way (it may differ from what you owe them directly).
+  const { userId, amount: planAmount, dir } = useLocalSearchParams<{ userId: string; amount?: string; dir?: 'pay' | 'receive' }>();
   const t = useTheme();
   const qc = useQueryClient();
   const { trip, me, byId, nameOf } = useTripData(id);
@@ -37,8 +38,9 @@ export default function SettleUp() {
       ),
     [shares.data, settlements.data, me, userId],
   );
-  const iOwe = pair?.from === me;
-  const owed = pair?.amountMinor ?? 0;
+  const fromPlan = (dir === 'pay' || dir === 'receive') && Number.isSafeInteger(Number(planAmount)) && Number(planAmount) > 0;
+  const iOwe = fromPlan ? dir === 'pay' : pair?.from === me;
+  const owed = fromPlan ? Number(planAmount) : pair?.amountMinor ?? 0;
 
   const [amountText, setAmountText] = useState<string | null>(null);
   const [method, setMethod] = useState<string | null>(null);
