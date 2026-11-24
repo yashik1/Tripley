@@ -123,12 +123,15 @@ describe('what was read is saved', () => {
     const { booking_id, document } = await save(ana, lisbon, flight);
     expect(document).toBe(false);
     const b = (await db.query('select * from public.trip_bookings where id = $1', [booking_id])).rows[0];
-    expect(b).toMatchObject({ kind: 'flight', title: 'TP1350 Lisbon → Porto', reference: 'ABC123', private: true, source: 'email', created_by: ana, notes: 'Seat 14A' });
+    expect(b).toMatchObject({ kind: 'flight', title: 'TP1350 Lisbon → Porto', reference: 'ABC123', private: true, source: 'email', needs_review: true, created_by: ana, notes: 'Seat 14A' });
     const n = (await db.query(`select kind, body, data from public.notifications where user_id = $1 and kind = 'booking_from_email'`, [ana])).rows[0];
-    expect(n.body).toContain('Added from your email: "TP1350 Lisbon → Porto"');
+    expect(n.body).toContain('Read from your email: "TP1350 Lisbon → Porto". Check the details and save it');
     expect(n.data).toEqual({ trip_id: lisbon, booking_id });
-    // Ben, on the same trip, doesn't see it until Ana shares it.
+    // Ben, on the same trip, doesn't see it; Ana can't share it before she has checked it.
     expect((await as(db, ben, (q) => q('select 1 from public.trip_bookings where id = $1', [booking_id]))).rowCount).toBe(0);
+    await expect(as(db, ana, (q) => q('update public.trip_bookings set private = false where id = $1', [booking_id]))).rejects.toThrow(/Check the booking before you share it/);
+    await as(db, ana, (q) => q('update public.trip_bookings set needs_review = false where id = $1', [booking_id]));
+    await expect(as(db, ana, (q) => q('update public.trip_bookings set needs_review = true where id = $1', [booking_id]))).rejects.toThrow(/stays checked/);
     await as(db, ana, (q) => q('update public.trip_bookings set private = false where id = $1', [booking_id]));
     expect((await as(db, ben, (q) => q('select source from public.trip_bookings where id = $1', [booking_id]))).rows).toEqual([{ source: 'email' }]);
   });
@@ -166,6 +169,19 @@ describe('what was read is saved', () => {
     expect(no.rows[0].ok).toBe(false);
     const n = (await db.query(`select title, body from public.notifications where user_id = $1 and kind = 'booking_email_failed'`, [ana])).rows;
     expect(n).toEqual([{ title: 'Lisbon', body: 'That email didn’t look like a booking.' }]);
+  });
+
+  it('a draft stays out of the calendar until it is checked', async () => {
+    const { booking_id } = await save(ana, lisbon, { ...flight, title: 'Draft train', start_day: '2026-12-03', end_day: '2026-12-03' });
+    const token = (await as(db, ana, (q) => q('select public.my_calendar_link() as t'))).rows[0].t as string;
+    const titles = async () => ((await as(db, null, (q) => q('select public.calendar_feed($1) as f', [token]))).rows[0].f as { title: string }[]).map((e) => e.title);
+    expect(await titles()).not.toContain('Draft train');
+    await as(db, ana, (q) => q('update public.trip_bookings set needs_review = false where id = $1', [booking_id]));
+    expect(await titles()).toContain('Draft train');
+  });
+
+  it('a booking typed in the app is never a draft', async () => {
+    await expect(as(db, ana, (q) => q(`insert into public.trip_bookings (trip_id, title, needs_review) values ($1, 'Sneaky', true)`, [lisbon]))).rejects.toThrow(/permission denied/);
   });
 
   it('the app still can’t set where a booking came from', async () => {

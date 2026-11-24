@@ -283,10 +283,25 @@ function BookingCard({
       </Text>
       {b.notes ? <Text variant="caption">{b.notes}</Text> : null}
       {docs.map(docRow)}
-      {b.source === 'email' && b.private && mine ? (
+      {b.source === 'email' && b.needs_review && mine ? (
         <View style={{ gap: space.xs }}>
           <Text variant="caption" color={t.primary} testID={`booking-from-email-${b.title}`}>
-            ✉️ Added from your email: check the details, then share it with the group.
+            ✉️ Read from your email: check the details before it counts.
+          </Text>
+          <Button
+            title="Review"
+            kind="primary"
+            small
+            icon="check"
+            onPress={() => router.push({ pathname: '/trip/[id]/booking/new', params: { id: tripId, bookingId: b.id } })}
+            style={{ alignSelf: 'flex-start' }}
+            testID={`booking-review-${b.title}`}
+          />
+        </View>
+      ) : b.source === 'email' && b.private && mine ? (
+        <View style={{ gap: space.xs }}>
+          <Text variant="caption" color={t.primary} testID={`booking-checked-${b.title}`}>
+            ✉️ From your email · checked. Only you can see it.
           </Text>
           {active ? (
             <Button

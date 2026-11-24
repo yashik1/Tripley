@@ -2,7 +2,8 @@
  * "Forward booking emails", end to end in the app: Ana's bookings screen
  * shows her private address for the trip (the build's inbound address with
  * "+<token>"); "New address" replaces it. A booking the email-booking
- * function saved shows "Added from your email" and only to her, until she
+ * function saved is a draft: "Read from your email", only for her; she
+ * reviews and saves it (the notification opens the review), then
  * taps "Share with the group". The notification opens the bookings screen.
  * (The function itself is unit tested; here what it does with an email
  * stands in: the PDF uploaded with the service key, then save_email_booking.)
@@ -113,15 +114,23 @@ const errors = [];
     expect(opened.includes('/storage/v1/object/sign/trip-docs/'), 'the PDF opens for her (a short-lived private link)');
     await shot(ana, 'from-email');
 
-    console.log('5. The notification opens the bookings');
+    expect((await ana.getByTestId(`booking-share-${booking.title}`).count()) === 0, 'no "Share" before it is checked');
+
+    console.log('5. The notification opens the review; she checks it and saves');
     await ana.goto(`${BASE}/notifications`);
-    await ana.getByText(`Added from your email: "${booking.title}"`, { exact: false }).click();
+    await ana.getByText(`Read from your email: "${booking.title}"`, { exact: false }).click();
+    await ana.waitForURL((u) => u.pathname.endsWith(`/trip/${tripId}/booking/new`) && u.searchParams.get('bookingId'), { timeout: 15000 });
+    await ana.getByText('Read from your email').first().waitFor({ timeout: 15000 });
+    ok('tapping it opens the booking to check');
+    await shot(ana, 'review');
+    await ana.getByTestId('booking-save').click();
     await ana.waitForURL((u) => u.pathname.endsWith(`/trip/${tripId}/bookings`), { timeout: 15000 });
-    ok('tapping it opens the trip’s bookings');
+    await ana.getByTestId(`booking-checked-${booking.title}`).waitFor({ timeout: 15000 });
+    expect((await db.query('select needs_review, private from public.trip_bookings where trip_id = $1 and title = $2', [tripId, booking.title])).rows[0].needs_review === false, 'checked, still only hers');
 
     console.log('6. Share with the group');
     await ana.getByTestId(`booking-share-${booking.title}`).click();
-    await ana.waitForFunction((title) => !document.querySelector(`[data-testid="booking-from-email-${title}"]`), booking.title, { timeout: 15000 });
+    await ana.waitForFunction((title) => !document.querySelector(`[data-testid="booking-checked-${title}"]`), booking.title, { timeout: 15000 });
     const row = (await db.query('select private, source from public.trip_bookings where trip_id = $1 and title = $2', [tripId, booking.title])).rows[0];
     expect(row.private === false && row.source === 'email', 'shared with everyone on the trip');
     expect((await db.query('select private from public.trip_documents where path = $1', [pdfPath])).rows[0].private === false, 'and its PDF too');

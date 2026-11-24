@@ -1085,7 +1085,10 @@ export async function listBookings(tripId: string): Promise<Booking[]> {
 export type BookingInput = Pick<
   Booking,
   'kind' | 'title' | 'provider' | 'reference' | 'start_day' | 'start_time' | 'end_day' | 'end_time' | 'from_place' | 'to_place' | 'address' | 'lat' | 'lng' | 'notes' | 'traveller_ids' | 'private'
->;
+> & {
+  /** false marks a booking read from an email as checked. */
+  needs_review?: false;
+};
 
 /** Adds a booking, or saves changes to one (bookingId). Returns its id. */
 export async function saveBooking(tripId: string, bookingId: string | null, input: BookingInput): Promise<string> {

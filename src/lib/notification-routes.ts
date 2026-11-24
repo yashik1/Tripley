@@ -20,6 +20,7 @@ export function openNotification(n: Pick<AppNotification, 'kind' | 'data' | 'tri
   else if (n.kind === 'member_joined') router.push(`/trip/${tripId}/people`);
   else if (n.kind === 'room_assigned') router.push(`/trip/${tripId}/stays`);
   else if (n.kind.startsWith('dates')) router.push(`/trip/${tripId}/dates`);
+  else if (n.kind === 'booking_from_email' && typeof n.data.booking_id === 'string') router.push(`/trip/${tripId}/booking/new?bookingId=${n.data.booking_id}`);
   else if (n.kind.startsWith('booking')) router.push(`/trip/${tripId}/bookings`);
   else router.push(`/trip/${tripId}/overview`);
 }

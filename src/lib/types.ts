@@ -420,6 +420,8 @@ export type Booking = {
   itinerary_item_id: string | null;
   /** 'email' when it was added from a forwarded confirmation (older rows may lack it). */
   source?: 'app' | 'email';
+  /** Read from an email and not checked yet: private, not shareable, not in the calendar. */
+  needs_review?: boolean;
   created_by: string;
   created_at: string;
   updated_at: string;

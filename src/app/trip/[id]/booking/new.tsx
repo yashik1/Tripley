@@ -109,6 +109,8 @@ function Form({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = (patch: Partial<BookingForm>) => setF((x) => ({ ...x, ...patch }));
+  // Read from a forwarded email: saving it is the check.
+  const reviewing = !!booking?.needs_review;
   const journey = ['flight', 'train', 'bus', 'ferry', 'car'].includes(f.kind);
 
   const save = async () => {
@@ -139,11 +141,13 @@ function Form({
         notes: f.notes.trim() || null,
         traveller_ids: f.travellerIds,
         private: isPrivate,
+        ...(reviewing ? { needs_review: false as const } : {}),
       });
       if (docId) await updateDocument(docId, { booking_id: savedId, ...(isPrivate ? { private: true } : {}) });
       await Promise.all([qc.invalidateQueries({ queryKey: keys.bookings(tripId) }), qc.invalidateQueries({ queryKey: keys.documents(tripId) })]);
-      if (router.canGoBack()) router.back();
-      else router.replace(`/trip/${tripId}/bookings`);
+      // Checked a booking from email: show it among the bookings, where it can be shared.
+      if (reviewing || !router.canGoBack()) router.replace(`/trip/${tripId}/bookings`);
+      else router.back();
     } catch (e) {
       setError(isNetworkError(e) ? 'No connection. Try again when you’re back online.' : errorMessage(e));
       setBusy(false);
@@ -163,8 +167,13 @@ function Form({
   };
 
   return (
-    <Screen footer={<Button title={booking ? 'Save changes' : 'Save booking'} icon="check" onPress={save} loading={busy} testID="booking-save" />}>
-      <RouterStack.Screen options={{ title: booking ? 'Edit booking' : 'Add a booking' }} />
+    <Screen footer={<Button title={reviewing ? 'Looks right: save it' : booking ? 'Save changes' : 'Save booking'} icon="check" onPress={save} loading={busy} testID="booking-save" />}>
+      <RouterStack.Screen options={{ title: reviewing ? 'Check the booking' : booking ? 'Edit booking' : 'Add a booking' }} />
+      {reviewing ? (
+        <Banner tone="info" icon="sparkles" title="Read from your email">
+          Tripley’s AI read this from the email you forwarded. Check the details, especially dates, times and the code, then save. Until then only you see it.
+        </Banner>
+      ) : null}
       {fromAi ? (
         <Banner tone="info" icon="sparkles" title="Read from your file">
           Check the details, especially dates, times and the code, then save.
