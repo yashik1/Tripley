@@ -1,3 +1,4 @@
+import type { BillCategory } from './budget';
 import type { PaymentHandles } from './payment-links';
 
 export type Profile = {
@@ -67,6 +68,8 @@ export type Trip = {
   place_photo_for?: string | null;
   /** The organizer chose the illustration instead. */
   place_photo_off?: boolean;
+  /** The group's budget for the trip, in the base currency's minor units (null: not set). */
+  budget_minor?: number | null;
 };
 
 export type TripTheme = 'beach' | 'ski' | 'city' | 'road_trip' | 'camping' | 'celebration';
@@ -138,6 +141,8 @@ export type Bill = {
   fx_source: 'ecb' | 'manual' | null;
   fx_locked_at: string | null;
   client_id: string | null;
+  /** What it was for (src/lib/budget.ts); "other" when not chosen. */
+  category?: BillCategory;
   created_at: string;
   bill_shares: BillShare[];
 };

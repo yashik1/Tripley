@@ -17,6 +17,7 @@ import { Icon } from '@/components/Icon';
 import { Avatar, Banner, Button, Card, Chip, Field, IconButton, Loading, Row, Screen, SectionTitle, Segmented, Stack, Text } from '@/components/ui';
 import { AI_BETA, AI_WAIT_HINT, type AiAccess } from '@/lib/ai-access';
 import { receiptUrl, saveBill, ScanError, scanReceipt, updateStay, uploadReceipt, type SaveBillPayload } from '@/lib/api';
+import { BILL_CATEGORIES, CATEGORY_INFO, guessCategory, isBillCategory, type BillCategory } from '@/lib/budget';
 import { decodePrefill, type BillPrefill } from '@/lib/stays';
 import { convertMinor, fetchExchangeRate, formatMoney, minorToInput, parseAmount } from '@/lib/currency';
 import { errorMessage, isNetworkError } from '@/lib/errors';
@@ -94,6 +95,11 @@ function BillForm({
   const initialMoney = (minor: number | undefined) => (b && minor ? minorToInput(minor, b.currency) : '');
 
   const [title, setTitle] = useState(b?.title ?? prefill?.title ?? '');
+  // Chosen by tapping; until then, a guess from the name (a stay split by room is a stay).
+  const [pickedCategory, setPickedCategory] = useState<BillCategory | null>(
+    b ? (isBillCategory(b.category) ? b.category : 'other') : prefill?.stayId ? 'stay' : null,
+  );
+  const category: BillCategory = pickedCategory ?? guessCategory(title);
   const kitties = useKittySummaries(id);
   const startKitty = b ? b.kitty_id : kitties.find((k) => k.kitty.id === initialKittyId && !k.kitty.closed_at) ?? null;
   const [kittyId, setKittyId] = useState<string | null>(
@@ -397,6 +403,7 @@ function BillForm({
         total_minor: split.totalMinor,
         total_base_minor: totalBase,
         receipt_path: path,
+        category,
         source,
         notes: notes.trim() || null,
         items:
@@ -511,6 +518,21 @@ function BillForm({
       </Card>
 
       <Field label="What was it?" testID="bill-title" value={title} onChangeText={setTitle} placeholder="Dinner at the beach shack" maxLength={120} />
+
+      <View style={{ gap: 6 }}>
+        <Text variant="label" muted>For</Text>
+        <Row style={{ flexWrap: 'wrap' }}>
+          {BILL_CATEGORIES.map((c) => (
+            <Chip
+              key={c}
+              label={`${CATEGORY_INFO[c].emoji} ${CATEGORY_INFO[c].label}`}
+              selected={category === c}
+              onPress={() => setPickedCategory(c)}
+              testID={`bill-category-${c}`}
+            />
+          ))}
+        </Row>
+      </View>
 
       <View style={{ gap: 6 }}>
         <Text variant="label" muted>Who paid?</Text>

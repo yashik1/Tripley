@@ -7,6 +7,7 @@ import { FunctionsHttpError } from '@supabase/supabase-js';
 
 import { extensionFor, type ReadBooking } from './documents';
 import { trackFeature } from './analytics';
+import type { BillCategory } from './budget';
 import type { AdminOverview, FeedbackItem } from './feedback';
 import { findPlacePhoto } from './place-photo';
 import { Platform } from 'react-native';
@@ -172,7 +173,7 @@ export async function createTrip(input: {
 export async function updateTrip(
   id: string,
   patch: Partial<
-    Pick<Trip, 'name' | 'starts_on' | 'ends_on' | 'invite_enabled' | 'ended_at' | 'destination' | 'destination_lat' | 'destination_lng' | 'cover_path' | 'theme' | 'place_photo_off'>
+    Pick<Trip, 'name' | 'starts_on' | 'ends_on' | 'invite_enabled' | 'ended_at' | 'destination' | 'destination_lat' | 'destination_lng' | 'cover_path' | 'theme' | 'place_photo_off' | 'budget_minor'>
   >,
 ): Promise<void> {
   check(await supabase.from('trips').update(patch).eq('id', id));
@@ -376,6 +377,8 @@ export type SaveBillPayload = {
   total_minor: number;
   total_base_minor: number;
   receipt_path?: string | null;
+  /** What it was for; left out by older saved drafts (the server keeps "other" or the bill's own). */
+  category?: BillCategory;
   source: 'manual' | 'ai';
   notes?: string | null;
   items: { name: string; quantity: number; line_total_minor: number; shares: { user_id: string; weight: number }[] }[];

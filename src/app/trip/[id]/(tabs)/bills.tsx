@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { RefreshControl, View } from 'react-native';
 
+import { BudgetCard } from '@/components/BudgetCard';
 import { Icon } from '@/components/Icon';
 import { MoneySwitch } from '@/components/MoneySwitch';
 import { SpendingChart } from '@/components/SpendingChart';
@@ -30,7 +31,7 @@ export default function BillsTab() {
   const [shown, setShown] = useState(PAGE);
   const id = useTripId();
   const t = useTheme();
-  const { trip, me, nameOf, byId, members } = useTripData(id);
+  const { trip, me, nameOf, byId, members, isOrganizer } = useTripData(id);
   const bills = useBills(id);
   const qc = useQueryClient();
   const waiting = useOutbox(me, id);
@@ -68,6 +69,7 @@ export default function BillsTab() {
           </Card>
         </Row>
       ) : null}
+      {trip ? <BudgetCard trip={trip} bills={list} members={members.length} isOrganizer={isOrganizer} /> : null}
       {list.length > 0 && spendRows.length > 1 ? (
         <Card testID="spending-chart">
           <Text variant="heading">Who paid, whose share</Text>
