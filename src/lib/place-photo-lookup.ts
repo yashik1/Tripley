@@ -20,8 +20,13 @@ export function usePlacePhotoLookup(trip: Trip | null | undefined, isOrganizer: 
   useEffect(() => {
     if (!needsPhoto || !trip || tried.has(`${trip.id}|${destination}`)) return;
     tried.add(`${trip.id}|${destination}`);
+    const key = `${trip.id}|${destination}`;
     refreshPlacePhoto(trip)
-      .then(() => Promise.all([qc.invalidateQueries({ queryKey: keys.trip(trip.id) }), qc.invalidateQueries({ queryKey: keys.trips })]))
-      .catch(() => undefined);
+      .then((result) => {
+        // No connection: nothing was saved, so try again the next time the trip updates.
+        if (result === 'offline') tried.delete(key);
+        return Promise.all([qc.invalidateQueries({ queryKey: keys.trip(trip.id) }), qc.invalidateQueries({ queryKey: keys.trips })]);
+      })
+      .catch(() => tried.delete(key));
   }, [needsPhoto, trip, destination, qc]);
 }

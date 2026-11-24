@@ -107,7 +107,12 @@ async function coverSrc(page, file) {
   return (await img.getAttribute('src').catch(() => null)) || '';
 }
 async function status(page, text) {
-  await page.getByTestId('place-photo-status').filter({ hasText: text }).waitFor({ timeout: 15000 });
+  try {
+    await page.getByTestId('place-photo-status').filter({ hasText: text }).waitFor({ timeout: 15000 });
+  } catch (e) {
+    const now = await page.getByTestId('place-photo-status').innerText().catch(() => '(no status shown)');
+    throw new Error(`Expected the photo status to say "${text}", but it says "${now}" (destination field: "${await page.getByTestId('settings-destination').inputValue().catch(() => '?')}")`, { cause: e });
+  }
   ok(`settings: “${(await page.getByTestId('place-photo-status').innerText()).trim()}”`);
 }
 

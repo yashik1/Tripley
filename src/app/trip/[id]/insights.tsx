@@ -53,7 +53,7 @@ export default function Insights() {
     now,
   });
   const base = trip.base_currency;
-  const sharingText = { live: 'Sharing live', saver: 'Sharing (battery saver)', stale: 'Sharing, but quiet', paused: 'Paused' } as const;
+  const sharingText = { live: 'Sharing live', saver: 'Sharing (battery saver)', stale: 'Sharing, but quiet', paused: 'Not sharing' } as const;
   const sharingColor = { live: t.success, saver: t.success, stale: t.warning, paused: t.textFaint } as const;
 
   return (

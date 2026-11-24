@@ -163,7 +163,11 @@ export function tripPlacePhoto(trip: {
   place_photo_page?: string | null;
   place_photo_credit?: string | null;
   place_photo_off?: boolean;
+  destination?: string | null;
+  place_photo_for?: string | null;
 }): { url: string; page: string; credit: string } | null {
   if (trip.place_photo_off || !trip.place_photo_url || !trip.place_photo_page || !trip.place_photo_credit) return null;
+  // A photo found for an earlier destination isn't shown for the new one (it's looked up again).
+  if (trip.place_photo_for != null && trip.destination != null && trip.place_photo_for !== trip.destination.trim()) return null;
   return { url: trip.place_photo_url, page: trip.place_photo_page, credit: trip.place_photo_credit };
 }

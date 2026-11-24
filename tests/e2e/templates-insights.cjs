@@ -73,7 +73,8 @@ async function signUp(page, name, email) {
     await ana.getByTestId('settings-insights').click();
     await ana.getByTestId('insights-sharing').waitFor({ timeout: 15000 });
     const benRow = await ana.getByTestId('insights-Ben Ortiz').innerText();
-    expect(benRow.includes('Sharing on · no position yet') && benRow.includes('All square') && benRow.includes('Still to answer: 1 plan'), `Ben: sharing on but no position yet, all square, one plan to answer (${benRow.replace(/\s+/g, ' ')})`);
+    // Location is off until Ben chooses to share it.
+    expect(benRow.includes('Not sharing') && benRow.includes('All square') && benRow.includes('Still to answer: 1 plan'), `Ben: not sharing yet, all square, one plan to answer (${benRow.replace(/\s+/g, ' ')})`);
     await ben.goto(`${BASE}/trip/${tripId}/insights`);
     await ben.getByText('Trip insights are for whoever organizes the trip.').waitFor({ timeout: 15000 });
     ok('only the organizer sees insights');

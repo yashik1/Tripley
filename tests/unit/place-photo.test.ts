@@ -137,4 +137,11 @@ describe('tripPlacePhoto', () => {
     expect(tripPlacePhoto({ ...saved, place_photo_off: true })).toBeNull();
     expect(tripPlacePhoto({ place_photo_url: null })).toBeNull();
   });
+
+  it('not for a destination it wasn’t found for (it’s looked up again)', () => {
+    expect(tripPlacePhoto({ ...saved, destination: 'Porto', place_photo_for: 'Porto' })).not.toBeNull();
+    expect(tripPlacePhoto({ ...saved, destination: 'Nowhereville', place_photo_for: 'Porto' })).toBeNull();
+    // Rows from before place_photo_for existed still show their photo.
+    expect(tripPlacePhoto({ ...saved, destination: 'Porto', place_photo_for: null })).not.toBeNull();
+  });
 });
