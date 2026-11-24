@@ -611,3 +611,7 @@ export type CheckinRequest = {
   closes_at: string;
   trip_checkins: { user_id: string; status: CheckinStatus; note: string | null; at: string }[];
 };
+
+/** Live flight status (the flight-status function, AeroDataBox). */
+export type FlightEnd = { airport: string | null; scheduled: string | null; expected: string | null; terminal: string | null; gate: string | null };
+export type FlightStatus = { flight: string; status: string; departure: FlightEnd; arrival: FlightEnd; source: 'AeroDataBox'; fetched_at: string };

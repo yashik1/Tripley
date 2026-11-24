@@ -175,3 +175,10 @@ export function expiryNote(
   if (days <= 30) return { text: `Expires in ${days} ${days === 1 ? 'day' : 'days'}`, tone: 'warning' };
   return { text: `Expires ${date}`, tone: 'muted' };
 }
+
+/** Live flight status is offered from two days before a flight until the day after (the server checks the same). */
+export function flightStatusDue(startDay: string | null, today: string): boolean {
+  if (!startDay) return false;
+  const days = Math.round((Date.parse(`${startDay}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86_400_000);
+  return days >= -1 && days <= 2;
+}

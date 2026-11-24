@@ -10,12 +10,13 @@ import { useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 
 import { DocumentDetails, type DocumentDetailsValue } from '@/components/DocumentDetails';
+import { FlightStatusRow } from '@/components/FlightStatusRow';
 import { ForwardEmailsCard } from '@/components/ForwardEmails';
 import { Banner, Button, Card, Chip, LoadError, Loading, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
 import { AI_BETA, AI_WAIT_HINT } from '@/lib/ai-access';
 import { addBookingToPlan, deleteDocument, documentUrl, readBooking, ScanError, shareBooking, updateDocument, uploadDocument } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
-import { bookingWhen, documentCategoryInfo, documentTitle, expiryNote, kindInfo, MAX_DOCUMENT_BYTES, sortBookings, type PickedDocument } from '@/lib/documents';
+import { bookingWhen, documentCategoryInfo, documentTitle, expiryNote, flightStatusDue, kindInfo, MAX_DOCUMENT_BYTES, sortBookings, type PickedDocument } from '@/lib/documents';
 import { errorMessage, isNetworkError } from '@/lib/errors';
 import { firstName, formatDate, formatDateRange, todayISO } from '@/lib/format';
 import { newClientId } from '@/lib/ids';
@@ -318,6 +319,7 @@ function BookingCard({
         {[b.traveller_ids.length ? `For ${b.traveller_ids.map(nameOf).join(', ')}` : b.private ? null : 'For everyone', b.private ? 'Only you can see this' : null].filter(Boolean).join(' · ')}
       </Text>
       {b.notes ? <Text variant="caption">{b.notes}</Text> : null}
+      {b.kind === 'flight' && !b.needs_review && flightStatusDue(b.start_day, todayISO()) ? <FlightStatusRow bookingId={b.id} title={b.title} /> : null}
       {docs.map(docRow)}
       {b.source === 'email' && b.needs_review && mine ? (
         <View style={{ gap: space.xs }}>

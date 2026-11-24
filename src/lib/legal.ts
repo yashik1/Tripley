@@ -254,6 +254,8 @@ export const PRIVACY: LegalDoc = {
               : []),
             'Wikipedia and Wikimedia Commons: a famous photo of the trip’s destination, shown with its photographer’s credit. They receive the destination’s name when the organizer’s device looks the photo up, and your IP address when a photo is shown, not the location you share.',
             'Wikivoyage: “Things to do” at the trip’s destination, when someone opens it. It receives the destination’s name and your IP address, not the location you share.',
+            'Wikidata: the emergency numbers for the trip’s destination, when someone opens Safety. It receives the destination’s name and your IP address, not the location you share.',
+            'AeroDataBox (only once live flight status is switched on): a flight’s number and date, sent by our server when someone taps “Check flight status”. It receives nothing about you.',
             ...(EMAIL_IMPORT_ON
               ? ['Postmark (by ActiveCampaign): receiving booking emails you forward to your private address, and passing them to our servers. It keeps a copy of each email for up to 45 days.']
               : []),

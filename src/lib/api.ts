@@ -74,6 +74,7 @@ import type {
   SafetyCard,
   CheckinRequest,
   CheckinStatus,
+  FlightStatus,
 } from './types';
 
 function check<T>(res: { data: T; error: unknown }): T {
@@ -485,6 +486,27 @@ export async function requestCheckin(tripId: string, message: string | null): Pr
 
 export async function answerCheckin(requestId: string, status: CheckinStatus, note: string | null): Promise<void> {
   check(await supabase.rpc('answer_checkin', { p_request: requestId, p_status: status, p_note: note }));
+}
+
+// ---------------------------------------------------------------- flight status
+
+/** Whether live flight status is set up on the server (FLIGHT_STATUS_API_KEY). */
+export async function flightStatusConfigured(): Promise<boolean> {
+  const { data, error } = await supabase.functions.invoke('flight-status', { body: { probe: true } });
+  if (error) return false;
+  return !!(data as { configured?: boolean } | null)?.configured;
+}
+
+/** Live status for a flight booking; `reason` says why there's none. */
+export async function checkFlightStatus(bookingId: string): Promise<{ flight: FlightStatus | null; reason?: string }> {
+  const { data, error } = await supabase.functions.invoke('flight-status', { body: { booking_id: bookingId } });
+  if (error) {
+    let message = 'Couldn’t check the flight. Try again later.';
+    if (error instanceof FunctionsHttpError) message = ((await error.context.json().catch(() => null)) as { message?: string } | null)?.message ?? message;
+    throw new Error(message);
+  }
+  const body = data as { configured: boolean; flight?: FlightStatus | null; reason?: string };
+  return { flight: body.flight ?? null, reason: body.reason };
 }
 
 // ---------------------------------------------------------------- edit history

@@ -65,7 +65,7 @@ Working = built, persisted, permission-checked in the database and covered by te
 | Document categories (insurance, ID, visa) and expiry | Working (M3.10) | `trip_documents.category`, `expires_on`; ID, visa and health start as “Only me”; warnings 30 days ahead or when it runs out before the trip ends. |
 | AI-read bookings reviewed before saving | Working (fixed) | Files: always a review form. Forwarded emails: were saved straight away; **now drafts until checked** (M1.3). |
 | Reminders: check-in, departure, cancellation, expiry | Working (M3.9) | `send_due_reminders()` at the trip's local time (`trips.timezone`): evening-before plan, 1 h before stops, 3 h before journeys, check-in morning, 2 days before free cancellation, 30 days before a document expires. Once each (`reminder_log`); a profile switch turns them off. Calendar feed events carry alarms. |
-| Flight status | Missing → M4.15 | Needs a paid provider; will be off until a key is set. |
+| Flight status | Built, off (M4.15) | `flight-status` function with an AeroDataBox adapter and a 10-minute cache; "Check flight status" on flights from two days before. Off (and hidden) until `FLIGHT_STATUS_API_KEY` is set. No automatic delay pushes yet. |
 | Weather with source and time | Working | MET Norway, credited, for packing suggestions. |
 | Live location: opt-in, explained, stoppable, time-limited | Working (fixed) | Was **on by default** (contradicting the privacy policy) with no time limit; **now off until chosen, for 1 hour / tonight / whole trip**, stored at ~11 m (M1.1). |
 | Meeting points, saved places | Working | Pinned places with arrival alerts. |

@@ -11,7 +11,7 @@ import { parseDsn, sendCrash } from '../_shared/crash.ts';
 type UserWorker = { fetch(req: Request): Promise<Response> };
 declare const EdgeRuntime: { userWorkers: { create(opts: Record<string, unknown>): Promise<UserWorker> } };
 
-const FUNCTIONS = new Set(['scan-receipt', 'read-booking', 'plan-draft', 'revenuecat-webhook', 'send-push', 'email-booking']);
+const FUNCTIONS = new Set(['scan-receipt', 'read-booking', 'plan-draft', 'revenuecat-webhook', 'send-push', 'email-booking', 'flight-status']);
 // Where the Dockerfile copies the functions (the runtime's module URL isn't a plain file path).
 const ROOT = (Deno.env.get('FUNCTIONS_DIR') ?? '/home/deno/functions').replace(/\/?$/, '/');
 

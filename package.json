@@ -78,7 +78,7 @@
     "test:db": "vitest run tests/db",
     "test:all": "vitest run",
     "typecheck": "tsc --noEmit",
-    "functions:check": "for f in main scan-receipt read-booking plan-draft revenuecat-webhook send-push email-booking; do deno check --config supabase/functions/$f/deno.json supabase/functions/$f/index.ts || exit 1; done",
+    "functions:check": "for f in main scan-receipt read-booking plan-draft revenuecat-webhook send-push email-booking flight-status; do deno check --config supabase/functions/$f/deno.json supabase/functions/$f/index.ts || exit 1; done",
     "export:web": "node scripts/copy-map-worker.cjs && expo export --platform web && node scripts/precache-manifest.cjs",
     "postinstall": "node scripts/copy-map-worker.cjs",
     "test:e2e": "node tests/e2e/trip-flow.cjs",
