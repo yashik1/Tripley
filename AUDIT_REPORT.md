@@ -130,22 +130,23 @@ Scope: code, schema, policies and configuration in this repository; not a penetr
 | My Trips doesn't separate upcoming, past and archived. | Fixed (M3.12): sections and a personal archive. |
 | Colour isn't the only signal (statuses have text). | OK |
 
-## 8. Tests run (24 November 2026)
+## 8. Tests run (24 November 2026, after M1–M4)
 
 | Suite | Result |
 |---|---|
-| Typecheck (`tsc --noEmit`), Deno check of all functions, lint | Pass |
-| Unit (Vitest, 56 files) | 454 passed |
-| Database (Vitest on Postgres 16, 29 files) | 351 passed |
-| Browser (Playwright, 28 suites in CI against a local Supabase) | CI run 55 green; later runs per commit in `CHANGELOG.md` |
-| Live checks (one-off Railway function) | Calendar route, CSP, Wikivoyage on real cities, email endpoint (503 until configured) |
+| Typecheck (`tsc --noEmit`), Deno check of all 8 functions, lint | Pass |
+| Unit and database (Vitest; database files on Postgres 16) | 101 files, 926 tests passed |
+| Web and Android bundles (`expo export`) | Build |
+| Browser (Playwright, 31 suites in CI against a local Supabase) | Runs 58–60 failed only on test expectations, each fixed (see `CHANGELOG.md`); run 61 and later cover the new desktop-layout, safety and album suites |
+| Production deploy (Railway, this branch) | Every migration through `20261219000000_safety` applied; access check passed (signed out: `calendar_feed`, `trip_preview`; signed in: 79 functions); cron `tripley-reminders` scheduled |
+| Live checks (one-off Railway function, before M1) | Calendar route, CSP, Wikivoyage on real cities, email endpoint (503 until configured) |
 
 ## 9. Still needed from outside
 
 | What | For |
 |---|---|
 | Postmark account; `INBOUND_WEBHOOK_SECRET` on `functions`; `EXPO_PUBLIC_INBOUND_ADDRESS` on `web` | Forwarded booking emails |
-| A flight-data API key (e.g. AeroDataBox) | Flight status (M4.15) |
+| An AeroDataBox key (RapidAPI) as `FLIGHT_STATUS_API_KEY` on `functions` | Flight status (M4.15), built and off until then |
 | Google OAuth client | Google sign-in |
 | Firebase project and EAS credentials | Android push and store builds |
 | Sentry DSN, PostHog key | Crash reports, opt-in analytics |

@@ -2,6 +2,19 @@
 
 Scope, order and milestones for the 16 gaps found in `AUDIT_REPORT.md`. Progress is in `CHANGELOG.md`.
 
+## Status (24 November 2026)
+
+All 16 items are built, tested and on the branch; the migrations are applied in production.
+
+| Item | State |
+|---|---|
+| M1.1–M1.4 location opt-in, load errors, email review, documents | Done |
+| M2.5–M2.8 fewest payments, exact/percent/shares, several payers, CSV + history | Done |
+| M3.9 reminders | Done. Trips made earlier get a time zone when the organizer next opens them. |
+| M3.10–M3.12 stop types and document categories, group preferences, co-organizers/duplicate/archive | Done. Templates don't carry stop types yet. |
+| M4.13 safety, M4.14 desktop sidebar, M4.16 album download | Done |
+| M4.15 flight status | Built and off until `FLIGHT_STATUS_API_KEY` is set. Automatic checks and delay pushes are not built. |
+
 ## Context
 You shared a brief (written with ChatGPT after comparing Tripley with Wanderlog, TripIt, Lambus, Splitwise and Troupe) and asked what Tripley lacks and to make the changes.
 
