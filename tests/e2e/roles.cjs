@@ -114,7 +114,8 @@ const inDays = (d) => new Date(Date.now() + d * 86_400_000).toISOString().slice(
     await ben.getByText('Show in my trips').waitFor({ timeout: 10000 });
     await ben.goto(`${BASE}/`);
     await ben.getByTestId('trips-archived').waitFor({ timeout: 15000 });
-    expect((await ben.getByTestId('trips-archived').innerText()).includes('Archived (1)'), 'it’s under Archived (1), folded away');
+    // Section titles are shown in capitals.
+    expect(/archived \(1\)/i.test(await ben.getByTestId('trips-archived').innerText()), 'it’s under Archived (1), folded away');
     expect((await ben.getByTestId('trip-card-Kyoto & Osaka').count()) === 0, 'not in his main list');
     await ben.getByTestId('trips-archived-toggle').click();
     await ben.getByTestId('trip-card-Kyoto & Osaka').waitFor({ timeout: 10000 });
