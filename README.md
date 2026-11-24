@@ -4,7 +4,7 @@ Group trips without the "where are you?" texts and the spreadsheet at the end.
 
 **Live:** https://web-production-f080e3.up.railway.app (sign up with email and password, or try it as a guest)
 
-- **Live map.** Everyone on the trip sees each other, even with the app closed (iPhone & Android). Pause anytime; sharing stops by itself when the trip ends.
+- **Live map.** Location is off until you choose to share it on the trip's map, for 1 hour, until tonight or the whole trip; then the group sees each other, even with the app closed (iPhone & Android). Stop anytime; it stops by itself at the time you chose (a job every 5 minutes switches it off and tells you) and when the trip ends. Positions are stored rounded to about 11 m.
 - **Places, pins and arrival alerts.** Pin where you're staying, the airport, a meeting point, a great find or a photo memory. Places with alerts on tell the group "Cleo arrived at Hotel Artemide" (once per 30 minutes, never for where someone already was; each person can turn alerts off).
 - **Find a lost friend.** A big arrow and "Ana is 50 m south of you" for crowds and markets. It turns with the phone's compass where there is one (iPhone, Android, Chrome on Android, Safari on iPhone after a tap).
 - **Invite by link or in the app.** The organizer shares a link or QR code (WhatsApp, SMS…), or invites people already on Tripley by phone number or email. They tap Accept.
@@ -336,7 +336,7 @@ Security and money-integrity checks (two-connection race tests for the cash kitt
 2. Sam opens the invite link signed out, signs up, and lands back on the invite to join.
 3. Priya joins from the same link as a guest, with just her name.
 4. Maya invites Lee by phone number, and Lee accepts in the app.
-5. All four share location, and Maya's map shows all four.
+5. All four choose to share location (Whole trip, on the map), and Maya's map shows all four.
 6. Maya adds a dinner bill (pizza for everyone, beer for Sam, tax). The preview shows Sam owes ₹1,636.36.
 7. Sam taps Pay → Mark as paid.
 8. Maya taps Got it. Maya is still owed ₹1,309.09 by Lee and Priya.
@@ -401,7 +401,7 @@ That lists what would change. Add `--write` to do it: it updates `brand.json` an
 
 Both stores review background location. Suggested wording for the review notes / Play declaration:
 
-> Tripley shows the live location of friends who are on a trip together. Location is shared only with members of trips the user has joined, only while the trip is active, and can be paused at any time from the map. The app needs background location so friends can still see each other when the phone is locked or the app is closed. Only the latest position is stored. It is deleted as soon as the organizer ends the trip, or automatically within 3 days of the trip's end date.
+> Tripley shows the live location of friends who are on a trip together. Location is off until the user turns it on for a trip, for 1 hour, until tonight or the whole trip; it is shared only with members of that trip, only while the trip is active, and can be stopped at any time from the map. The app needs background location so friends can still see each other when the phone is locked or the app is closed. Only the latest position is stored. It is deleted as soon as the organizer ends the trip, or automatically within 3 days of the trip's end date.
 
 Google Play also asks for a short video showing the in-app explanation and permission prompt (Map tab → "Turn on location").
 

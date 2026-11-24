@@ -65,6 +65,13 @@ async function signUp(page, name, email) {
   await page.getByTestId('signup-submit').click();
 }
 
+/** Location starts off; each person shares it from the trip's map (whole trip, unless said). */
+async function shareOnMap(page, tripId, choice = 'trip') {
+  await page.goto(`${BASE}/trip/${tripId}/map`);
+  await page.getByTestId(`share-${choice}`).click({ timeout: 20000 });
+  await page.getByTestId('sharing-stop').waitFor({ timeout: 15000 });
+}
+
 async function moveTo(page, coords) {
   await page.ctx.setGeolocation(coords);
   await page.waitForTimeout(1500);
@@ -112,6 +119,15 @@ async function addEqualBill(page, tripId, title, total, opts = {}) {
     }
     const { ben, cleo } = people;
     const tripId = /\/trip\/([0-9a-f-]{36})/.exec(ben.url())[1];
+    // Nobody is on the map until they choose to share.
+    await ana.goto(`${BASE}/trip/${tripId}/map`);
+    await ana.getByText('Your location is off').waitFor({ timeout: 20000 });
+    ok('location is off until each person turns it on');
+    await shareOnMap(ana, tripId);
+    await shareOnMap(ben, tripId);
+    await shareOnMap(cleo, tripId, '1h');
+    const until = await cleo.getByTestId('sharing-until').innerText();
+    expect(/until \d{2}:\d{2}/.test(until), `Cleo shares for an hour (${until})`);
     await ana.goto(`${BASE}/trip/${tripId}/map`);
     await ana.getByText("Who's where").waitFor();
     await ben.goto(`${BASE}/trip/${tripId}/map`); // Ben watches the map while Ana pins

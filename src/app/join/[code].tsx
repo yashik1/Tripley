@@ -123,7 +123,7 @@ export default function JoinTrip() {
       </Card>
       <Stack gap={space.sm}>
         <Text variant="label">When you join</Text>
-        <Text muted>• Everyone on the trip can see where you are on the map until the trip ends. You can pause anytime.</Text>
+        <Text muted>• Your location stays off until you choose to share it on the trip’s map: for an hour, until tonight or the whole trip. Only people on the trip see it, and you can stop at any time.</Text>
         <Text muted>• You can add bills and see what you owe. The app does all the maths.</Text>
       </Stack>
       {error ? <Banner tone="danger">{error}</Banner> : null}

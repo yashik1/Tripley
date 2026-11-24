@@ -67,6 +67,14 @@ export async function createUser(c: Client, name: string, phone?: string, email?
   return rows[0].id;
 }
 
+/**
+ * Turns location sharing on for these people (or everyone on the trip), as
+ * each would from the map. Sharing starts off since 20261211000000_location_optin.
+ */
+export async function shareLocation(c: Client, trip: string, users?: string[]): Promise<void> {
+  await c.query(`update public.trip_members set location_sharing = true where trip_id = $1 and ($2::uuid[] is null or user_id = any($2))`, [trip, users ?? null]);
+}
+
 /** Makes a trip organised by `organizer` with the other people as members. */
 export async function createTrip(c: Client, organizer: string, members: string[], name = 'Trip'): Promise<string> {
   const trip = await as(c, organizer, (q) =>

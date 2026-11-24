@@ -208,20 +208,20 @@ export async function listMembers(tripId: string): Promise<Member[]> {
 
 /** All my memberships, used to decide which trips to share location with. */
 export async function listMySharingMemberships(): Promise<
-  { trip_id: string; location_sharing: boolean; sharing_mode: SharingMode; trip: Pick<Trip, 'id' | 'name' | 'ended_at' | 'ends_on'> }[]
+  { trip_id: string; location_sharing: boolean; sharing_mode: SharingMode; sharing_until: string | null; trip: Pick<Trip, 'id' | 'name' | 'ended_at' | 'ends_on'> }[]
 > {
   const me = await uid();
   return check(
     await supabase
       .from('trip_members')
-      .select('trip_id, location_sharing, sharing_mode, trip:trips(id, name, ended_at, ends_on)')
+      .select('trip_id, location_sharing, sharing_mode, sharing_until, trip:trips(id, name, ended_at, ends_on)')
       .eq('user_id', me),
   ) as never;
 }
 
 export async function updateMySharing(
   tripId: string,
-  patch: { location_sharing?: boolean; sharing_mode?: SharingMode; arrival_alerts?: boolean },
+  patch: { location_sharing?: boolean; sharing_mode?: SharingMode; sharing_until?: string | null; arrival_alerts?: boolean },
 ): Promise<void> {
   const me = await uid();
   check(await supabase.from('trip_members').update(patch).eq('trip_id', tripId).eq('user_id', me));

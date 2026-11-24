@@ -42,6 +42,18 @@ export function SharingProvider({ children, userId }: { children: ReactNode; use
   const plan = useMemo(() => (data ? sharingPlan(data as never) : EMPTY), [data]);
   const [status, setStatus] = useState<SharingStatus>('idle');
 
+  // Sharing for a set time: when the next one runs out, read the memberships again so it stops here too.
+  const { refetch } = memberships;
+  const nextEnd = useMemo(() => {
+    const ends = plan.trips.map((t) => (t.until ? Date.parse(t.until) : NaN)).filter((t) => Number.isFinite(t));
+    return ends.length ? Math.min(...ends) : null;
+  }, [plan]);
+  useEffect(() => {
+    if (nextEnd === null) return;
+    const timer = setTimeout(() => void refetch(), Math.max(1000, nextEnd - Date.now() + 1000));
+    return () => clearTimeout(timer);
+  }, [nextEnd, refetch]);
+
   const apply = useCallback(async () => {
     try {
       setStatus(await applySharing(plan));

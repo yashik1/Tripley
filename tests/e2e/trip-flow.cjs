@@ -117,8 +117,10 @@ async function signIn(page, local, name) {
     await lee.getByTestId('trip-overview').waitFor({ timeout: 15000 });
     expect(true, 'Lee accepted and lands on the trip');
 
-    console.log('4. Live map: everyone shares location and sees each other');
-    await maya.goto(`${BASE}/trip/${await tripIdFrom(sam)}/map`);
+    console.log('4. Live map: everyone chooses to share location and sees each other');
+    const sharedTrip = await tripIdFrom(sam);
+    for (const p of [maya, sam, priya, lee]) await shareOnMap(p, sharedTrip);
+    await maya.goto(`${BASE}/trip/${sharedTrip}/map`);
     await maya.getByText("Who's where").waitFor();
     const pins = maya.locator('[data-testid^="map-pin-"]');
     for (let i = 0; i < 20 && (await pins.count()) < 4; i++) await maya.waitForTimeout(1000);
@@ -186,6 +188,13 @@ async function signIn(page, local, name) {
     await browser.close();
   }
 })();
+
+/** Location starts off; each person shares it from the trip's map (whole trip, unless said). */
+async function shareOnMap(page, tripId, choice = 'trip') {
+  await page.goto(`${BASE}/trip/${tripId}/map`);
+  await page.getByTestId(`share-${choice}`).click({ timeout: 20000 });
+  await page.getByTestId('sharing-stop').waitFor({ timeout: 15000 });
+}
 
 async function tripIdFrom(page) {
   const m = /\/trip\/([0-9a-f-]{36})/.exec(page.url());

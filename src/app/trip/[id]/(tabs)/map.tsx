@@ -17,6 +17,7 @@ import { centreOf, pinKindFor, type GeoResult } from '@/lib/geocode';
 import { directionsUrl } from '@/lib/map-links';
 import { keys, useItinerary, useLocations, usePlaces } from '@/lib/queries';
 import { stopsForMap, timeRange } from '@/lib/itinerary';
+import { SHARE_CHOICES, shareUntil, sharingUntilLabel, type ShareChoice } from '@/lib/sharing-time';
 import { useTripId } from '@/lib/trip-context';
 import { useTripData } from '@/lib/trip-hooks';
 import type { Member } from '@/lib/types';
@@ -130,7 +131,7 @@ export default function TripMapScreen() {
   const focused = people.find((p) => p.id === focusId);
   const sharingOn = myMembership?.location_sharing ?? false;
 
-  const setMySharing = async (patch: { location_sharing?: boolean; sharing_mode?: 'live' | 'saver' }) => {
+  const setMySharing = async (patch: { location_sharing?: boolean; sharing_mode?: 'live' | 'saver'; sharing_until?: string | null }) => {
     setBusy(true);
     setError(null);
     try {
@@ -202,7 +203,7 @@ export default function TripMapScreen() {
             active={active}
             sharingOn={sharingOn}
             busy={busy}
-            onResume={() => setMySharing({ location_sharing: true })}
+            onShare={(choice) => setMySharing({ location_sharing: true, sharing_until: shareUntil(choice) })}
           />
         )}
         {error ? <Banner tone="danger">{error}</Banner> : null}
@@ -286,6 +287,11 @@ export default function TripMapScreen() {
         ) : null}
 
         {active && sharingOn ? (
+          <Text variant="caption" muted testID="sharing-until">
+            {`You're sharing your location ${sharingUntilLabel(myMembership?.sharing_until)}.`}
+          </Text>
+        ) : null}
+        {active && sharingOn ? (
           <Row style={{ justifyContent: 'space-between' }}>
             <Row gap={space.xs}>
               <Chip
@@ -299,11 +305,11 @@ export default function TripMapScreen() {
                 onPress={() => setMySharing({ sharing_mode: 'saver' })}
               />
             </Row>
-            <Button title="Pause" icon="pause" kind="secondary" small loading={busy} onPress={() => setMySharing({ location_sharing: false })} />
+            <Button title="Stop sharing" icon="pause" kind="secondary" small loading={busy} onPress={() => setMySharing({ location_sharing: false })} testID="sharing-stop" />
           </Row>
         ) : null}
         {!sharing.supportsBackground ? null : sharing.status === 'background' && sharingOn ? (
-          <Text variant="caption" faint>Sharing even when Tripley is closed. Stops when the trip ends.</Text>
+          <Text variant="caption" faint>Sharing even when Tripley is closed, {sharingUntilLabel(myMembership?.sharing_until)}.</Text>
         ) : null}
         {sharing.supportsBackground && sharingOn ? (
           <Text variant="caption" color={t.primary} onPress={() => router.push('/battery-help')} testID="battery-help-link">
@@ -319,12 +325,12 @@ function StatusBanner({
   active,
   sharingOn,
   busy,
-  onResume,
+  onShare,
 }: {
   active: boolean;
   sharingOn: boolean;
   busy: boolean;
-  onResume: () => void;
+  onShare: (choice: ShareChoice) => void;
 }) {
   const sharing = useSharing();
   if (!active) {
@@ -333,11 +339,17 @@ function StatusBanner({
   if (!sharingOn) {
     return (
       <Banner
-        tone="warning"
-        icon="pause"
-        title="You're hidden"
-        action={<Button title="Resume sharing" small icon="play" onPress={onResume} loading={busy} />}>
-        Friends can&apos;t see you on this trip until you resume.
+        tone="info"
+        icon="location"
+        title="Your location is off"
+        action={
+          <Row gap={space.xs} style={{ flexWrap: 'wrap' }}>
+            {SHARE_CHOICES.map((c) => (
+              <Button key={c.value} title={c.label} small kind={c.value === 'trip' ? 'primary' : 'secondary'} disabled={busy} onPress={() => onShare(c.value)} testID={`share-${c.value}`} />
+            ))}
+          </Row>
+        }>
+        Share where you are with the people on this trip, for as long as you choose. Only they see it, and you can stop at any time.
       </Banner>
     );
   }
@@ -407,7 +419,7 @@ function MemberRow({
   const t = useTheme();
   const name = m.user_id === me ? 'You' : m.profile.display_name || 'Friend';
   let status: string;
-  if (!m.location_sharing) status = 'Paused sharing';
+  if (!m.location_sharing) status = 'Not sharing';
   else if (!location) status = 'No location yet';
   else {
     const dist = myPos && !location.isMe ? ` · ${describeOffset(myPos, location)}` : '';

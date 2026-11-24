@@ -10,6 +10,7 @@ export function openNotification(n: Pick<AppNotification, 'kind' | 'data' | 'tri
   if (n.kind === 'referral_reward') return router.push('/profile');
   if (!tripId) return;
   if (n.kind === 'kitty_holder' || typeof n.data.kitty_id === 'string') router.push(`/trip/${tripId}/kitty`);
+  else if (n.kind === 'sharing_stopped') router.push(`/trip/${tripId}/map`);
   else if (n.kind === 'arrival' && typeof n.data.place_id === 'string') router.push(`/trip/${tripId}/place/${n.data.place_id}`);
   else if (n.kind.startsWith('settlement')) router.push(`/trip/${tripId}/balances`);
   else if (n.kind.startsWith('bill') && typeof n.data.bill_id === 'string') router.push(`/trip/${tripId}/bill/${n.data.bill_id}`);
@@ -28,7 +29,7 @@ export function notificationIcon(kind: string): IconName {
   if (kind === 'invitation' || kind === 'member_joined') return 'personAdd';
   if (kind.startsWith('bill')) return 'bills';
   if (kind.startsWith('settlement') || kind.startsWith('kitty')) return 'wallet';
-  if (kind === 'arrival') return 'location';
+  if (kind === 'arrival' || kind === 'sharing_stopped') return 'location';
   if (kind.startsWith('itinerary')) return 'calendar';
   if (kind.startsWith('post')) return 'feed';
   if (kind.startsWith('poll')) return 'poll';

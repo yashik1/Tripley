@@ -10,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import expected from '../../supabase/expected-privileges.json';
 
-import { as, begin, connect, createTrip, createUser, sleep, startDb } from './helpers';
+import { as, begin, connect, createTrip, createUser, shareLocation, sleep, startDb } from './helpers';
 
 let db: Client;
 let c2: Client;
@@ -523,6 +523,7 @@ describe('storage', () => {
 
   it('someone removed from the trip loses access at once', async () => {
     const t = await createTrip(db, maya, [stranger], 'Removal');
+    await shareLocation(db, t);
     await put(stranger, 'receipts', `${t}/mine.jpg`);
     await as(db, stranger, (q) =>
       q(`insert into public.member_locations (trip_id, user_id, lat, lng) values ($1, $2, 38.7, -9.1)`, [t, stranger]),
@@ -564,6 +565,7 @@ describe('location privacy', () => {
 
   beforeAll(async () => {
     t = await createTrip(db, maya, [sam], 'Porto');
+    await shareLocation(db, t);
   });
 
   it('signed-out visitors can’t share or read locations', async () => {

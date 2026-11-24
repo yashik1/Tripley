@@ -9,6 +9,7 @@ import { confirm } from '@/lib/confirm';
 import { errorMessage } from '@/lib/errors';
 import { timeAgo } from '@/lib/format';
 import { keys, useSentInvitations } from '@/lib/queries';
+import { sharingUntilLabel } from '@/lib/sharing-time';
 import { useTripId } from '@/lib/trip-context';
 import { useTripData } from '@/lib/trip-hooks';
 import { space, useTheme } from '@/theme';
@@ -57,7 +58,7 @@ export default function PeopleTab() {
                 title={m.user_id === me ? `${name} (you)` : name}
                 subtitle={[
                   m.role === 'organizer' ? 'Organizer' : null,
-                  m.location_sharing ? (m.sharing_mode === 'saver' ? 'Sharing · battery saver' : 'Sharing location') : 'Paused sharing',
+                  m.location_sharing ? `Sharing location ${sharingUntilLabel(m.sharing_until)}${m.sharing_mode === 'saver' ? ' · battery saver' : ''}` : 'Not sharing location',
                 ]
                   .filter(Boolean)
                   .join(' · ')}

@@ -59,7 +59,7 @@ export function contactBlocks(email: string | null): LegalBlock[] {
       list: [
         'Open Profile to edit your name, payment details, notification settings and badge privacy.',
         'Delete your account yourself, at any time, from Profile, then Delete account.',
-        'Pause location sharing at any time from the trip’s map.',
+        'Stop location sharing at any time from the trip’s map, or share only for an hour or until tonight.',
         'Delete your own posts and comments, or leave a trip, from inside the trip.',
         'Sign out to remove the copy of your trips kept on this device.',
       ],
@@ -272,8 +272,9 @@ export const PRIVACY: LegalDoc = {
       blocks: [
         {
           list: [
-            'Sharing is off until you turn it on. It stops when the trip is over: the day after its end date, or as soon as the organizer ends it.',
-            'Only the people on that trip can see it. You can pause at any time.',
+            'Sharing is off until you turn it on, on the trip’s map. You choose for how long: an hour, until tonight, or the whole trip. It stops by itself then, and always when the trip is over: the day after its end date, or as soon as the organizer ends it.',
+            'Only the people on that trip can see it. You can stop at any time.',
+            'Positions are stored rounded to about 11 metres; nothing more precise is kept.',
             'We keep only your latest position for each trip, not a history of where you’ve been.',
             'When a trip ends, positions are deleted: straight away if the organizer ends it, and otherwise automatically within 3 days of the trip’s end date. Other members stop seeing them the day after the end date.',
             'Leaving a trip deletes your position for that trip straight away.',
@@ -312,7 +313,7 @@ export const PRIVACY: LegalDoc = {
             'See and correct your profile, payment details and notification settings in Profile.',
             'Make, or replace, a private calendar link in Profile. Anyone you give it to can see your trips’ dates, plans and bookings in their calendar, so replacing it stops the old one.',
             ...(EMAIL_IMPORT_ON ? ['Get, or replace, your private address for forwarding booking emails on a trip’s Bookings screen. Replacing it stops the old one.'] : []),
-            'Pause location sharing, and turn off location, camera, photos, contacts or notification access in your device settings.',
+            'Stop location sharing, or share it only for a while, and turn off location, camera, photos, contacts or notification access in your device settings.',
             ...(ANALYTICS_ON ? ['Turn usage analytics on or off at any time in Profile. It’s off unless you say yes.'] : []),
             'Delete your own posts and comments, and leave a trip.',
             'Delete your account and the data that goes with it, in Profile, then Delete account. It takes effect straight away.',

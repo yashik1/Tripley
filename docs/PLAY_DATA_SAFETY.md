@@ -17,7 +17,7 @@ For Play Console → Policy → App content → Data safety. They follow the Pri
 
 | Play category → type | Collected | Shared | Optional? | Why | Notes |
 |---|---|---|---|---|---|
-| Location → Precise location | Yes | No | Optional (sharing can be off) | App functionality | Only while a trip is on and sharing is on; latest position only; deleted when the trip ends or you leave it. Background location: see `docs/PLAY_BACKGROUND_LOCATION.md` |
+| Location → Precise location | Yes | No | Optional (off until you turn it on, for 1 hour, tonight or the whole trip) | App functionality | Only while a trip is on and sharing is on; latest position only, rounded to about 11 m; deleted when sharing stops, the trip ends or you leave it. Background location: see `docs/PLAY_BACKGROUND_LOCATION.md` |
 | Location → Approximate location | No | | | | The trip's destination is typed or picked, not read from the device |
 | Personal info → Name | Yes | No | Required | App functionality, account management | Shown to the people on your trips |
 | Personal info → Email address | Yes | No | Required for email sign-in (not for guests) | Account management | |

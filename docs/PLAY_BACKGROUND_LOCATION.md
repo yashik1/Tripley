@@ -27,13 +27,16 @@ Shown after "while using the app" is allowed and right before Android's
   looking for usually has the app closed.
 - **Who sees it:** only the people on that trip. Only the latest position is
   kept (no history); it's deleted when the trip ends or the person leaves.
-- **Control:** sharing is per trip, starts only after the person turns it on,
-  can be paused from the map, and an ongoing notification shows while it runs.
+- **Control:** sharing is per trip and off until the person turns it on from
+  the trip map, for 1 hour, until tonight or the whole trip; it stops by itself
+  at that time (a server job also switches it off and tells them). It can be
+  stopped from the map, and an ongoing notification shows while it runs.
+  Positions are stored rounded to about 11 m.
 
 ## Demo video script (30–60 seconds, screen recording on an Android phone)
 Upload it unlisted to YouTube and paste the link in the declaration.
 1. Open Tripley, open a trip ("Lisbon weekend"), tap **Map**.
-2. Tap **Share my location**. Show Android's "While using the app" prompt; allow.
+2. Tap **Whole trip** under "Your location is off". Show Android's "While using the app" prompt; allow.
 3. Show Tripley's disclosure ("Share your location while Tripley is closed?");
    tap **Continue**.
 4. Show Android's location settings screen; choose **Allow all the time**.
@@ -41,4 +44,4 @@ Upload it unlisted to YouTube and paste the link in the declaration.
    "Sharing location with Lisbon weekend".
 6. Close the app. On a second phone (a friend on the same trip), show your dot
    still updating on their map.
-7. Back on the first phone: open the map and tap **Pause** to show it stops.
+7. Back on the first phone: open the map and tap **Stop sharing** to show it stops.

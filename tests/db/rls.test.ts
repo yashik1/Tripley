@@ -182,7 +182,10 @@ describe('trips and invites', () => {
   });
 });
 
+const shareAll = (trip: string) => db.query('update public.trip_members set location_sharing = true where trip_id = $1', [trip]);
+
 describe('live locations', () => {
+  beforeAll(() => shareAll(tripId));
   const upsert = (uid: string, lat: number, lng: number) =>
     as(uid, (q) =>
       q(
@@ -451,6 +454,7 @@ describe('stale location reminders', () => {
     const t = await as(maya, (q) => q(`insert into public.trips (name, base_currency) values ('Lisbon', 'EUR') returning id, invite_code`));
     const lisbon = t.rows[0].id;
     await as(sam, (q) => q('select public.join_trip_by_code($1)', [t.rows[0].invite_code]));
+    await shareAll(lisbon);
     await as(sam, (q) => q('insert into public.member_locations (trip_id, user_id, lat, lng) values ($1, $2, 38.7, -9.1)', [lisbon, sam]));
     await as(maya, (q) => q('insert into public.member_locations (trip_id, user_id, lat, lng) values ($1, $2, 38.7, -9.1)', [lisbon, maya]));
     // Sam's dot is 3 hours old; Maya's is fresh.
@@ -493,6 +497,7 @@ describe('places and arrival alerts', () => {
     const t = await as(maya, (q) => q(`insert into public.trips (name, base_currency) values ('Rome', 'EUR') returning id, invite_code`));
     rome = t.rows[0].id;
     for (const u of [sam, lee]) await as(u, (q) => q('select public.join_trip_by_code($1)', [t.rows[0].invite_code]));
+    await shareAll(rome);
   });
 
   it('members pin places; strangers can’t see them', async () => {

@@ -97,6 +97,8 @@ export type Member = {
   role: 'organizer' | 'member';
   location_sharing: boolean;
   sharing_mode: SharingMode;
+  /** When their sharing stops by itself (null: when the trip ends). Older rows may lack it. */
+  sharing_until?: string | null;
   arrival_alerts: boolean;
   joined_at: string;
   profile: Profile;
