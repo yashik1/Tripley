@@ -101,6 +101,8 @@ async function signUp(page, name, email) {
     await ben.getByTestId('safety-share').click();
     await ben.getByTestId('safety-save').click();
     await ben.getByText('Saved.').waitFor({ timeout: 10000 });
+    const benShared = (await db.query(`select s.shared from public.trip_safety s join public.profiles p on p.id = s.user_id where s.trip_id = $1 and p.display_name = 'Ben Ortiz'`, [tripId])).rows[0];
+    expect(benShared?.shared === true, 'Ben’s card is saved as shared');
     await ana.reload();
     await ana.getByTestId('safety-shared-Ben Ortiz').waitFor({ timeout: 15000 });
     expect((await ana.getByTestId('safety-shared-Ben Ortiz').innerText()).includes('Maria Ortiz'), 'Ana sees the card Ben shared');

@@ -110,7 +110,8 @@ export const usePhotoUrl = (path: string | null | undefined) =>
     gcTime: 9 * 60_000,
     refetchInterval: 8 * 60_000,
   });
-export const useSafetyCards = (id: string) => useQuery({ queryKey: keys.safety(id), queryFn: () => api.listSafetyCards(id), enabled: !!id });
+// Fetched fresh each time the page opens (a saved copy shows meanwhile), so a card someone just shared appears.
+export const useSafetyCards = (id: string) => useQuery({ queryKey: keys.safety(id), queryFn: () => api.listSafetyCards(id), enabled: !!id, staleTime: 0 });
 export const useLatestCheckin = (id: string) =>
   useQuery({ queryKey: keys.checkin(id), queryFn: () => api.latestCheckin(id), enabled: !!id, staleTime: 0, refetchInterval: 60_000 });
 export const useMyPrefs = (id: string) => useQuery({ queryKey: keys.myPrefs(id), queryFn: () => api.getMyPrefs(id), enabled: !!id });
