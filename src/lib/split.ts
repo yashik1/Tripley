@@ -35,7 +35,28 @@ export type EqualSplitInput = {
   participants: string[];
 };
 
-export type SplitInput = ItemizedSplitInput | EqualSplitInput;
+/** Each person's exact amount; they must add up to the total. */
+export type ExactSplitInput = {
+  mode: 'exact';
+  totalMinor: number;
+  amounts: { userId: string; amountMinor: number }[];
+};
+
+/** Each person's percentage, in basis points (100% = 10000); they must add up to 100%. */
+export type PercentSplitInput = {
+  mode: 'percent';
+  totalMinor: number;
+  percents: { userId: string; basisPoints: number }[];
+};
+
+/** Each person's number of shares (a couple can count as 2). */
+export type SharesSplitInput = {
+  mode: 'shares';
+  totalMinor: number;
+  shares: { userId: string; weight: number }[];
+};
+
+export type SplitInput = ItemizedSplitInput | EqualSplitInput | ExactSplitInput | PercentSplitInput | SharesSplitInput;
 
 export type PersonShare = {
   userId: string;
@@ -49,7 +70,9 @@ export type SplitIssue =
   | { kind: 'no-participants' }
   | { kind: 'unassigned-item'; index: number; name: string }
   | { kind: 'negative-total' }
-  | { kind: 'invalid-amount'; index: number; name: string };
+  | { kind: 'invalid-amount'; index: number; name: string }
+  | { kind: 'amounts-mismatch'; leftMinor: number }
+  | { kind: 'percent-mismatch'; leftBasisPoints: number };
 
 export type SplitResult = {
   ok: boolean;
@@ -118,7 +141,99 @@ function netExtras(e: Extras): number {
 
 export function computeSplit(input: SplitInput): SplitResult {
   if (input.mode === 'equal') return computeEqual(input);
+  if (input.mode === 'exact') return computeExact(input);
+  if (input.mode === 'percent') return computeByWeight(input.totalMinor, input.percents.map((p) => ({ userId: p.userId, weight: p.basisPoints })), 'percent');
+  if (input.mode === 'shares') return computeByWeight(input.totalMinor, input.shares, 'shares');
   return computeItemized(input);
+}
+
+const fail = (totalMinor: number, issues: SplitIssue[]): SplitResult => ({ ok: false, issues, subtotalMinor: totalMinor, extrasMinor: 0, totalMinor, shares: [] });
+const whole = (userId: string, minor: number): PersonShare => ({ userId, itemsMinor: minor, extrasMinor: 0, totalMinor: minor });
+
+function computeExact(input: ExactSplitInput): SplitResult {
+  const rows = input.amounts.filter((a) => a.amountMinor !== 0);
+  const issues: SplitIssue[] = [];
+  if (input.totalMinor < 0) issues.push({ kind: 'negative-total' });
+  if (rows.length === 0) issues.push({ kind: 'no-participants' });
+  rows.forEach((a, index) => {
+    if (!Number.isSafeInteger(a.amountMinor) || a.amountMinor < 0) issues.push({ kind: 'invalid-amount', index, name: '' });
+  });
+  const sum = rows.reduce((t, a) => t + (Number.isSafeInteger(a.amountMinor) ? a.amountMinor : 0), 0);
+  if (issues.length === 0 && sum !== input.totalMinor) issues.push({ kind: 'amounts-mismatch', leftMinor: input.totalMinor - sum });
+  if (issues.length > 0) return { ...fail(input.totalMinor, issues), shares: rows.filter((a) => a.amountMinor >= 0).map((a) => whole(a.userId, a.amountMinor)) };
+  return { ok: true, issues, subtotalMinor: input.totalMinor, extrasMinor: 0, totalMinor: input.totalMinor, shares: rows.map((a) => whole(a.userId, a.amountMinor)) };
+}
+
+/** Percentages (basis points that must total 10000) or shares (any positive whole numbers). */
+function computeByWeight(totalMinor: number, list: { userId: string; weight: number }[], kind: 'percent' | 'shares'): SplitResult {
+  const rows = list.filter((w) => w.weight !== 0);
+  const issues: SplitIssue[] = [];
+  if (totalMinor < 0) issues.push({ kind: 'negative-total' });
+  if (rows.length === 0) issues.push({ kind: 'no-participants' });
+  rows.forEach((w, index) => {
+    if (!Number.isSafeInteger(w.weight) || w.weight < 0 || (kind === 'shares' && w.weight > 1000)) issues.push({ kind: 'invalid-amount', index, name: '' });
+  });
+  if (issues.length === 0 && kind === 'percent') {
+    const sum = rows.reduce((t, w) => t + w.weight, 0);
+    if (sum !== 10_000) issues.push({ kind: 'percent-mismatch', leftBasisPoints: 10_000 - sum });
+  }
+  if (issues.length > 0) return fail(totalMinor, issues);
+  const parts = allocate(totalMinor, rows.map((w) => w.weight));
+  return { ok: true, issues, subtotalMinor: totalMinor, extrasMinor: 0, totalMinor, shares: rows.map((w, i) => whole(w.userId, parts[i])) };
+}
+
+/**
+ * Who owes which payer on a bill paid by several people: each share is
+ * divided between the payers in proportion to what they paid. Whole minor
+ * units, and exact both ways: each person's parts add up to their share, and
+ * each payer receives exactly what they paid.
+ */
+export function splitAcrossPayers(
+  shares: { userId: string; amountMinor: number }[],
+  payers: { userId: string; amountMinor: number }[],
+): { userId: string; payerId: string; amountMinor: number }[] {
+  const total = payers.reduce((t, p) => t + p.amountMinor, 0);
+  if (payers.length <= 1 || total <= 0 || shares.reduce((t, s) => t + s.amountMinor, 0) !== total) {
+    const only = payers[0]?.userId ?? '';
+    return shares.map((s) => ({ userId: s.userId, payerId: only, amountMinor: s.amountMinor }));
+  }
+  const used = shares.map(() => 0);
+  const out: { userId: string; payerId: string; amountMinor: number }[] = [];
+  payers.forEach((payer, j) => {
+    const last = j === payers.length - 1;
+    // The last payer takes what's left of every share: their column adds up by construction.
+    if (last) {
+      shares.forEach((s, i) => out.push({ userId: s.userId, payerId: payer.userId, amountMinor: s.amountMinor - used[i] }));
+      return;
+    }
+    const big = BigInt(total);
+    const exact = shares.map((s) => BigInt(s.amountMinor) * BigInt(payer.amountMinor));
+    const part = exact.map((e, i) => Math.min(Number(e / big), shares[i].amountMinor - used[i]));
+    let deficit = payer.amountMinor - part.reduce((a, b) => a + b, 0);
+    // Hand out the missing units by largest remainder, to shares that still have room.
+    const order = shares
+      .map((_, i) => ({ i, rem: exact[i] % big }))
+      .sort((a, b) => (a.rem === b.rem ? a.i - b.i : a.rem > b.rem ? -1 : 1));
+    let progress = true;
+    while (deficit > 0 && progress) {
+      progress = false;
+      for (const { i } of order) {
+        if (deficit === 0) break;
+        const room = shares[i].amountMinor - used[i] - part[i];
+        if (room > 0) {
+          // A whole remainder unit first; later rounds can give more where there's room.
+          part[i] += 1;
+          deficit -= 1;
+          progress = true;
+        }
+      }
+    }
+    shares.forEach((s, i) => {
+      used[i] += part[i];
+      out.push({ userId: s.userId, payerId: payer.userId, amountMinor: part[i] });
+    });
+  });
+  return out.filter((x) => x.amountMinor !== 0);
 }
 
 function computeEqual(input: EqualSplitInput): SplitResult {
@@ -238,6 +353,10 @@ export function describeIssue(issue: SplitIssue): string {
     case 'negative-total':
       return 'The discount is bigger than the bill.';
     case 'invalid-amount':
-      return `"${issue.name || `Item ${issue.index + 1}`}" has an invalid price.`;
+      return issue.name ? `"${issue.name}" has an invalid price.` : 'Check the amounts: whole, positive numbers only.';
+    case 'amounts-mismatch':
+      return issue.leftMinor > 0 ? 'Some of the total isn’t assigned to anyone yet.' : 'The amounts add up to more than the total.';
+    case 'percent-mismatch':
+      return issue.leftBasisPoints > 0 ? `${issue.leftBasisPoints / 100}% still to assign.` : `That’s ${-issue.leftBasisPoints / 100}% too much.`;
   }
 }

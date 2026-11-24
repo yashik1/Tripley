@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allocate, computeSplit, convertShares } from '../../src/lib/split';
+import { allocate, computeSplit, convertShares, splitAcrossPayers } from '../../src/lib/split';
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 
@@ -191,5 +191,65 @@ describe('computeSplit randomized invariants', () => {
         expect(Math.abs(s.totalMinor - fair)).toBeLessThan(1.0001);
       }
     }
+  });
+});
+
+describe('exact, percentage and share splits', () => {
+  it('exact amounts must add up to the total', () => {
+    const ok = computeSplit({ mode: 'exact', totalMinor: 6000, amounts: [{ userId: 'a', amountMinor: 1500 }, { userId: 'b', amountMinor: 4500 }] });
+    expect(ok.ok).toBe(true);
+    expect(ok.shares.map((s) => s.totalMinor)).toEqual([1500, 4500]);
+    const short = computeSplit({ mode: 'exact', totalMinor: 6000, amounts: [{ userId: 'a', amountMinor: 1500 }, { userId: 'b', amountMinor: 4000 }] });
+    expect(short.ok).toBe(false);
+    expect(short.issues).toEqual([{ kind: 'amounts-mismatch', leftMinor: 500 }]);
+  });
+
+  it('percentages: 100% exactly, cents never lost', () => {
+    const r = computeSplit({ mode: 'percent', totalMinor: 1000, percents: [{ userId: 'a', basisPoints: 3333 }, { userId: 'b', basisPoints: 3333 }, { userId: 'c', basisPoints: 3334 }] });
+    expect(r.ok).toBe(true);
+    expect(r.shares.reduce((t, s) => t + s.totalMinor, 0)).toBe(1000);
+    const off = computeSplit({ mode: 'percent', totalMinor: 1000, percents: [{ userId: 'a', basisPoints: 5000 }, { userId: 'b', basisPoints: 4000 }] });
+    expect(off.issues).toEqual([{ kind: 'percent-mismatch', leftBasisPoints: 1000 }]);
+  });
+
+  it('shares: a couple counts as 2', () => {
+    const r = computeSplit({ mode: 'shares', totalMinor: 9000, shares: [{ userId: 'couple', weight: 2 }, { userId: 'solo', weight: 1 }] });
+    expect(r.shares.map((s) => [s.userId, s.totalMinor])).toEqual([
+      ['couple', 6000],
+      ['solo', 3000],
+    ]);
+    expect(computeSplit({ mode: 'shares', totalMinor: 100, shares: [{ userId: 'a', weight: 1001 }] }).ok).toBe(false);
+  });
+});
+
+describe('several payers', () => {
+  it('each share is divided between the payers, exactly both ways', () => {
+    let seed = 11;
+    const rand = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
+    for (let round = 0; round < 300; round += 1) {
+      const n = 1 + Math.floor(rand() * 6);
+      const shares = Array.from({ length: n }, (_, i) => ({ userId: `u${i}`, amountMinor: Math.floor(rand() * 5000) }));
+      const total = shares.reduce((t, s) => t + s.amountMinor, 0);
+      if (total === 0) continue;
+      const k = 2 + Math.floor(rand() * 3);
+      const cuts = Array.from({ length: k - 1 }, () => Math.floor(rand() * total)).sort((a, b) => a - b);
+      const amounts = [...cuts, total].map((c, i) => c - (i ? cuts[i - 1] : 0));
+      const payers = amounts.map((a, i) => ({ userId: `p${i}`, amountMinor: a })).filter((p) => p.amountMinor > 0);
+      const parts = splitAcrossPayers(shares, payers);
+      expect(parts.every((p) => p.amountMinor >= 0)).toBe(true);
+      for (const s of shares) expect(parts.filter((p) => p.userId === s.userId).reduce((t, p) => t + p.amountMinor, 0)).toBe(s.amountMinor);
+      for (const p of payers) expect(parts.filter((x) => x.payerId === p.userId).reduce((t, x) => t + x.amountMinor, 0)).toBe(p.amountMinor);
+    }
+  });
+
+  it('in proportion: Ana paid a third, so a third of each share is owed to her', () => {
+    const parts = splitAcrossPayers(
+      ['ana', 'ben', 'cleo'].map((userId) => ({ userId, amountMinor: 3000 })),
+      [{ userId: 'ana', amountMinor: 3000 }, { userId: 'ben', amountMinor: 6000 }],
+    );
+    expect(parts.filter((p) => p.userId === 'cleo')).toEqual([
+      { userId: 'cleo', payerId: 'ana', amountMinor: 1000 },
+      { userId: 'cleo', payerId: 'ben', amountMinor: 2000 },
+    ]);
   });
 });

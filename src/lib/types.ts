@@ -117,7 +117,19 @@ export type MemberLocation = {
   updated_at: string;
 };
 
-export type BillShare = { bill_id: string; user_id: string; amount_minor: number; amount_base_minor: number };
+export type BillShare = {
+  bill_id: string;
+  user_id: string;
+  amount_minor: number;
+  amount_base_minor: number;
+  /** What was typed for exact / percent / shares bills: the amount, basis points, or shares. */
+  input?: number | null;
+};
+
+export type SplitMode = 'itemized' | 'equal' | 'exact' | 'percent' | 'shares';
+
+/** One of several people who paid a bill. */
+export type BillPayer = { bill_id: string; user_id: string; amount_minor: number; amount_base_minor: number };
 
 export type Bill = {
   id: string;
@@ -128,7 +140,7 @@ export type Bill = {
   bill_date: string;
   currency: string;
   fx_rate: number;
-  split_mode: 'itemized' | 'equal';
+  split_mode: SplitMode;
   subtotal_minor: number;
   tax_minor: number;
   service_minor: number;
@@ -147,6 +159,8 @@ export type Bill = {
   category?: BillCategory;
   created_at: string;
   bill_shares: BillShare[];
+  /** Only when more than one person paid. */
+  bill_payers?: BillPayer[];
 };
 
 export type BillItem = {

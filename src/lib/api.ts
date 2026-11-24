@@ -12,7 +12,7 @@ import type { AdminOverview, FeedbackItem } from './feedback';
 import { findPlacePhoto } from './place-photo';
 import { Platform } from 'react-native';
 
-import type { ShareRow, SettlementRow } from './balances';
+import { expandForPayers, type ShareRow, type SettlementRow } from './balances';
 import type { ScannedReceipt } from './receipt';
 import { supabase } from './supabase';
 import type {
@@ -57,6 +57,7 @@ import type {
   SentInvitation,
   Settlement,
   SharingMode,
+  SplitMode,
   Suggestion,
   Trip,
   TripFriend,
@@ -348,7 +349,7 @@ export async function getBill(billId: string): Promise<BillDetail | null> {
   const bill = check(
     await supabase
       .from('bills')
-      .select('*, bill_shares(*), bill_items(*, bill_item_shares(user_id, weight))')
+      .select('*, bill_shares(*), bill_payers(*), bill_items(*, bill_item_shares(user_id, weight))')
       .eq('id', billId)
       .maybeSingle(),
   ) as BillDetail | null;
@@ -369,7 +370,7 @@ export type SaveBillPayload = {
   bill_date?: string;
   currency: string;
   fx_rate: number;
-  split_mode: 'itemized' | 'equal';
+  split_mode: SplitMode;
   tax_minor: number;
   service_minor: number;
   tip_minor: number;
@@ -382,7 +383,9 @@ export type SaveBillPayload = {
   source: 'manual' | 'ai';
   notes?: string | null;
   items: { name: string; quantity: number; line_total_minor: number; shares: { user_id: string; weight: number }[] }[];
-  shares: { user_id: string; amount_minor: number; amount_base_minor: number }[];
+  shares: { user_id: string; amount_minor: number; amount_base_minor: number; input?: number }[];
+  /** Two or more people who paid, with what each paid; leave out for one payer (paid_by). */
+  payers?: { user_id: string; amount_minor: number; amount_base_minor: number }[];
 };
 
 export async function saveBill(payload: SaveBillPayload): Promise<string> {
@@ -483,19 +486,26 @@ export function scanReceipt(path: string, tripId: string, currencyHint: string, 
 // ---------------------------------------------------------------- balances
 
 export async function listShareRows(tripId: string): Promise<ShareRow[]> {
-  const rows = check(
-    await supabase
+  const [rows, payers] = await Promise.all([
+    supabase
       .from('bill_shares')
       .select('bill_id, user_id, amount_base_minor, bill:bills!inner(trip_id, paid_by, title)')
-      .eq('bill.trip_id', tripId),
-  ) as unknown as { bill_id: string; user_id: string; amount_base_minor: number; bill: { paid_by: string; title: string } }[];
-  return rows.map((r) => ({
+      .eq('bill.trip_id', tripId)
+      .then(check),
+    supabase
+      .from('bill_payers')
+      .select('bill_id, user_id, amount_base_minor, bill:bills!inner(trip_id)')
+      .eq('bill.trip_id', tripId)
+      .then(check),
+  ]);
+  const shareRows = (rows as unknown as { bill_id: string; user_id: string; amount_base_minor: number; bill: { paid_by: string; title: string } }[]).map((r) => ({
     billId: r.bill_id,
     billTitle: r.bill.title,
     paidBy: r.bill.paid_by,
     userId: r.user_id,
     amountBaseMinor: r.amount_base_minor,
   }));
+  return expandForPayers(shareRows, payers as unknown as { bill_id: string; user_id: string; amount_base_minor: number }[]);
 }
 
 export async function listSettlements(tripId: string): Promise<Settlement[]> {

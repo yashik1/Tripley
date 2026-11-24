@@ -30,7 +30,7 @@ import { receiptToDraft } from '@/lib/receipt';
 import { computeSplit, convertShares, describeIssue, type SplitResult } from '@/lib/split';
 import { useTripId } from '@/lib/trip-context';
 import { useTripData } from '@/lib/trip-hooks';
-import type { BillDetail, Member, Trip } from '@/lib/types';
+import type { BillDetail, Member, SplitMode, Trip } from '@/lib/types';
 import { useKittySummaries } from '@/lib/use-kitties';
 import { radius, space, useTheme } from '@/theme';
 
@@ -39,6 +39,18 @@ type DraftItem = { key: string; name: string; priceText: string; assignees: Reco
 let keySeq = 0;
 const newKey = () => `i${Date.now().toString(36)}${(keySeq++).toString(36)}`;
 const emptyItem = (): DraftItem => ({ key: newKey(), name: '', priceText: '', assignees: {} });
+type CustomMode = 'exact' | 'percent' | 'shares';
+const isCustom = (m: SplitMode): m is CustomMode => m === 'exact' || m === 'percent' || m === 'shares';
+/** "33.5" → 3350 basis points; NaN if it isn't a number. */
+const basisPoints = (text: string) => {
+  const n = Number(text.replace(',', '.').replace('%', '').trim());
+  return Number.isFinite(n) ? Math.round(n * 100) : Number.NaN;
+};
+const CUSTOM_MODES: { value: CustomMode; label: string; hint: string }[] = [
+  { value: 'exact', label: 'Amounts', hint: 'Type what each person owes; it has to add up to the total.' },
+  { value: 'percent', label: 'Percent', hint: 'Type each person’s percentage; it has to add up to 100%.' },
+  { value: 'shares', label: 'Shares', hint: 'A couple can count as 2: the total is split by shares.' },
+];
 
 export default function BillEditor() {
   const id = useTripId();
@@ -118,7 +130,19 @@ function BillForm({
   const [currency, setCurrencyState] = useState(b?.currency ?? base);
   const [rateText, setRateText] = useState(b ? String(b.fx_rate) : '1');
   const [rateNote, setRateNote] = useState<string | null>(null);
-  const [mode, setMode] = useState<'itemized' | 'equal'>(b?.split_mode ?? 'itemized');
+  const [mode, setMode] = useState<SplitMode>(b?.split_mode ?? 'itemized');
+  // Amounts, percentages or shares typed per person (exact / percent / shares modes).
+  const [customInputs, setCustomInputs] = useState<Record<string, string>>(() => {
+    if (!b || !isCustom(b.split_mode)) return {};
+    const kind = b.split_mode;
+    return Object.fromEntries(
+      b.bill_shares.map((s) => [s.user_id, s.input == null ? '' : kind === 'exact' ? minorToInput(s.input, b.currency) : kind === 'percent' ? String(s.input / 100) : String(s.input)]),
+    );
+  });
+  // Several payers: what each paid (null: one person paid).
+  const [payerTexts, setPayerTexts] = useState<Record<string, string> | null>(() =>
+    b?.bill_payers && b.bill_payers.length > 1 ? Object.fromEntries(b.bill_payers.map((p) => [p.user_id, minorToInput(p.amount_minor, b.currency)])) : null,
+  );
   const [items, setItems] = useState<DraftItem[]>(() =>
     b && b.split_mode === 'itemized'
       ? b.bill_items.map((it) => ({
@@ -210,6 +234,7 @@ function BillForm({
   }, [b, paidBy, me, locations.data, openedAt, everyone]);
   const group = nearby && groupMode === 'nearby' ? nearby : everyone;
   const participants = equalPeople ?? group;
+  const membersKey = everyone.join(',');
   const participantsKey = participants.join(',');
   const rate = Number(rateText.replace(',', '.'));
   const rateOk = currency === base || (Number.isFinite(rate) && rate > 0);
@@ -222,6 +247,17 @@ function BillForm({
         totalMinor: money(equalTotalText) ?? -1,
         participants: participantsKey ? participantsKey.split(',') : [],
       });
+    }
+    const typed = (u: string) => customInputs[u]?.trim() ?? '';
+    const ids = membersKey ? membersKey.split(',') : [];
+    if (mode === 'exact') {
+      return computeSplit({ mode: 'exact', totalMinor: money(equalTotalText) ?? -1, amounts: ids.map((u) => ({ userId: u, amountMinor: typed(u) ? (money(typed(u)) ?? Number.NaN) : 0 })) });
+    }
+    if (mode === 'percent') {
+      return computeSplit({ mode: 'percent', totalMinor: money(equalTotalText) ?? -1, percents: ids.map((u) => ({ userId: u, basisPoints: typed(u) ? basisPoints(typed(u)) : 0 })) });
+    }
+    if (mode === 'shares') {
+      return computeSplit({ mode: 'shares', totalMinor: money(equalTotalText) ?? -1, shares: ids.map((u) => ({ userId: u, weight: typed(u) ? (/^\d+$/.test(typed(u)) ? Number(typed(u)) : Number.NaN) : 0 })) });
     }
     return computeSplit({
       mode: 'itemized',
@@ -239,7 +275,7 @@ function BillForm({
       tipMinor: money(tipText) ?? 0,
       discountMinor: money(discountText) ?? 0,
     });
-  }, [mode, items, taxText, serviceText, tipText, discountText, equalTotalText, participantsKey, currency]);
+  }, [mode, items, taxText, serviceText, tipText, discountText, equalTotalText, participantsKey, currency, customInputs, membersKey]);
   const money = (text: string) => (text.trim() ? parseAmount(text, currency) : 0);
 
   const totalBase = rateOk ? convertMinor(split.totalMinor, currency, base, currency === base ? 1 : rate) : 0;
@@ -373,6 +409,15 @@ function BillForm({
     if (!rateOk) return setError(`Enter the exchange rate: how many ${base} one ${currency} was.`);
     if (!split.ok) return setError(split.issues.map(describeIssue).join(' '));
     if (split.totalMinor <= 0) return setError('The bill total is zero.');
+    const payerList = payerTexts
+      ? members.filter((m) => payerTexts[m.user_id]?.trim()).map((m) => ({ userId: m.user_id, amountMinor: parseAmount(payerTexts[m.user_id], currency) ?? Number.NaN }))
+      : [];
+    if (payerTexts) {
+      if (payerList.length < 2) return setError('Add what at least two people paid, or pick one person who paid.');
+      if (payerList.some((p) => !Number.isSafeInteger(p.amountMinor) || p.amountMinor <= 0)) return setError('Each amount paid must be a positive number.');
+      const paidSum = payerList.reduce((a, p) => a + p.amountMinor, 0);
+      if (paidSum !== split.totalMinor) return setError(`What each person paid adds up to ${formatMoney(paidSum, currency)}, not the total ${formatMoney(split.totalMinor, currency)}.`);
+    }
     setSaving(true);
     let payload: SaveBillPayload | null = null;
     let photoLeftOut = false;
@@ -386,13 +431,24 @@ function BillForm({
         photoLeftOut = true;
       }
       const baseById = new Map(converted.map((c) => [c.userId, c.amountBaseMinor]));
+      const payerBase = payerList.length > 1 ? convertShares(payerList.map((p) => ({ userId: p.userId, totalMinor: p.amountMinor })), totalBase) : [];
+      const topPayer = payerList.length > 1 ? [...payerList].sort((x, y) => y.amountMinor - x.amountMinor || (x.userId < y.userId ? -1 : 1))[0].userId : null;
+      // What was typed per person, so the bill can be edited the same way.
+      const inputOf = (u: string): number | undefined => {
+        const text = customInputs[u]?.trim() ?? '';
+        if (!isCustom(mode) || !text) return undefined;
+        if (mode === 'exact') return parseAmount(text, currency) ?? undefined;
+        if (mode === 'percent') return basisPoints(text);
+        return Number(text);
+      };
       payload = {
         id: billId || undefined,
         client_id: billId ? undefined : clientId,
         kitty_id: kittyId,
         fx_source: currency === base ? null : fxSource ?? 'manual',
         trip_id: id,
-        paid_by: paidBy || me,
+        paid_by: topPayer ?? (paidBy || me),
+        ...(payerBase.length > 1 ? { payers: payerBase.map((p, i) => ({ user_id: p.userId, amount_minor: payerList[i].amountMinor, amount_base_minor: p.amountBaseMinor })) } : {}),
         title: title.trim(),
         bill_date: date,
         currency,
@@ -425,6 +481,7 @@ function BillForm({
           user_id: s.userId,
           amount_minor: s.totalMinor,
           amount_base_minor: baseById.get(s.userId) ?? 0,
+          ...(inputOf(s.userId) !== undefined ? { input: inputOf(s.userId) } : {}),
         })),
       };
       if (photoLeftOut) throw new TypeError('Network request failed');
@@ -543,13 +600,25 @@ function BillForm({
             <Chip
               key={m.user_id}
               label={nameFor(m)}
-              selected={!kittyId && (paidBy || me) === m.user_id}
+              selected={!kittyId && !payerTexts && (paidBy || me) === m.user_id}
               onPress={() => {
                 setKittyId(null);
+                setPayerTexts(null);
                 setPaidBy(m.user_id);
               }}
             />
           ))}
+          {members.length > 1 ? (
+            <Chip
+              label="Several people"
+              selected={!!payerTexts}
+              onPress={() => {
+                setKittyId(null);
+                setPayerTexts(payerTexts ? null : { [paidBy || me]: '' });
+              }}
+              testID="paid-several"
+            />
+          ) : null}
           {kitties
             .filter((k) => !k.kitty.closed_at || k.kitty.id === kittyId)
             .map((k) => (
@@ -560,11 +629,40 @@ function BillForm({
                 selected={kittyId === k.kitty.id}
                 onPress={() => {
                   setKittyId(k.kitty.id);
+                  setPayerTexts(null);
                   setPaidBy(k.kitty.holder_id);
                 }}
               />
             ))}
         </Row>
+        {payerTexts ? (
+          <Card testID="payers-card">
+            <Text variant="caption" muted>What did each person pay? It has to add up to the bill’s total.</Text>
+            {members.map((m) => (
+              <Row key={m.user_id} gap={space.sm} style={{ alignItems: 'center' }}>
+                <Text style={{ flex: 1 }}>{nameFor(m)}</Text>
+                <Field
+                  label=""
+                  value={payerTexts[m.user_id] ?? ''}
+                  onChangeText={(v) => setPayerTexts({ ...payerTexts, [m.user_id]: v })}
+                  keyboardType="decimal-pad"
+                  placeholder="0.00"
+                  style={{ width: 120 }}
+                  testID={`paid-amount-${m.profile.display_name}`}
+                />
+              </Row>
+            ))}
+            {(() => {
+              const paid = members.reduce((a, m) => a + (payerTexts[m.user_id]?.trim() ? (parseAmount(payerTexts[m.user_id], currency) ?? 0) : 0), 0);
+              const left = Math.max(0, split.totalMinor) - paid;
+              return (
+                <Text variant="caption" color={left === 0 ? t.success : t.warning} testID="payers-left">
+                  {left === 0 ? '✓ Adds up to the total' : left > 0 ? `${formatMoney(left, currency)} still to account for` : `${formatMoney(-left, currency)} more than the total`}
+                </Text>
+              );
+            })()}
+          </Card>
+        ) : null}
         {kittyId
           ? (() => {
               const k = kitties.find((x) => x.kitty.id === kittyId);
@@ -628,11 +726,12 @@ function BillForm({
       ) : null}
 
       <Segmented
-        value={mode}
-        onChange={setMode}
+        value={isCustom(mode) ? 'custom' : mode}
+        onChange={(v) => setMode(v === 'custom' ? (isCustom(mode) ? mode : 'exact') : v)}
         options={[
           { value: 'itemized', label: 'Who had what' },
           { value: 'equal', label: 'Split equally' },
+          { value: 'custom', label: 'Other ways' },
         ]}
       />
 
@@ -673,6 +772,31 @@ function BillForm({
             <Text variant="caption" faint>Shared in proportion to what each person had.</Text>
           </Card>
         </Stack>
+      ) : isCustom(mode) ? (
+        <Card testID="custom-split">
+          <Row gap={space.xs} style={{ flexWrap: 'wrap' }}>
+            {CUSTOM_MODES.map((c) => (
+              <Chip key={c.value} label={c.label} selected={mode === c.value} onPress={() => setMode(c.value)} testID={`split-${c.value}`} />
+            ))}
+          </Row>
+          <Text variant="caption" faint>{CUSTOM_MODES.find((c) => c.value === mode)?.hint}</Text>
+          <Field label={`Total (${currency})`} testID="custom-total" value={equalTotalText} onChangeText={setEqualTotalText} keyboardType="decimal-pad" placeholder="0.00" />
+          {members.map((m) => (
+            <Row key={m.user_id} gap={space.sm} style={{ alignItems: 'center' }}>
+              <Text style={{ flex: 1 }}>{nameFor(m)}</Text>
+              <Field
+                label=""
+                value={customInputs[m.user_id] ?? ''}
+                onChangeText={(v) => setCustomInputs({ ...customInputs, [m.user_id]: v })}
+                keyboardType={mode === 'shares' ? 'number-pad' : 'decimal-pad'}
+                placeholder={mode === 'exact' ? '0.00' : '0'}
+                style={{ width: 110 }}
+                testID={`split-input-${m.profile.display_name}`}
+              />
+              <Text variant="caption" muted style={{ width: 52 }}>{mode === 'exact' ? currency : mode === 'percent' ? '%' : 'shares'}</Text>
+            </Row>
+          ))}
+        </Card>
       ) : (
         <Card>
           <Field label={`Total (${currency})`} testID="equal-total" value={equalTotalText} onChangeText={setEqualTotalText} keyboardType="decimal-pad" placeholder="0.00" />
@@ -717,7 +841,7 @@ function BillForm({
               <Row gap={space.sm}>
                 <Avatar id={s.userId} name={m?.profile.display_name ?? '?'} url={m?.profile.avatar_url} size={26} />
                 <Text>{m ? nameFor(m) : 'Friend'}</Text>
-                {s.userId === (paidBy || me) ? <Text variant="caption" faint>(paid)</Text> : null}
+                {(payerTexts ? !!payerTexts[s.userId]?.trim() : s.userId === (paidBy || me)) ? <Text variant="caption" faint>(paid)</Text> : null}
               </Row>
               <View style={{ alignItems: 'flex-end' }}>
                 <Text variant="money">{formatMoney(s.totalMinor, currency)}</Text>

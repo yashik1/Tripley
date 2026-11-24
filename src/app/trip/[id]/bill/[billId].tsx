@@ -41,7 +41,11 @@ export default function BillDetail() {
     );
   }
   const base = trip.base_currency;
-  const canEdit = b.created_by === me || b.paid_by === me || isOrganizer;
+  const payers = b.bill_payers && b.bill_payers.length > 1 ? [...b.bill_payers].sort((x, y) => y.amount_minor - x.amount_minor) : null;
+  const isPayer = (u: string) => (payers ? payers.some((p) => p.user_id === u) : u === b.paid_by);
+  const payerNames = payers ? payers.map((p) => nameOf(p.user_id)).join(' and ') : nameOf(b.paid_by);
+  const paidByText = payers ? payers.map((p) => `${nameOf(p.user_id)} ${formatMoney(p.amount_minor, b.currency)}`).join(', ') : nameOf(b.paid_by);
+  const canEdit = b.created_by === me || isPayer(me) || isOrganizer;
   const foreign = b.currency !== base;
   const shareFor = (userId: string) => b.bill_shares.find((s) => s.user_id === userId);
 
@@ -68,7 +72,7 @@ export default function BillDetail() {
           <View style={{ flex: 1, gap: 4 }}>
             <Text variant="heading">{b.title}</Text>
             <Text variant="caption" muted>
-              {b.kitty_id ? `Paid from the kitty (${nameOf(b.paid_by)} had it)` : `${nameOf(b.paid_by)} paid`} · {formatDate(b.bill_date)}
+              {b.kitty_id ? `Paid from the kitty (${nameOf(b.paid_by)} had it)` : payers ? `Paid by ${paidByText}` : `${nameOf(b.paid_by)} paid`} · {formatDate(b.bill_date)}
               {b.source === 'ai' ? ' · read from receipt' : ''}
             </Text>
           </View>
@@ -105,7 +109,7 @@ export default function BillDetail() {
                   key={s.user_id}
                   left={<Avatar id={s.user_id} name={m?.profile.display_name ?? '?'} url={m?.profile.avatar_url} size={32} />}
                   title={nameOf(s.user_id)}
-                  subtitle={s.user_id === b.paid_by ? 'Paid the bill' : `Owes ${nameOf(b.paid_by)}`}
+                  subtitle={payers ? (isPayer(s.user_id) ? 'Paid part of the bill' : `Owes ${payerNames}`) : s.user_id === b.paid_by ? 'Paid the bill' : `Owes ${nameOf(b.paid_by)}`}
                   right={
                     <View style={{ alignItems: 'flex-end' }}>
                       <Text variant="money">{formatMoney(foreign ? s.amount_base_minor : s.amount_minor, base)}</Text>
@@ -156,9 +160,9 @@ export default function BillDetail() {
         <Text variant="caption" muted>Split equally between {b.bill_shares.length} people.</Text>
       )}
 
-      {shareFor(me) && b.paid_by !== me ? (
+      {shareFor(me) && !isPayer(me) ? (
         <Banner tone="info">
-          Your share is {formatMoney(shareFor(me)!.amount_base_minor, base)}. Settle up with {nameOf(b.paid_by)} from the Balances tab.
+          Your share is {formatMoney(shareFor(me)!.amount_base_minor, base)}. Settle up with {payers ? 'whoever paid' : nameOf(b.paid_by)} from the Balances tab.
         </Banner>
       ) : null}
       {error ? <Banner tone="danger">{error}</Banner> : null}

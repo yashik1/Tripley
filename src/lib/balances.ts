@@ -7,6 +7,8 @@
  * A positive net means A owes B.
  */
 
+import { splitAcrossPayers } from './split';
+
 export type ShareRow = {
   billId: string;
   billTitle?: string;
@@ -164,6 +166,43 @@ export function simplifyDebts(net: Map<string, number>): Transfer[] {
     if (d.left === 0) debtors.shift();
     creditors.sort(order);
     debtors.sort(order);
+  }
+  return out;
+}
+
+/**
+ * Bills paid by several people: each share row becomes one row per payer,
+ * divided in proportion to what each paid (exact in whole units; see
+ * splitAcrossPayers). Bills with one payer are unchanged.
+ */
+export function expandForPayers(rows: ShareRow[], payers: { bill_id: string; user_id: string; amount_base_minor: number }[]): ShareRow[] {
+  if (payers.length === 0) return rows;
+  const byBill = new Map<string, { userId: string; amountMinor: number }[]>();
+  for (const p of payers) {
+    const list = byBill.get(p.bill_id) ?? [];
+    list.push({ userId: p.user_id, amountMinor: p.amount_base_minor });
+    byBill.set(p.bill_id, list);
+  }
+  const out: ShareRow[] = [];
+  const grouped = new Map<string, ShareRow[]>();
+  for (const r of rows) {
+    if (!byBill.has(r.billId)) {
+      out.push(r);
+      continue;
+    }
+    const list = grouped.get(r.billId) ?? [];
+    list.push(r);
+    grouped.set(r.billId, list);
+  }
+  for (const [billId, list] of grouped) {
+    const billPayers = [...byBill.get(billId)!].sort((a, b) => (a.userId < b.userId ? -1 : 1));
+    const parts = splitAcrossPayers(
+      list.map((r) => ({ userId: r.userId, amountMinor: r.amountBaseMinor })),
+      billPayers,
+    );
+    for (const p of parts) {
+      out.push({ billId, billTitle: list[0].billTitle, paidBy: p.payerId, userId: p.userId, amountBaseMinor: p.amountMinor });
+    }
   }
   return out;
 }
