@@ -416,6 +416,8 @@ export type Booking = {
   traveller_ids: string[];
   private: boolean;
   itinerary_item_id: string | null;
+  /** 'email' when it was added from a forwarded confirmation (older rows may lack it). */
+  source?: 'app' | 'email';
   created_by: string;
   created_at: string;
   updated_at: string;

@@ -25,14 +25,15 @@ For Play Console → Policy → App content → Data safety. They follow the Pri
 | Financial info → Purchase history | Yes | No | Optional | App functionality | Tripley Pro status, through Google Play and RevenueCat |
 | Financial info → Other financial info | Yes | No | Optional | App functionality | Bills, balances, and the payment handles you choose to add (UPI ID, IBAN…). No card or bank logins |
 | Photos and videos → Photos | Yes | No | Optional | App functionality | Receipts, trip photos, covers, feedback screenshots: only what you pick |
-| Files and docs | Yes | No | Optional | App functionality | Booking confirmations you upload |
+| Files and docs | Yes | No | Optional | App functionality | Booking confirmations you upload, and PDFs attached to booking emails you forward (once forwarding is switched on) |
 | Messages → Other in-app messages | Yes | No | Optional | App functionality | Posts and comments in a trip, seen by its members |
 | App activity → Other user-generated content | Yes | No | Optional | App functionality | Plans, polls, ideas, packing lists, scrapbook, travel passport, feedback |
 | App activity → App interactions | No | | | | Change when opt-in analytics is switched on (below) |
 | App info and performance → Crash logs, Diagnostics | No | | | | Change when crash reports are switched on (below) |
 | Device or other IDs | Yes | No | Required for notifications | App functionality | The push notification token |
 | Contacts | No | | | | Only the one number you pick is used; the address book isn't uploaded |
-| Web browsing, Audio, Health, Calendar, Messages (SMS/email) | No | | | | |
+| Messages → Emails | No until forwarding is on, then Yes | No | Optional | App functionality | Only booking emails you forward to your private address for a trip; read by our own AI, not kept (the booking and its PDF are). Change this row on the day `EXPO_PUBLIC_INBOUND_ADDRESS` is set |
+| Web browsing, Audio, Health, Calendar, Messages (SMS) | No | | | | |
 
 ## When crash reports and analytics are switched on
 

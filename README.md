@@ -38,6 +38,7 @@ Group trips without the "where are you?" texts and the spreadsheet at the end.
 - **Trip Fun.** One tile opens a scrapbook of the trip day by day, your own travel passport (countries, cities, milestones), a scavenger hunt with photo proof, trip awards, a soundtrack, the group's food finds and a living timeline of everything that happened.
 - **A famous photo of the destination.** Each trip's cover shows a well-known, freely licensed photo of where it's going, from Wikipedia, with the photographer's credit, and the same photo becomes the background of the trip's screens (blurred and tinted, with text kept readable to WCAG AA); the trip theme adds its emoji and colours. The organizer's device finds it once and saves it, so everyone sees the same photo; they can find another or switch back to the illustration. An uploaded cover photo still comes first.
 - **Things to do.** The ideas tab shows what to see, do, eat, drink and shop at the destination, from Wikivoyage (CC BY-SA, credited), when someone opens it; one tap adds a place to the bucket list with its map point, hours and price. Big cities' district pages are read too. Only the destination's name goes to Wikivoyage, straight from the app (`src/lib/guide.ts`); nothing is stored on our server.
+- **Forward booking emails.** On a trip's Bookings screen, each person gets a private address (`<inbound>+<token>@…`). A confirmation forwarded there is read by the AI (an attached PDF first, else the email's text) and added as a booking only they see, with the PDF as its document, until they tap "Share with the group"; a notification tells them either way. Same monthly AI allowance; 20 emails a person a day. Off until Postmark is set up (see "Forwarded booking emails" below).
 - **Add to calendar.** Profile → "Add your trips to your calendar": a private link (`/cal/<token>.ics`) that Google Calendar, Apple Calendar and Outlook subscribe to and refresh every few hours, with each trip's dates, plan stops and bookings (others' private bookings left out). The plan screen offers one trip on its own. The web server builds the file (`scripts/ics.cjs`) from `calendar_feed()`, which signed-out callers may use with a valid token only; replacing the link stops the old one.
 - **Trip budget.** The organizer sets the group's budget on the bills tab; everyone sees spent against it, the budget per person and what the money went on. Each bill has a category (stay, getting around, food and drink, activities, shopping, other), guessed from its name until someone picks one. Past the budget, the card says so.
 - **Feedback.** Profile → Send feedback: a message and an optional screenshot, with the screen it came from (as a route, no ids), the app version and the device type. The Tripley team reads it on the admin page (below).
@@ -66,6 +67,7 @@ One codebase (Expo / React Native) runs on iPhone, Android and the web. Backend 
                                                  └─ Edge Functions
                                                      ├─ scan-receipt, read-booking, plan-draft ──> Ollama (our own AI server)
                                                      ├─ send-push ────> Expo push (APNs / FCM)
+                                                     ├─ email-booking <── Postmark (forwarded booking emails) ──> Ollama
                                                      └─ revenuecat-webhook <── RevenueCat (App Store, Google Play, Stripe)
 ```
 
@@ -92,7 +94,7 @@ src/providers/           auth + location-sharing state
 src/purchases/           RevenueCat (Pro)
 src/notifications/       push registration (native)
 supabase/migrations/     schema, access rules, server functions, scheduled jobs
-supabase/functions/      scan-receipt, read-booking, plan-draft, send-push, revenuecat-webhook (Deno), main/ router, Dockerfile
+supabase/functions/      scan-receipt, read-booking, plan-draft, send-push, revenuecat-webhook, email-booking (Deno), main/ router, Dockerfile
 supabase/config.toml     auth providers, redirect URLs, function settings
 tests/unit/              split / balances / currency / pay links (Vitest)
 tests/db/                database + access rules, on a local Postgres
@@ -135,7 +137,7 @@ cp .env.example .env.local   # then fill it in (step 3)
 npx supabase login
 npx supabase link --project-ref YOUR_PROJECT_REF
 npx supabase db push                     # creates tables, access rules, functions, jobs
-npx supabase functions deploy scan-receipt read-booking plan-draft send-push revenuecat-webhook
+npx supabase functions deploy scan-receipt read-booking plan-draft send-push revenuecat-webhook email-booking
 npx supabase secrets set OLLAMA_URL=http://your-ollama:11434 REVENUECAT_WEBHOOK_SECRET=... PUSH_WEBHOOK_SECRET=...
 ```
 
@@ -476,6 +478,20 @@ Receipt reading, booking reading and plan drafts run on **our own Ollama server*
   `enabled = false` turns them off for everyone. The app reads the same row, so its buttons follow.
 - **Switches on `functions`:** `AI_PROVIDER` (`ollama`, or `anthropic` for Claude with `ANTHROPIC_API_KEY`), `OLLAMA_URL` (`http://ollama.railway.internal:11434`), `OLLAMA_MODEL`, `OLLAMA_NUM_THREAD` (set it to `ollama`'s vCPUs, 8 today: Ollama otherwise counts the whole host's cores and runs far too many threads), `OLLAMA_NUM_CTX` (6144), `AI_TIMEOUT_MS` (300000), `AI_INLINE_WAIT_MS` (8000), `PLAN_DRAFT_MAX_DAYS`.
 - **Cost** (measured; Railway bills about $10 per GB of memory and $20 per vCPU a month, by use): idle, `ollama` uses about 0.13 GB and no CPU, roughly $1.30 a month. Its start script drops the kernel's cached copy of the model file, which Railway would otherwise count as about 3.3 GB in use. After a request the model stays loaded for 5 minutes (about 5 GB, nearer 8 GB while it loads), so each burst of use costs roughly 1–2 cents. The model volume holds 3.4 GB.
+
+## Forwarded booking emails
+
+Email comes in through **Postmark inbound** (free developer plan: 100 emails a month, inbound included), so no mail server or domain is needed. Postmark keeps each email for 45 days by default.
+
+1. Create a Postmark account and a server. Its **Default Inbound Stream** shows the inbound address, like `abc123…@inbound.postmarkapp.com`.
+2. Make a long random password and set it on the `functions` service as `INBOUND_WEBHOOK_SECRET` (a sealed Railway variable).
+3. In the inbound stream's settings, set the webhook URL to
+   `https://postmark:<INBOUND_WEBHOOK_SECRET>@<supabase api domain>/functions/v1/email-booking`
+   (Postmark sends the user and password as HTTP basic auth). Use **Check** to send a test: it answers 200 `{"status":"ignored"}` because the test has no address token.
+4. Set `EXPO_PUBLIC_INBOUND_ADDRESS` on `web` to the inbound address and redeploy, so the app shows "Forward booking emails" and the Privacy Policy lists Postmark.
+5. Update the Play data safety form (Messages → Emails, see `docs/PLAY_DATA_SAFETY.md`).
+
+How it works (`supabase/functions/_shared/email-booking.ts`, migration `20261210000000_email_bookings.sql`): Postmark passes the part after `+` as `MailboxHash`; `email_inbox_claim()` finds whose address it is (still on the trip, trip not over, under `EMAIL_DAILY_LIMIT` (20) a day, and not the same email again). The function reserves one AI read, answers Postmark 200 straight away, then reads in the background and calls `save_email_booking()`, or gives the read back and calls `email_booking_failed()`, which notifies the person. Anything Postmark should stop retrying gets a 200 or 403. Logs never include the email, its addresses or the booking. Later, with your own domain, point its MX at Postmark and change `EXPO_PUBLIC_INBOUND_ADDRESS` to `trips@<domain>`; nothing else changes.
 
 ## Production checklist (November 2026)
 

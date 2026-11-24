@@ -12,6 +12,7 @@
  */
 import { analyticsConfig } from './analytics-core';
 import { parseDsn } from './crash';
+import { inboxConfigured } from './inbox';
 
 export const LEGAL_UPDATED = '23 November 2026';
 
@@ -20,6 +21,8 @@ export const LEGAL_UPDATED = '23 November 2026';
 export const CRASH_REPORTS_ON = parseDsn(process.env.EXPO_PUBLIC_SENTRY_DSN) !== null;
 const ANALYTICS = analyticsConfig(process.env.EXPO_PUBLIC_POSTHOG_KEY, process.env.EXPO_PUBLIC_POSTHOG_HOST);
 export const ANALYTICS_ON = ANALYTICS !== null;
+/** Forwarding booking emails is on when the build has an inbound address (Postmark). */
+export const EMAIL_IMPORT_ON = inboxConfigured(process.env.EXPO_PUBLIC_INBOUND_ADDRESS ?? '');
 const ANALYTICS_WHERE = ANALYTICS && /(^|\.)eu\./.test(new URL(ANALYTICS.host).hostname) ? ' (in the EU)' : '';
 
 /** One paragraph (optionally with a bold lead-in) or a bulleted list. */
@@ -117,7 +120,11 @@ export const PRIVACY: LegalDoc = {
         },
         {
           lead: 'Bookings and documents.',
-          text: 'Bookings you add (such as flights, trains, stays and tickets, with times, places, booking codes and who they’re for) and the files you attach (PDFs and images). You can mark a booking or document “Only me”. Documents you choose to keep offline are saved on your device.',
+          text: `Bookings you add (such as flights, trains, stays and tickets, with times, places, booking codes and who they’re for) and the files you attach (PDFs and images). You can mark a booking or document “Only me”. Documents you choose to keep offline are saved on your device.${
+            EMAIL_IMPORT_ON
+              ? ' If you forward a booking email to your private address for a trip, we receive that email (with its sender, subject, text and attachments), keep the booking read from it and an attached PDF as “Only me” until you share them, and don’t keep the email itself.'
+              : ''
+          }`,
         },
         {
           lead: 'Templates and invites.',
@@ -178,7 +185,7 @@ export const PRIVACY: LegalDoc = {
           list: [
             'To run Tripley: show your trips to the people on them, put your group on the map, split bills, work out balances, and send the notifications you’ve chosen.',
             'To keep Tripley safe: limit how fast accounts can post or invite, protect accounts, and look into problems and misuse.',
-            'To read receipts, bookings and draft plans, when you ask: an open AI model that runs on Tripley’s own servers reads the receipt photo or booking file, or drafts the plan, and the result is kept for one day so the app can use it. Nothing is sent to an outside AI company.',
+            `To read receipts, bookings${EMAIL_IMPORT_ON ? ', booking emails you forward' : ''} and draft plans, when you ask: an open AI model that runs on Tripley’s own servers reads the receipt photo or booking file${EMAIL_IMPORT_ON ? ' or email' : ''}, or drafts the plan, and the result is kept for one day so the app can use it. Nothing is sent to an outside AI company.`,
             'To manage your subscription and answer your requests, and to read your feedback and improve Tripley. Only the Tripley team sees feedback.',
             'To meet our legal obligations.',
           ],
@@ -239,6 +246,9 @@ export const PRIVACY: LegalDoc = {
               : []),
             'Wikipedia and Wikimedia Commons: a famous photo of the trip’s destination, shown with its photographer’s credit. They receive the destination’s name when the organizer’s device looks the photo up, and your IP address when a photo is shown, not the location you share.',
             'Wikivoyage: “Things to do” at the trip’s destination, when someone opens it. It receives the destination’s name and your IP address, not the location you share.',
+            ...(EMAIL_IMPORT_ON
+              ? ['Postmark (by ActiveCampaign): receiving booking emails you forward to your private address, and passing them to our servers. It keeps a copy of each email for up to 45 days.']
+              : []),
           ],
         },
         {
@@ -280,6 +290,9 @@ export const PRIVACY: LegalDoc = {
           list: [
             'Shared location: until the trip ends or you leave it (see above).',
             'AI results (receipts, bookings, plan drafts): one day. Request records: 90 days.',
+            ...(EMAIL_IMPORT_ON
+              ? ['Forwarded booking emails: we don’t keep the email; a record that one arrived (no content) for 30 days. Postmark keeps its copy for up to 45 days.']
+              : []),
             'Your account and trips: for as long as you have an account. Trip records such as bills, payments and plans are shared with your group, so what you added to a trip stays for the others after you leave it.',
             `When you delete your account, ${DELETED_WITH_ACCOUNT} ${KEPT_AFTER_DELETION}`,
             BACKUPS_KEPT,
@@ -298,6 +311,7 @@ export const PRIVACY: LegalDoc = {
           list: [
             'See and correct your profile, payment details and notification settings in Profile.',
             'Make, or replace, a private calendar link in Profile. Anyone you give it to can see your trips’ dates, plans and bookings in their calendar, so replacing it stops the old one.',
+            ...(EMAIL_IMPORT_ON ? ['Get, or replace, your private address for forwarding booking emails on a trip’s Bookings screen. Replacing it stops the old one.'] : []),
             'Pause location sharing, and turn off location, camera, photos, contacts or notification access in your device settings.',
             ...(ANALYTICS_ON ? ['Turn usage analytics on or off at any time in Profile. It’s off unless you say yes.'] : []),
             'Delete your own posts and comments, and leave a trip.',

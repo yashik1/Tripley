@@ -1100,6 +1100,22 @@ export async function deleteBooking(bookingId: string): Promise<void> {
   check(await supabase.from('trip_bookings').delete().eq('id', bookingId));
 }
 
+/** Shows your private booking (say, one added from an email) and its files to everyone on the trip. */
+export async function shareBooking(bookingId: string): Promise<void> {
+  check(await supabase.from('trip_bookings').update({ private: false }).eq('id', bookingId));
+  check(await supabase.from('trip_documents').update({ private: false }).eq('booking_id', bookingId));
+}
+
+/** Your private token for forwarding booking emails to this trip, made on first use. */
+export async function myTripInbox(tripId: string): Promise<string> {
+  return check(await supabase.rpc('my_trip_inbox', { p_trip: tripId })) as string;
+}
+
+/** A new token: the old address stops working. */
+export async function resetTripInbox(tripId: string): Promise<string> {
+  return check(await supabase.rpc('reset_trip_inbox', { p_trip: tripId })) as string;
+}
+
 /** Puts a booking into the plan, once. Returns the stop's id. */
 export async function addBookingToPlan(bookingId: string): Promise<string> {
   return check(await supabase.rpc('add_booking_to_plan', { p_booking: bookingId })) as string;

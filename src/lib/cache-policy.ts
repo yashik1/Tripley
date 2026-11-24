@@ -33,6 +33,8 @@ export const NOT_PERSISTED = new Set([
   'admin-feedback',
   // The private calendar link is a key to your trips: never saved on the device.
   'calendar-link',
+  // Nor is your private address for forwarding booking emails.
+  'trip-inbox',
 ]);
 
 export function shouldPersistQuery(queryKey: readonly unknown[], status: string): boolean {

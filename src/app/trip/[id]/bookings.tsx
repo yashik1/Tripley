@@ -9,9 +9,10 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 
+import { ForwardEmailsCard } from '@/components/ForwardEmails';
 import { Banner, Button, Card, Chip, Loading, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
 import { AI_BETA, AI_WAIT_HINT } from '@/lib/ai-access';
-import { addBookingToPlan, deleteDocument, documentUrl, readBooking, ScanError, uploadDocument } from '@/lib/api';
+import { addBookingToPlan, deleteDocument, documentUrl, readBooking, ScanError, shareBooking, uploadDocument } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { bookingWhen, documentTitle, kindInfo, MAX_DOCUMENT_BYTES, sortBookings, type PickedDocument } from '@/lib/documents';
 import { errorMessage, isNetworkError } from '@/lib/errors';
@@ -186,6 +187,8 @@ export default function Bookings() {
         )
       ) : null}
 
+      {active && ai.canUse ? <ForwardEmailsCard tripId={id} /> : null}
+
       {note ? <Banner tone="success">{note}</Banner> : null}
       {error ? <Banner tone="danger">{error}</Banner> : null}
 
@@ -203,6 +206,7 @@ export default function Bookings() {
           docs={docs.filter((d) => d.booking_id === b.id)}
           nameOf={nameOf}
           canEdit={active && (b.created_by === me || (isOrganizer && !b.private))}
+          mine={b.created_by === me}
           active={active}
           busy={busy}
           run={run}
@@ -228,6 +232,7 @@ function BookingCard({
   docs,
   nameOf,
   canEdit,
+  mine,
   active,
   busy,
   run,
@@ -238,6 +243,7 @@ function BookingCard({
   docs: TripDocument[];
   nameOf: (uid: string) => string;
   canEdit: boolean;
+  mine: boolean;
   active: boolean;
   busy: string | null;
   run: (key: string, fn: () => Promise<void>) => Promise<void>;
@@ -275,6 +281,31 @@ function BookingCard({
       </Text>
       {b.notes ? <Text variant="caption">{b.notes}</Text> : null}
       {docs.map(docRow)}
+      {b.source === 'email' && b.private && mine ? (
+        <View style={{ gap: space.xs }}>
+          <Text variant="caption" color={t.primary} testID={`booking-from-email-${b.title}`}>
+            ✉️ Added from your email: check the details, then share it with the group.
+          </Text>
+          {active ? (
+            <Button
+              title="Share with the group"
+              kind="secondary"
+              small
+              icon="people"
+              loading={busy === `share-${b.id}`}
+              onPress={() =>
+                run(`share-${b.id}`, async () => {
+                  if (!(await confirm('Share with the group?', 'Everyone on the trip will see this booking and its files.', 'Share'))) return;
+                  await shareBooking(b.id);
+                  await Promise.all([qc.invalidateQueries({ queryKey: keys.bookings(tripId) }), qc.invalidateQueries({ queryKey: keys.documents(tripId) })]);
+                })
+              }
+              style={{ alignSelf: 'flex-start' }}
+              testID={`booking-share-${b.title}`}
+            />
+          ) : null}
+        </View>
+      ) : null}
       {!b.private ? (
         b.itinerary_item_id ? (
           <Button title="In the plan" kind="ghost" small icon="calendar" onPress={() => router.push(`/trip/${tripId}/plan/${b.itinerary_item_id}`)} style={{ alignSelf: 'flex-start' }} testID={`booking-in-plan-${b.title}`} />

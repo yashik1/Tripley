@@ -8,6 +8,8 @@ export const config = {
   supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '',
   appDomain: APP_DOMAIN,
   mapStyleUrl: process.env.EXPO_PUBLIC_MAP_STYLE_URL || 'https://tiles.openfreemap.org/styles/liberty',
+  /** The inbound email address for forwarded bookings (Postmark), e.g. abc123@inbound.postmarkapp.com; empty hides the feature. */
+  inboundAddress: process.env.EXPO_PUBLIC_INBOUND_ADDRESS?.trim() ?? '',
   revenueCat: {
     ios: process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY ?? '',
     android: process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY ?? '',
