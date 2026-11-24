@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, ScrollView } from 'react-native';
 
+import { DestinationGuide } from '@/components/DestinationGuide';
 import { PlanSwitch, SuggestionCard } from '@/components/GroupDecisions';
 import { Skeleton } from '@/components/Travel';
 import { Button, Card, Chip, EmptyState, Screen, Stack, Text } from '@/components/ui';
@@ -49,6 +50,9 @@ export default function Ideas() {
             ))}
           </ScrollView>
         </Card>
+      ) : null}
+      {trip?.destination ? (
+        <DestinationGuide tripId={id} destination={trip.destination} existingNames={(ideas.data ?? []).map((s) => s.name)} active={active} />
       ) : null}
       {ideas.isLoading ? (
         <Stack gap={space.sm}>

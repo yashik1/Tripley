@@ -238,6 +238,7 @@ export const PRIVACY: LegalDoc = {
               ? [`PostHog${ANALYTICS_WHERE}: usage analytics, only if you say yes. It receives the usage described above and your IP address, which it isn’t asked to use for location.`]
               : []),
             'Wikipedia and Wikimedia Commons: a famous photo of the trip’s destination, shown with its photographer’s credit. They receive the destination’s name when the organizer’s device looks the photo up, and your IP address when a photo is shown, not the location you share.',
+            'Wikivoyage: “Things to do” at the trip’s destination, when someone opens it. It receives the destination’s name and your IP address, not the location you share.',
           ],
         },
         {

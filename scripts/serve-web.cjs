@@ -54,6 +54,8 @@ function securityHeaders(env, https) {
     originOf(env.EXPO_PUBLIC_WEATHER_URL) || 'https://api.met.no',
     // A famous photo of the trip's destination (src/lib/place-photo.ts); the photo itself is an image (img-src).
     'https://en.wikipedia.org',
+    // Things to do at the destination (src/lib/guide.ts).
+    'https://en.wikivoyage.org',
     'https://commons.wikimedia.org',
     ...(webPurchases ? ['https://api.revenuecat.com', 'https://api.stripe.com'] : []),
     ...String(env.CSP_CONNECT_EXTRA || '').split(/\s+/).filter((x) => /^(https|wss):\/\/[^\s;,']+$/.test(x)),
