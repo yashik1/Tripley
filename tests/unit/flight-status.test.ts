@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { flightNumber, flightStatus, parseAeroDataBox, type FlightDeps, type FlightStatus } from '../../supabase/functions/_shared/flight.ts';
+import { AERODATABOX_URL, flightNumber, flightStatus, parseAeroDataBox, type FlightDeps, type FlightStatus } from '../../supabase/functions/_shared/flight.ts';
 import { flightStatusDue } from '../../src/lib/documents';
 
 const BOOKING = '3f1c2a4e-1111-4222-8333-444455556666';
@@ -16,27 +16,31 @@ const ADB = [
 
 function deps(over: Partial<FlightDeps> = {}) {
   const calls: string[] = [];
+  const sent: Record<string, string>[] = [];
+  const writes: string[] = [];
   let cache: { data: FlightStatus; fetched_at: string } | null = null;
   const d: FlightDeps = {
     apiKey: 'test-key',
-    host: 'aerodatabox.p.rapidapi.com',
     now: () => new Date('2026-11-24T10:00:00Z'),
     userId: async () => 'user-1',
     loadBooking: async () => ({ kind: 'flight', title: 'TP1350 Lisbon → Porto', reference: 'ABC123', start_day: '2026-11-25' }),
     readCache: async () => cache,
-    writeCache: async (_f, _d, data) => {
+    writeCache: async (flight, _d, data) => {
+      writes.push(flight);
       cache = { data, fetched_at: data.fetched_at };
     },
     fetchJson: async (url, headers) => {
       calls.push(url);
-      expect(headers['X-RapidAPI-Key']).toBe('test-key');
+      sent.push(headers);
       return { status: 200, json: ADB };
     },
     allow: () => true,
     ...over,
   };
-  return { d, calls };
+  return { d, calls, sent, writes };
 }
+/** The provider answering with just a status code. */
+const answering = (status: number) => deps({ fetchJson: async () => ({ status, json: null }) });
 
 describe('flight numbers', () => {
   it('from the title or the code', () => {
@@ -70,14 +74,28 @@ describe('the flight-status function', () => {
     expect(calls).toEqual([]);
   });
 
-  it('a flight you can see, two days ahead: asks the provider once, then reuses it for 10 minutes', async () => {
-    const { d, calls } = deps();
+  it('a flight you can see, two days ahead: asks API.Market once, then reuses it for 10 minutes', async () => {
+    const { d, calls, sent } = deps();
     const first = await flightStatus('Bearer x', { booking_id: BOOKING }, d);
     expect(first.status).toBe(200);
     expect((first.body as { flight: FlightStatus }).flight.status).toBe('Delayed');
-    expect(calls).toEqual(['https://aerodatabox.p.rapidapi.com/flights/number/TP1350/2026-11-25?withAircraftImage=false&withLocation=false']);
+    expect(AERODATABOX_URL).toBe('https://prod.api.market/api/v1/aedbx/aerodatabox');
+    expect(calls).toEqual(['https://prod.api.market/api/v1/aedbx/aerodatabox/flights/number/TP1350/2026-11-25?withAircraftImage=false&withLocation=false']);
+    // The API.Market key header, and nothing for RapidAPI.
+    expect(sent[0]).toEqual({ 'x-api-market-key': 'test-key', accept: 'application/json' });
     await flightStatus('Bearer x', { booking_id: BOOKING }, d);
     expect(calls).toHaveLength(1);
+  });
+
+  it('when the provider can’t answer: says so, and keeps nothing', async () => {
+    const busy = answering(429);
+    expect(await flightStatus('Bearer x', { booking_id: BOOKING }, busy.d)).toEqual({ status: 503, body: { code: 'PROVIDER_BUSY', message: 'Flight status is busy. Try again later.' } });
+    const badKey = answering(401);
+    expect(await flightStatus('Bearer x', { booking_id: BOOKING }, badKey.d)).toMatchObject({ status: 502, body: { code: 'PROVIDER' } });
+    expect((await flightStatus('Bearer x', { booking_id: BOOKING }, answering(403).d)).status).toBe(502);
+    const none = answering(204);
+    expect(await flightStatus('Bearer x', { booking_id: BOOKING }, none.d)).toEqual({ status: 200, body: { configured: true, flight: null, reason: 'No live status found for TP1350 on that day.' } });
+    expect([...busy.writes, ...badKey.writes, ...none.writes]).toEqual([]);
   });
 
   it('says why there’s nothing: too early, no flight number, unknown flight', async () => {

@@ -2,6 +2,11 @@
 
 What changed, newest first. Details are in each commit; the plan is in `IMPLEMENTATION_PLAN.md` and the current state in `AUDIT_REPORT.md`.
 
+## 25 November 2026
+
+- **Flight status now goes through API.Market, not RapidAPI.** The same AeroDataBox data, from AeroDataBox's official channel: `https://prod.api.market/api/v1/aedbx/aerodatabox` with the key in `x-api-market-key`. `FLIGHT_STATUS_HOST` is gone; the only setting is `FLIGHT_STATUS_API_KEY`, now an API.Market key. When the plan's quota is used up, people see "Flight status is busy. Try again later."; a rejected key or a used-up quota is logged as `flight_status_provider`. Still off until the key is set.
+- **Privacy Policy:** names API.Market as the way flight numbers reach AeroDataBox (updated 25 November 2026).
+
 ## 24 November 2026: the implementation brief
 
 ### Additions (M4)

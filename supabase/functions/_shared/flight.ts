@@ -1,8 +1,8 @@
 /**
- * Live flight status for a flight booking, from AeroDataBox (when
- * FLIGHT_STATUS_API_KEY is set; otherwise the function says it isn't set up
- * and the app shows nothing). Pure apart from the injected dependencies, so
- * it runs in the unit tests.
+ * Live flight status for a flight booking, from AeroDataBox through
+ * API.Market (when FLIGHT_STATUS_API_KEY, an API.Market key, is set;
+ * otherwise the function says it isn't set up and the app shows nothing).
+ * Pure apart from the injected dependencies, so it runs in the unit tests.
  *
  * - Only for a flight you can see (the booking is read as you, so private
  *   bookings stay private), departing between yesterday and two days ahead.
@@ -62,10 +62,12 @@ export function parseAeroDataBox(json: unknown, flight: string, fetchedAt: strin
   return { flight, status: str(first.status) ?? 'Unknown', departure: end(first.departure), arrival: end(first.arrival), source: 'AeroDataBox', fetched_at: fetchedAt };
 }
 
+/** AeroDataBox on API.Market, its official channel (key in `x-api-market-key`). */
+export const AERODATABOX_URL = 'https://prod.api.market/api/v1/aedbx/aerodatabox';
+
 export type FlightDeps = {
+  /** An API.Market key with an AeroDataBox subscription (FLIGHT_STATUS_API_KEY). */
   apiKey: string | null;
-  /** RapidAPI host for AeroDataBox (FLIGHT_STATUS_HOST). */
-  host: string;
   now: () => Date;
   /** The booking as the caller sees it (null when they can't). */
   loadBooking: (authorization: string, id: string) => Promise<{ kind: string; title: string; reference: string | null; start_day: string | null } | null>;
@@ -82,7 +84,7 @@ const addDays = (iso: string, n: number) => day(new Date(Date.parse(`${iso}T00:0
 
 export type FlightAnswer =
   | { status: 200; body: { configured: false } | { configured: true; flight: FlightStatus | null; reason?: string } }
-  | { status: 400 | 401 | 404 | 429 | 502; body: { code: string; message: string } };
+  | { status: 400 | 401 | 404 | 429 | 502 | 503; body: { code: string; message: string } };
 
 export async function flightStatus(authorization: string | null, body: Raw, deps: FlightDeps): Promise<FlightAnswer> {
   // Without a key there's nothing to check (and nothing to show).
@@ -106,11 +108,14 @@ export async function flightStatus(authorization: string | null, body: Raw, deps
   if (cached && deps.now().getTime() - Date.parse(cached.fetched_at) < CACHE_MS) return { status: 200, body: { configured: true, flight: cached.data } };
   if (!deps.allow(user)) return { status: 429, body: { code: 'RATE_LIMITED', message: 'Too many checks. Try again in a minute.' } };
 
-  const url = `https://${deps.host}/flights/number/${encodeURIComponent(flight)}/${booking.start_day}?withAircraftImage=false&withLocation=false`;
-  const res = await deps.fetchJson(url, { 'X-RapidAPI-Key': deps.apiKey, 'X-RapidAPI-Host': deps.host });
+  const url = `${AERODATABOX_URL}/flights/number/${encodeURIComponent(flight)}/${booking.start_day}?withAircraftImage=false&withLocation=false`;
+  const res = await deps.fetchJson(url, { 'x-api-market-key': deps.apiKey, accept: 'application/json' });
   if (res.status === 204 || res.status === 404) {
     return { status: 200, body: { configured: true, flight: null, reason: `No live status found for ${flight} on that day.` } };
   }
+  // 429: the API.Market plan's quota is used up for now.
+  if (res.status === 429) return { status: 503, body: { code: 'PROVIDER_BUSY', message: 'Flight status is busy. Try again later.' } };
+  // 401/403 (a wrong or old key) and anything else; the function logs the status.
   if (res.status !== 200) return { status: 502, body: { code: 'PROVIDER', message: 'The flight status service didn’t answer. Try again later.' } };
   const parsed = parseAeroDataBox(res.json, flight, deps.now().toISOString());
   if (!parsed) return { status: 200, body: { configured: true, flight: null, reason: `No live status found for ${flight} on that day.` } };

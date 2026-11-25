@@ -1,5 +1,5 @@
 // Live status for a flight booking (supabase/functions/_shared/flight.ts).
-// Off until FLIGHT_STATUS_API_KEY (an AeroDataBox key on RapidAPI) is set.
+// Off until FLIGHT_STATUS_API_KEY (an API.Market key subscribed to AeroDataBox) is set.
 
 import { flightStatus } from '../_shared/flight.ts';
 import { corsHeaders, errorResponse, ipLimiter, json, readJsonObject } from '../_shared/http.ts';
@@ -19,7 +19,6 @@ Deno.serve(async (req) => {
   const admin = adminClient();
   const answer = await flightStatus(req.headers.get('Authorization'), body, {
     apiKey: Deno.env.get('FLIGHT_STATUS_API_KEY') || null,
-    host: Deno.env.get('FLIGHT_STATUS_HOST') || 'aerodatabox.p.rapidapi.com',
     now: () => new Date(),
     userId: async (authorization) => {
       const { data } = await userClient(authorization).auth.getUser(authorization.replace(/^Bearer\s+/i, ''));
@@ -38,6 +37,8 @@ Deno.serve(async (req) => {
     },
     fetchJson: async (url, headers) => {
       const res = await fetch(url, { headers, signal: AbortSignal.timeout(10_000) });
+      // A rejected key (401/403) or a used-up quota (429) shows in the logs; never the key or the URL.
+      if (![200, 204, 404].includes(res.status)) console.log(JSON.stringify({ event: 'flight_status_provider', status: res.status }));
       return { status: res.status, json: res.status === 200 ? await res.json().catch(() => null) : null };
     },
     allow: perUser,

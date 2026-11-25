@@ -13,7 +13,7 @@ All 16 items are built, tested and on the branch; the migrations are applied in 
 | M3.9 reminders | Done. Trips made earlier get a time zone when the organizer next opens them. |
 | M3.10–M3.12 stop types and document categories, group preferences, co-organizers/duplicate/archive | Done. Templates don't carry stop types yet. |
 | M4.13 safety, M4.14 desktop sidebar, M4.16 album download | Done |
-| M4.15 flight status | Built and off until `FLIGHT_STATUS_API_KEY` is set. Automatic checks and delay pushes are not built. |
+| M4.15 flight status | Built and off until `FLIGHT_STATUS_API_KEY` (an API.Market key for AeroDataBox; RapidAPI dropped on 25 Nov) is set. Automatic checks and delay pushes are not built. |
 
 ## Context
 You shared a brief (written with ChatGPT after comparing Tripley with Wanderlog, TripIt, Lambus, Splitwise and Troupe) and asked what Tripley lacks and to make the changes.
@@ -248,7 +248,7 @@ M1 (1→4), then M2 (5→8), M3 (9→12), M4 (13→16). One commit per item, eac
 - Screenshots: desktop 1440 and mobile 390 of the redesigned screens, attached to the final report.
 
 ## What you'll need to do
-- **Flight status:** a flight-data API subscription and key (AeroDataBox or similar), when you want it on.
+- **Flight status:** an API.Market account subscribed to AeroDataBox, and its key as `FLIGHT_STATUS_API_KEY` on `functions`, when you want it on.
 - **Still pending from earlier:**
   - Postmark: the account, `INBOUND_WEBHOOK_SECRET` on `functions` and `EXPO_PUBLIC_INBOUND_ADDRESS` on `web`;
   - the Google OAuth client;
