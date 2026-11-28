@@ -199,10 +199,10 @@ async function fetchSharedTrip(code, env = process.env, fetchImpl = fetch) {
 }
 
 /**
- * Short-lived memory of links (1 minute, so a link that's turned off stops
- * within a minute) and cards (10 minutes, made again if the link changed).
+ * Cards already drawn (10 minutes, made again if the link changed). The link
+ * itself is asked for on every request, so one that's turned off stops at once.
  */
-const shareCache = { trips: new Map(), cards: new Map() };
+const cardCache = new Map();
 function remember(map, key, value, max) {
   if (map.size >= max) map.delete(map.keys().next().value);
   map.set(key, { value, at: Date.now() });
@@ -210,13 +210,6 @@ function remember(map, key, value, max) {
 function recall(map, key, ms) {
   const hit = map.get(key);
   return hit && Date.now() - hit.at < ms ? hit.value : undefined;
-}
-async function sharedTripCached(code) {
-  const hit = recall(shareCache.trips, code, 60_000);
-  if (hit) return hit;
-  const answer = await fetchSharedTrip(code);
-  if (answer.status === 200 || answer.status === 404) remember(shareCache.trips, code, answer, 500);
-  return answer;
 }
 
 /** Where the card may fetch photos from: Wikimedia (in share-card.cjs) and our own API. */
@@ -344,7 +337,7 @@ const server = http.createServer((req, res) => {
       const [, code, isCard] = shared;
       const params = new URL(req.url || '/', 'http://x').searchParams;
       const format = ['og', 'square', 'story'].includes(params.get('format')) ? params.get('format') : 'og';
-      sharedTripCached(code)
+      fetchSharedTrip(code)
         .then(async (answer) => {
           if (answer.status !== 200) {
             const status = answer.status === 404 ? 404 : 502;
@@ -360,18 +353,18 @@ const server = http.createServer((req, res) => {
           const trip = answer.trip;
           if (!isCard) {
             res
-              .writeHead(200, { ...security, ...noindex, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=60' })
+              .writeHead(200, { ...security, ...noindex, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' })
               .end(req.method === 'HEAD' ? undefined : renderSharePage(trip, publicOrigin(req)));
             return;
           }
           // The same link with the same content keeps its card for 10 minutes.
           const version = JSON.stringify([trip.name, trip.destination, trip.theme, trip.starts_on, trip.ends_on, trip.days, trip.stops, trip.place_photo && trip.place_photo.url, trip.photos.length]);
           const key = `${code}:${format}`;
-          let card = recall(shareCache.cards, key, 10 * 60_000);
+          let card = recall(cardCache, key, 10 * 60_000);
           if (!card || card.version !== version) {
             const { renderCard } = require('./share-card.cjs');
             card = { version, bytes: await renderCard(trip, format, { allowedOrigins: cardPhotoOrigins() }) };
-            remember(shareCache.cards, key, card, 200);
+            remember(cardCache, key, card, 200);
           }
           const download = params.get('download') === '1';
           res
@@ -379,7 +372,8 @@ const server = http.createServer((req, res) => {
               ...security,
               ...noindex,
               'Content-Type': 'image/jpeg',
-              'Cache-Control': 'public, max-age=600',
+              // Asked again each time, so a card stops with its link.
+              'Cache-Control': 'no-cache',
               'Content-Disposition': `${download ? 'attachment' : 'inline'}; filename="${brand.slug}-trip-${format}.jpg"`,
             })
             .end(req.method === 'HEAD' ? undefined : card.bytes);

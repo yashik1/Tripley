@@ -155,7 +155,7 @@ export default function ShareTrip() {
               </Row>
             </Card>
           ))}
-          <Text variant="caption" faint>A link you turn off stops working within a minute. Leaving the trip turns off your links.</Text>
+          <Text variant="caption" faint>A link you turn off stops working straight away. Leaving the trip turns off your links.</Text>
         </Stack>
       ) : null}
     </Screen>

@@ -8,7 +8,7 @@ What changed, newest first. Details are in each commit; the plan is in `IMPLEMEN
   - **You pick what's shown** each time: the basics always (name, destination, the credited destination photo, how many days and stops), plus the dates (off until the trip has ended), the day-by-day plan (sights, food and events only) and up to 12 photos you added yourself.
   - **Never shown:** money, bookings, documents, anyone's location, safety cards, where people stay, transport, or other people's names or photos.
   - **Anyone on the trip can share;** organizers see every link with who made it and can turn any off. Leaving the trip removes your links.
-  - **The public page** has its own link-preview tags and is kept out of search engines; photos stay private and are handed out through 1-hour signed links.
+  - **The public page** has its own link-preview tags and is kept out of search engines; photos stay private and are handed out through 1-hour signed links. Turning a link off works at once.
   - New: migration `20261221000000_trip_shares.sql`, the `shared-trip` function, `scripts/share-page.cjs` and `scripts/share-card.cjs` (packages `@resvg/resvg-js` MPL-2.0, `@expo-google-fonts/inter` OFL, `jpeg-js` BSD-3), and a browser test (`tests/e2e/share.cjs`) that runs the real function in CI.
 - **Privacy Policy and Terms:** a section on public links (updated 28 November 2026).
 
