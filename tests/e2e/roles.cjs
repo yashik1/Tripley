@@ -103,7 +103,10 @@ const inDays = (d) => new Date(Date.now() + d * 86_400_000).toISOString().slice(
     await ana.waitForURL((u) => u.pathname.includes('/trip/') && !u.pathname.includes(tripId), { timeout: 15000 });
     const copyId = /\/trip\/([0-9a-f-]{36})/.exec(ana.url())[1];
     const copy = (await db.query('select name, starts_on::text as s, ends_on::text as e from public.trips where id = $1', [copyId])).rows[0];
-    expect(copy.name === 'Kyoto in spring' && copy.s === inDays(100) && copy.e === inDays(103), 'a new trip with the new dates');
+    expect(
+      copy.name === 'Kyoto in spring' && copy.s === inDays(100) && copy.e === inDays(103),
+      `a new trip with the new dates (${JSON.stringify(copy)}; expected ${inDays(100)} to ${inDays(103)})`,
+    );
     const stops = (await db.query('select day::text as d, title from public.itinerary_items where trip_id = $1', [copyId])).rows;
     expect(stops.length === 1 && stops[0].d === inDays(101) && stops[0].title === 'Fushimi Inari', 'the plan, moved to them');
     expect((await db.query('select count(*)::int as n from public.trip_members where trip_id = $1', [copyId])).rows[0].n === 1, 'only Ana is on the copy');

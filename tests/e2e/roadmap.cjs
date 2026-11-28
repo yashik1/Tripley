@@ -127,7 +127,8 @@ async function addEqualBill(page, tripId, title, total, opts = {}) {
     await shareOnMap(ben, tripId);
     await shareOnMap(cleo, tripId, '1h');
     const until = await cleo.getByTestId('sharing-until').innerText();
-    expect(/until \d{2}:\d{2}/.test(until), `Cleo shares for an hour (${until})`);
+    // An hour from just before midnight is "until tomorrow 00:12" (src/lib/sharing-time.ts).
+    expect(/until (tomorrow )?\d{2}:\d{2}/.test(until), `Cleo shares for an hour (${until})`);
     await ana.goto(`${BASE}/trip/${tripId}/map`);
     await ana.getByText("Who's where").waitFor();
     await ben.goto(`${BASE}/trip/${tripId}/map`); // Ben watches the map while Ana pins
