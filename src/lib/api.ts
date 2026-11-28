@@ -72,6 +72,7 @@ import type {
   MemberPrefs,
   PrefsSummary,
   SafetyCard,
+  TripShare,
   CheckinRequest,
   CheckinStatus,
   FlightStatus,
@@ -486,6 +487,32 @@ export async function requestCheckin(tripId: string, message: string | null): Pr
 
 export async function answerCheckin(requestId: string, status: CheckinStatus, note: string | null): Promise<void> {
   check(await supabase.rpc('answer_checkin', { p_request: requestId, p_status: status, p_note: note }));
+}
+
+// ---------------------------------------------------------------- public links
+
+/** Your links on a trip, or everyone's if you organize it (the database decides). Newest first. */
+export async function listTripShares(tripId: string): Promise<TripShare[]> {
+  return check(await supabase.from('trip_shares').select('*').eq('trip_id', tripId).order('created_at', { ascending: false })) as TripShare[];
+}
+
+export async function createTripShare(tripId: string, input: { showDates: boolean; showPlan: boolean; photos: string[] }): Promise<TripShare> {
+  const row = check(
+    await supabase.rpc('create_trip_share', { p_trip: tripId, p_show_dates: input.showDates, p_show_plan: input.showPlan, p_photos: input.photos }),
+  ) as TripShare;
+  trackFeature('trip_shared');
+  return row;
+}
+
+export async function revokeTripShare(shareId: string): Promise<void> {
+  check(await supabase.rpc('revoke_trip_share', { p_id: shareId }));
+}
+
+/** A public link's card image, to share as a file (Instagram, TikTok…). */
+export async function downloadShareCard(url: string): Promise<Uint8Array> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(res.status === 404 ? 'This link was turned off.' : 'Couldn’t make the card. Try again.');
+  return new Uint8Array(await res.arrayBuffer());
 }
 
 // ---------------------------------------------------------------- flight status

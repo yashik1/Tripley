@@ -13,6 +13,8 @@ For Play Console → Policy → App content → Data safety. They follow the Pri
 
 "Shared" in Play's sense means sent to another company for its own use. Tripley's service providers (Railway hosting, Expo push delivery, RevenueCat) process data on Tripley's behalf, which Play doesn't count as sharing. Map tiles, place search, weather and exchange rates receive no personal data (only an area of the map, a search, a rounded map point or a currency).
 
+"Share this trip" (28 November 2026) makes a public link and picture that the person posts themselves. Play doesn't count data a user chooses to make public as "Shared", so the answers below don't change. The public page shows only what its maker picks (no names, locations, money, bookings or documents) and only photos they added themselves.
+
 ## Data types
 
 | Play category → type | Collected | Shared | Optional? | Why | Notes |

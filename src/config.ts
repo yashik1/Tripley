@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { Platform } from 'react-native';
 
 import { APP_DOMAIN } from './brand';
 
@@ -33,4 +34,19 @@ export function missingConfig(): string[] {
 /** Public link friends open to join a trip. */
 export function inviteUrl(code: string): string {
   return `https://${config.appDomain}/join/${code}`;
+}
+
+/**
+ * A trip's public page ("Share trip"); anyone with it can see what its maker
+ * chose. On the web it's the site the app came from (the same server makes
+ * the page); in the apps, the configured domain.
+ */
+export function shareUrl(code: string): string {
+  const here = Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : null;
+  return `${here && /^https?:\/\//.test(here) ? here : `https://${config.appDomain}`}/s/${code}`;
+}
+
+/** The card image for a public link: og 1200×630, square 1080×1080, story 1080×1920. */
+export function shareCardUrl(code: string, format: 'og' | 'square' | 'story'): string {
+  return `${shareUrl(code)}/card.jpg?format=${format}`;
 }

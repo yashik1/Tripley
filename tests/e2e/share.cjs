@@ -1,0 +1,183 @@
+/**
+ * "Share this trip", end to end: Ana makes a public link with the plan and a
+ * photo of hers; signed out, the page shows the trip, the sight and her
+ * photo but not the hotel, the flight or anyone's name; the card image comes
+ * in each size. Ben makes his own link, and Ana, as organizer, turns it off.
+ *
+ * Needs the web app built against a local Supabase with every migration
+ * applied, the shared-trip function running (SHARED_TRIP_URL for the web
+ * server), DATABASE_URL, and SUPABASE_URL with SERVICE_ROLE_KEY (to put a
+ * photo in storage as the app would).
+ *
+ *   BASE_URL=http://localhost:8081 DATABASE_URL=... SUPABASE_URL=http://127.0.0.1:54321 SERVICE_ROLE_KEY=... node tests/e2e/share.cjs
+ */
+const { chromium } = require('playwright');
+const { Client } = require('pg');
+const jpeg = require('jpeg-js');
+const { watchCsp } = require('./csp-watch.cjs');
+const fs = require('fs');
+
+const BASE = process.env.BASE_URL || 'http://localhost:8081';
+const SHOTS = process.env.SHOTS || 'share-shots';
+fs.mkdirSync(SHOTS, { recursive: true });
+const stamp = Date.now().toString(36);
+
+const ok = (m) => console.log(`  ✓ ${m}`);
+function expect(cond, m) {
+  if (!cond) throw new Error(`Expectation failed: ${m}`);
+  ok(m);
+}
+// A small real JPEG (sky over sea), so the card has a photo to draw.
+function photo() {
+  const w = 64;
+  const h = 48;
+  const data = Buffer.alloc(w * h * 4);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      data[i] = y < h / 2 ? 140 : 20;
+      data[i + 1] = y < h / 2 ? 190 : 100;
+      data[i + 2] = y < h / 2 ? 240 : 160;
+      data[i + 3] = 255;
+    }
+  return jpeg.encode({ data, width: w, height: h }, 90).data;
+}
+
+const errors = [];
+async function person(browser, name, email) {
+  const ctx = await browser.newContext({ viewport: { width: 420, height: 900 } });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
+  page.on('dialog', (d) => d.accept());
+  await page.goto(`${BASE}/sign-up`);
+  await page.getByTestId('signup-name').fill(name);
+  await page.getByTestId('signup-email').fill(email);
+  await page.getByTestId('signup-password').fill('share-2026-ok');
+  await page.getByTestId('signup-submit').click();
+  await page.getByTestId('home-profile').waitFor({ timeout: 20000 });
+  return page;
+}
+const codeFrom = async (page) => /\/s\/([0-9a-f]{16})$/.exec((await page.getByTestId('share-url').innerText()).trim())[1];
+
+(async () => {
+  if (!process.env.DATABASE_URL) throw new Error('Set DATABASE_URL for the local database.');
+  if (!process.env.SUPABASE_URL || !process.env.SERVICE_ROLE_KEY) throw new Error('Set SUPABASE_URL and SERVICE_ROLE_KEY (supabase status).');
+  const db = new Client({ connectionString: process.env.DATABASE_URL });
+  await db.connect();
+  const browser = await chromium.launch();
+  const csp = watchCsp(browser);
+  try {
+    console.log('1. Ana’s Lisbon trip: a sight, the hotel, the flight and a photo of hers');
+    const ana = await person(browser, 'Ana Costa', `ana.share.${stamp}@example.com`);
+    await ana.goto(`${BASE}/trips/new`);
+    await ana.getByTestId('trip-name').fill('Lisbon long weekend');
+    await ana.getByTestId('create-trip').click();
+    await ana.getByText('Share the invite link').waitFor({ timeout: 15000 });
+    const tripId = /\/trip\/([0-9a-f-]{36})/.exec(ana.url())[1];
+    const code = /\/join\/([0-9a-f]{12})/.exec(await ana.locator('body').innerText())[1];
+    const anaId = (await db.query('select organizer_id from public.trips where id = $1', [tripId])).rows[0].organizer_id;
+    await db.query(`update public.trips set destination = 'Lisbon, Portugal', starts_on = '2026-08-01', ends_on = '2026-08-04' where id = $1`, [tripId]);
+    for (const [day, title, kind] of [
+      ['2026-08-01', 'Flight TP1350 to Lisbon', 'transport'],
+      ['2026-08-01', 'Check in at Hotel Avenida', 'stay'],
+      ['2026-08-01', 'Sunset at Miradouro', 'activity'],
+      ['2026-08-02', 'Pastéis de Belém', 'food'],
+    ]) {
+      await db.query('insert into public.itinerary_items (trip_id, day, title, kind, created_by) values ($1, $2, $3, $4, $5)', [tripId, day, title, kind, anaId]);
+    }
+    const file = `share-${stamp}.jpg`;
+    const path = `${tripId}/${file}`;
+    const up = await fetch(`${process.env.SUPABASE_URL}/storage/v1/object/trip-photos/${path}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${process.env.SERVICE_ROLE_KEY}`, apikey: process.env.SERVICE_ROLE_KEY, 'Content-Type': 'image/jpeg' },
+      body: photo(),
+    });
+    if (!up.ok) throw new Error(`Upload failed (${up.status})`);
+    const post = (await db.query(`insert into public.trip_posts (trip_id, author_id, kind, body) values ($1, $2, 'photos', 'View') returning id`, [tripId, anaId])).rows[0].id;
+    await db.query('insert into public.post_photos (post_id, trip_id, path, position) values ($1, $2, $3, 0)', [post, tripId, path]);
+    ok('ready');
+
+    console.log('2. Share this trip: the plan and her photo');
+    await ana.goto(`${BASE}/trip/${tripId}/overview`);
+    await ana.getByTestId('overview-share').click();
+    await ana.getByTestId('share-options').waitFor({ timeout: 15000 });
+    await ana.getByTestId('share-plan').click();
+    await ana.getByTestId(`share-photo-${file}`).click();
+    await ana.getByTestId('share-create').click();
+    await ana.getByTestId('share-ready').waitFor({ timeout: 15000 });
+    const anaCode = await codeFrom(ana);
+    expect(/^[0-9a-f]{16}$/.test(anaCode), `a link was made (/s/${anaCode})`);
+    const row = (await db.query('select show_plan, show_dates, photo_paths from public.trip_shares where code = $1', [anaCode])).rows[0];
+    expect(row.show_plan === true && row.show_dates === true && row.photo_paths.length === 1, 'with the plan, the dates (the trip is over) and one photo');
+    await ana.getByTestId('share-card-preview').waitFor({ timeout: 15000 });
+    await ana.screenshot({ path: `${SHOTS}/01-share-ready.png` });
+
+    console.log('3. Signed out, the public page shows only what Ana chose');
+    const visitor = await (await browser.newContext({ viewport: { width: 420, height: 900 } })).newPage();
+    visitor.on('pageerror', (e) => errors.push(`visitor: ${e.message}`));
+    const res = await visitor.goto(`${BASE}/s/${anaCode}`);
+    expect(res.status() === 200, 'the page opens without an account');
+    expect(res.headers()['x-robots-tag'] === 'noindex, nofollow', 'kept out of search engines');
+    const body = await visitor.locator('body').innerText();
+    expect(body.includes('Lisbon long weekend') && body.includes('Lisbon, Portugal'), 'the trip’s name and destination');
+    expect(body.includes('Sunset at Miradouro') && body.includes('Pastéis de Belém'), 'the sight and the food');
+    expect(!body.includes('Hotel Avenida') && !body.includes('TP1350'), 'not the hotel or the flight');
+    expect(!body.includes('Ana') && !body.includes('Costa'), 'nobody’s name');
+    expect(body.includes('1–4 Aug 2026'), 'the dates');
+    const ogImage = await visitor.locator('meta[property="og:image"]').getAttribute('content');
+    expect(ogImage.endsWith(`/s/${anaCode}/card.jpg?format=og`), 'a link-preview image');
+    const img = visitor.getByTestId('share-photos').locator('img');
+    expect((await img.count()) === 1, 'her one photo');
+    const src = await img.first().getAttribute('src');
+    expect(src.includes('/storage/v1/object/sign/trip-photos/'), 'through a short-lived signed link');
+    const photoRes = await fetch(src);
+    expect(photoRes.ok && (photoRes.headers.get('content-type') || '').startsWith('image/'), 'which loads');
+    await visitor.screenshot({ path: `${SHOTS}/02-public-page.png`, fullPage: true });
+
+    console.log('4. The card, in each size');
+    for (const [format, w, h] of [
+      ['og', 1200, 630],
+      ['story', 1080, 1920],
+      ['square', 1080, 1080],
+    ]) {
+      const card = await fetch(`${BASE}/s/${anaCode}/card.jpg?format=${format}`);
+      expect(card.status === 200 && card.headers.get('content-type') === 'image/jpeg', `${format}: a JPEG`);
+      const bytes = Buffer.from(await card.arrayBuffer());
+      const size = jpeg.decode(bytes, { useTArray: true });
+      expect(size.width === w && size.height === h, `${format}: ${w}×${h}`);
+      if (format === 'story') fs.writeFileSync(`${SHOTS}/03-card-story.jpg`, bytes);
+    }
+
+    console.log('5. Ben joins and makes his own link; Ana, as organizer, turns it off');
+    const ben = await person(browser, 'Ben Ortiz', `ben.share.${stamp}@example.com`);
+    await ben.goto(`${BASE}/join/${code}`);
+    await ben.getByTestId('join-trip').click();
+    await ben.getByTestId('trip-overview').waitFor({ timeout: 20000 });
+    await ben.goto(`${BASE}/trip/${tripId}/share`);
+    await ben.getByTestId('share-options').waitFor({ timeout: 15000 });
+    expect((await ben.getByTestId(`share-photo-${file}`).count()) === 0, 'Ben can’t pick Ana’s photo');
+    await ben.getByTestId('share-create').click();
+    await ben.getByTestId('share-ready').waitFor({ timeout: 15000 });
+    const benCode = await codeFrom(ben);
+    expect((await ben.getByTestId(`share-link-${anaCode}`).count()) === 0, 'Ben doesn’t see Ana’s links');
+    await ana.goto(`${BASE}/trip/${tripId}/share`);
+    await ana.getByTestId(`share-link-${benCode}`).waitFor({ timeout: 15000 });
+    expect((await ana.getByTestId(`share-link-${benCode}`).innerText()).includes('Ben'), 'Ana sees Ben’s link, with his name');
+    await ana.getByTestId(`share-revoke-${benCode}`).click();
+    await ana.getByTestId(`share-link-${benCode}`).getByText('Turned off').waitFor({ timeout: 10000 });
+    const gone = await fetch(`${BASE}/s/${benCode}`);
+    expect(gone.status === 404 && (await gone.text()).includes('This link isn’t available'), 'his page is gone');
+    expect((await fetch(`${BASE}/s/${benCode}/card.jpg`)).status === 404, 'and so is its card');
+    await ana.screenshot({ path: `${SHOTS}/04-links.png`, fullPage: true });
+
+    expect(errors.length === 0, `no page errors${errors.length ? `: ${errors.join('; ')}` : ''}`);
+    csp.assertNone();
+    console.log('\nShare: all checks passed.');
+  } catch (e) {
+    console.error(e);
+    process.exitCode = 1;
+  } finally {
+    await browser.close();
+    await db.end();
+  }
+})();

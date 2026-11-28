@@ -23,3 +23,14 @@ export async function saveBytesFile(name: string, bytes: Uint8Array, mime: strin
   await file.write(bytes);
   await Sharing.shareAsync(file.uri, { mimeType: mime, dialogTitle: name, UTI: mime === 'application/zip' ? 'public.zip-archive' : undefined });
 }
+
+/** Share a JPEG through the share sheet (Instagram, TikTok, WhatsApp… or save to Photos). */
+export async function shareImageFile(name: string, bytes: Uint8Array): Promise<'shared' | 'saved'> {
+  if (!(await Sharing.isAvailableAsync())) throw new Error('Sharing files isn’t available on this device.');
+  const file = new File(Paths.cache, name);
+  if (file.exists) file.delete();
+  file.create();
+  await file.write(bytes);
+  await Sharing.shareAsync(file.uri, { mimeType: 'image/jpeg', dialogTitle: name, UTI: 'public.jpeg' });
+  return 'shared';
+}

@@ -14,7 +14,7 @@ import { analyticsConfig } from './analytics-core';
 import { parseDsn } from './crash';
 import { inboxConfigured } from './inbox';
 
-export const LEGAL_UPDATED = '25 November 2026';
+export const LEGAL_UPDATED = '28 November 2026';
 
 // Crash reports and usage analytics are described only in builds that have
 // them switched on (src/lib/crash-reporting.ts, src/lib/analytics.ts).
@@ -230,6 +230,10 @@ export const PRIVACY: LegalDoc = {
           text: 'Your name and profile photo, what you add to a trip, and your location while sharing is on are visible to the other members of that trip. Your packing list, your templates and bookings or documents you mark “Only me” are visible only to you. Your badges are private unless you choose to show them. Payment details on your profile are shown to people on your trips when they settle up with you. The trip’s organizer sees a summary of what members can already see (who’s sharing, who owes, who still has to answer).',
         },
         {
+          lead: 'Anyone with a public link you make.',
+          text: 'When you tap “Share this trip”, you make a public web page and picture for social media. Anyone with that link can see the trip’s name, destination, its destination photo, how many days and stops it has, and only what you choose to add: the dates, the day-by-day plan (sights, food and events, not where you stay or how you travel) and up to 12 photos you added yourself. A public link never shows money, bookings, documents, anyone’s location, safety cards, or other people’s names or photos. Public pages are kept out of search engines. You can turn your links off at any time; organizers can turn off any link on their trip; leaving the trip or deleting your account removes your links. Once you post a link or picture on another service, that service’s own rules apply to the copy there.',
+        },
+        {
           lead: 'Service providers.',
           text: 'These companies process data for us, only to run Tripley:',
         },
@@ -365,7 +369,7 @@ export const PRIVACY: LegalDoc = {
       heading: 'Security',
       blocks: [
         {
-          text: 'Data is encrypted in transit (HTTPS). Database rules check on every request that you’re on a trip before showing you anything from it. Trip photos and receipts are stored privately and shown through links that expire after 10 minutes. No system is perfectly secure; if a breach affects your data, we’ll tell you and the authorities where the law requires.',
+          text: 'Data is encrypted in transit (HTTPS). Database rules check on every request that you’re on a trip before showing you anything from it. Trip photos and receipts are stored privately and shown through links that expire after 10 minutes (1 hour for a photo you put on a public link, which stops working when you turn the link off). No system is perfectly secure; if a breach affects your data, we’ll tell you and the authorities where the law requires.',
         },
       ],
     },
@@ -476,7 +480,7 @@ export const TERMS: LegalDoc = {
       heading: 'Your content',
       blocks: [
         {
-          text: 'You own what you add to Tripley: posts, photos, comments, plans and bills. You give us a worldwide, non-exclusive, royalty-free licence to store, copy and show it to the people on your trips, and in any recap you choose to share, only so we can run Tripley. The licence ends when the content is deleted, except for copies that stay in other members’ trip records (such as bills) or that we must keep by law.',
+          text: 'You own what you add to Tripley: posts, photos, comments, plans and bills. You give us a worldwide, non-exclusive, royalty-free licence to store, copy and show it to the people on your trips, and in any recap or public link you choose to share, only so we can run Tripley. The licence ends when the content is deleted, except for copies that stay in other members’ trip records (such as bills) or that we must keep by law.',
         },
         {
           text: 'Only post what you have the right to share, and ask people before posting photos of them where that’s needed.',

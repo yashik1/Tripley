@@ -2,6 +2,16 @@
 
 What changed, newest first. Details are in each commit; the plan is in `IMPLEMENTATION_PLAN.md` and the current state in `AUDIT_REPORT.md`.
 
+## 28 November 2026
+
+- **Share this trip on social media, without linking accounts.** "Share this trip" (on the overview and in Memories) makes a public link and a card picture for Instagram and TikTok stories and posts, WhatsApp, X, Facebook, Threads, LinkedIn, Telegram and email.
+  - **You pick what's shown** each time: the basics always (name, destination, the credited destination photo, how many days and stops), plus the dates (off until the trip has ended), the day-by-day plan (sights, food and events only) and up to 12 photos you added yourself.
+  - **Never shown:** money, bookings, documents, anyone's location, safety cards, where people stay, transport, or other people's names or photos.
+  - **Anyone on the trip can share;** organizers see every link with who made it and can turn any off. Leaving the trip removes your links.
+  - **The public page** has its own link-preview tags and is kept out of search engines; photos stay private and are handed out through 1-hour signed links.
+  - New: migration `20261221000000_trip_shares.sql`, the `shared-trip` function, `scripts/share-page.cjs` and `scripts/share-card.cjs` (packages `@resvg/resvg-js` MPL-2.0, `@expo-google-fonts/inter` OFL, `jpeg-js` BSD-3), and a browser test (`tests/e2e/share.cjs`) that runs the real function in CI.
+- **Privacy Policy and Terms:** a section on public links (updated 28 November 2026).
+
 ## 25 November 2026
 
 - **Flight status now goes through API.Market, not RapidAPI.** The same AeroDataBox data, from AeroDataBox's official channel: `https://prod.api.market/api/v1/aedbx/aerodatabox` with the key in `x-api-market-key`. `FLIGHT_STATUS_HOST` is gone; the only setting is `FLIGHT_STATUS_API_KEY`, now an API.Market key. When the plan's quota is used up, people see "Flight status is busy. Try again later."; a rejected key or a used-up quota is logged as `flight_status_provider`. Still off until the key is set.

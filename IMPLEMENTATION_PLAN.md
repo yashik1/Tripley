@@ -14,6 +14,7 @@ All 16 items are built, tested and on the branch; the migrations are applied in 
 | M3.10–M3.12 stop types and document categories, group preferences, co-organizers/duplicate/archive | Done. Templates don't carry stop types yet. |
 | M4.13 safety, M4.14 desktop sidebar, M4.16 album download | Done |
 | M4.15 flight status | Built and off until `FLIGHT_STATUS_API_KEY` (an API.Market key for AeroDataBox; RapidAPI dropped on 25 Nov) is set. Automatic checks and delay pushes are not built. |
+| Share a trip on social media (28 Nov, after the brief) | Done: public link and card, you pick what's shown, organizers can turn links off. |
 
 ## Context
 You shared a brief (written with ChatGPT after comparing Tripley with Wanderlog, TripIt, Lambus, Splitwise and Troupe) and asked what Tripley lacks and to make the changes.

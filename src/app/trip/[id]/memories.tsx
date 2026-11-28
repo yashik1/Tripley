@@ -114,6 +114,7 @@ export default function Memories() {
       <AlbumDownload tripId={id} tripName={trip.name} realNameOf={(u) => byId.get(u)?.profile.display_name?.trim() || 'Former member'} />
 
       <Button title="Open the scrapbook" icon="photo" kind="secondary" onPress={() => router.push(`/trip/${id}/fun/scrapbook`)} testID="recap-scrapbook" />
+      <Button title="Share this trip (link and picture)" icon="share" kind="secondary" onPress={() => router.push(`/trip/${id}/share`)} testID="recap-share-trip" />
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
         {[
@@ -134,7 +135,7 @@ export default function Memories() {
         <Stack gap={space.sm}>
           <SectionTitle>Photos</SectionTitle>
           <PhotoGrid paths={photos.slice(0, 6)} />
-          <Text variant="caption" faint>Photos stay private to the trip; the shared recap is text only.</Text>
+          <Text variant="caption" faint>Photos stay private to the trip. To post some, use “Share this trip” and pick yours.</Text>
         </Stack>
       ) : null}
 

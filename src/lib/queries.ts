@@ -74,6 +74,7 @@ export const keys = {
   safety: (id: string) => ['safety', id] as const,
   checkin: (id: string) => ['checkin', id] as const,
   emergency: (destination: string) => ['emergency', destination] as const,
+  tripShares: (id: string) => ['tripShares', id] as const,
 };
 
 // Refreshed each time the dashboard opens, so member counts and covers are current.
@@ -110,6 +111,8 @@ export const usePhotoUrl = (path: string | null | undefined) =>
     gcTime: 9 * 60_000,
     refetchInterval: 8 * 60_000,
   });
+/** Public links on a trip: yours, or everyone's if you organize it. */
+export const useTripShares = (id: string) => useQuery({ queryKey: keys.tripShares(id), queryFn: () => api.listTripShares(id), enabled: !!id, staleTime: 0 });
 // Fetched fresh each time the page opens (a saved copy shows meanwhile), so a card someone just shared appears.
 export const useSafetyCards = (id: string) => useQuery({ queryKey: keys.safety(id), queryFn: () => api.listSafetyCards(id), enabled: !!id, staleTime: 0 });
 export const useLatestCheckin = (id: string) =>

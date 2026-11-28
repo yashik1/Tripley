@@ -12,7 +12,7 @@
  */
 
 /** The only feature events the app sends. */
-export const FEATURES = ['trip_created', 'bill_saved', 'stop_added', 'poll_created', 'feedback_sent', 'invite_shared'] as const;
+export const FEATURES = ['trip_created', 'bill_saved', 'stop_added', 'poll_created', 'feedback_sent', 'invite_shared', 'trip_shared'] as const;
 export type Feature = (typeof FEATURES)[number];
 
 export type Consent = 'yes' | 'no' | null;

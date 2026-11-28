@@ -8,6 +8,10 @@
  *   APPLE_TEAM_ID; a 404 until those are set
  * - /cal/<token>.ics: a person's trips as a calendar ("Add to calendar"), from
  *   calendar_feed() with the public key; the token is the only key
+ * - /s/<code>: a trip's public link ("Share trip"), a page made here with its
+ *   own link-preview tags, and /s/<code>/card.jpg?format=og|square|story, its
+ *   card image; both from the shared-trip function (SHARED_TRIP_URL, else
+ *   <EXPO_PUBLIC_SUPABASE_URL>/functions/v1/shared-trip). Kept out of search engines.
  * - Fingerprinted assets under /_expo/static and /assets get long cache headers
  * - Security headers on every response: a Content-Security-Policy limited to
  *   this site, the Supabase API, the map tiles and the exchange-rate service;
@@ -21,6 +25,7 @@ const path = require('path');
 
 const brand = require('../brand.json');
 const { buildCalendar } = require('./ics.cjs');
+const { renderSharePage, renderShareMissing } = require('./share-page.cjs');
 
 function originOf(u) {
   try {
@@ -152,7 +157,87 @@ async function calendarResponse(token, trip, origin, env = process.env, fetchImp
   return { status: 200, body: buildCalendar(list, { name, domain: brand.domain, origin }) };
 }
 
-module.exports = { securityHeaders, robotsTxt, sitemapXml, publicOrigin, assetLinks, appleAppSiteAssociation, calendarResponse, calendarAllowed };
+/** Requests per IP for public trip links (a page, its card and its photos come in a few at a time). */
+const shareHits = new Map();
+function shareAllowed(ip, now = Date.now(), limit = 120, windowMs = 10 * 60_000) {
+  const hit = shareHits.get(ip);
+  if (!hit || hit.reset <= now) {
+    if (shareHits.size > 10_000) shareHits.clear();
+    shareHits.set(ip, { count: 1, reset: now + windowMs });
+    return true;
+  }
+  hit.count += 1;
+  return hit.count <= limit;
+}
+
+const SHARE_CODE = /^[0-9a-f]{16}$/;
+
+/**
+ * A trip's public link from the shared-trip function: { status: 200, trip },
+ * { status: 404 } for an unknown or turned-off link, else 502/503.
+ */
+async function fetchSharedTrip(code, env = process.env, fetchImpl = fetch) {
+  if (!SHARE_CODE.test(code)) return { status: 404 };
+  const supabase = String(env.EXPO_PUBLIC_SUPABASE_URL || '').replace(/\/+$/, '');
+  const url = env.SHARED_TRIP_URL || (supabase ? `${supabase}/functions/v1/shared-trip` : '');
+  if (!url) return { status: 503 };
+  const key = env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+  try {
+    const res = await fetchImpl(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(key ? { apikey: key } : {}) },
+      body: JSON.stringify({ code }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (res.status === 404) return { status: 404 };
+    if (!res.ok) return { status: 502 };
+    const body = await res.json();
+    return body && body.trip && body.trip.code === code ? { status: 200, trip: body.trip } : { status: 502 };
+  } catch {
+    return { status: 502 };
+  }
+}
+
+/**
+ * Short-lived memory of links (1 minute, so a link that's turned off stops
+ * within a minute) and cards (10 minutes, made again if the link changed).
+ */
+const shareCache = { trips: new Map(), cards: new Map() };
+function remember(map, key, value, max) {
+  if (map.size >= max) map.delete(map.keys().next().value);
+  map.set(key, { value, at: Date.now() });
+}
+function recall(map, key, ms) {
+  const hit = map.get(key);
+  return hit && Date.now() - hit.at < ms ? hit.value : undefined;
+}
+async function sharedTripCached(code) {
+  const hit = recall(shareCache.trips, code, 60_000);
+  if (hit) return hit;
+  const answer = await fetchSharedTrip(code);
+  if (answer.status === 200 || answer.status === 404) remember(shareCache.trips, code, answer, 500);
+  return answer;
+}
+
+/** Where the card may fetch photos from: Wikimedia (in share-card.cjs) and our own API. */
+function cardPhotoOrigins(env = process.env) {
+  const supabase = originOf(env.EXPO_PUBLIC_SUPABASE_URL);
+  return supabase ? [supabase] : [];
+}
+
+module.exports = {
+  securityHeaders,
+  robotsTxt,
+  sitemapXml,
+  publicOrigin,
+  assetLinks,
+  appleAppSiteAssociation,
+  calendarResponse,
+  calendarAllowed,
+  shareAllowed,
+  fetchSharedTrip,
+  cardPhotoOrigins,
+};
 
 const root = path.resolve(process.argv[2] || 'dist');
 const port = Number(process.env.PORT || 8081);
@@ -187,7 +272,7 @@ function publicOrigin(req) {
 }
 
 function robotsTxt(origin) {
-  return ['User-agent: *', 'Allow: /', 'Disallow: /trip/', 'Disallow: /join/', 'Disallow: /profile', 'Disallow: /notifications', 'Disallow: /cal/', `Sitemap: ${origin}/sitemap.xml`, ''].join('\n');
+  return ['User-agent: *', 'Allow: /', 'Disallow: /trip/', 'Disallow: /join/', 'Disallow: /profile', 'Disallow: /notifications', 'Disallow: /cal/', 'Disallow: /s/', `Sitemap: ${origin}/sitemap.xml`, ''].join('\n');
 }
 
 function sitemapXml(origin) {
@@ -238,6 +323,70 @@ const server = http.createServer((req, res) => {
         })
         .catch(() => {
           res.writeHead(502, { ...security, 'Content-Type': 'text/plain; charset=utf-8' }).end('The calendar isn’t available right now.');
+        });
+      return;
+    }
+    // A trip's public link: its page, or its card image.
+    const shared = /^\/s\/([0-9a-f]{16})(\/card\.jpg)?\/?$/.exec(urlPath);
+    if (!shared && (urlPath === '/s' || urlPath.startsWith('/s/'))) {
+      res
+        .writeHead(404, { ...security, 'X-Robots-Tag': 'noindex, nofollow', 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' })
+        .end(req.method === 'HEAD' ? undefined : renderShareMissing());
+      return;
+    }
+    if (shared) {
+      const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+      const noindex = { 'X-Robots-Tag': 'noindex, nofollow' };
+      if (!shareAllowed(ip)) {
+        res.writeHead(429, { ...security, ...noindex, 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': '600' }).end('Too many requests. Try again later.');
+        return;
+      }
+      const [, code, isCard] = shared;
+      const params = new URL(req.url || '/', 'http://x').searchParams;
+      const format = ['og', 'square', 'story'].includes(params.get('format')) ? params.get('format') : 'og';
+      sharedTripCached(code)
+        .then(async (answer) => {
+          if (answer.status !== 200) {
+            const status = answer.status === 404 ? 404 : 502;
+            if (isCard) {
+              res.writeHead(status, { ...security, ...noindex, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }).end(status === 404 ? 'Not found' : 'Not available right now');
+              return;
+            }
+            res
+              .writeHead(status, { ...security, ...noindex, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' })
+              .end(req.method === 'HEAD' ? undefined : renderShareMissing());
+            return;
+          }
+          const trip = answer.trip;
+          if (!isCard) {
+            res
+              .writeHead(200, { ...security, ...noindex, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=60' })
+              .end(req.method === 'HEAD' ? undefined : renderSharePage(trip, publicOrigin(req)));
+            return;
+          }
+          // The same link with the same content keeps its card for 10 minutes.
+          const version = JSON.stringify([trip.name, trip.destination, trip.theme, trip.starts_on, trip.ends_on, trip.days, trip.stops, trip.place_photo && trip.place_photo.url, trip.photos.length]);
+          const key = `${code}:${format}`;
+          let card = recall(shareCache.cards, key, 10 * 60_000);
+          if (!card || card.version !== version) {
+            const { renderCard } = require('./share-card.cjs');
+            card = { version, bytes: await renderCard(trip, format, { allowedOrigins: cardPhotoOrigins() }) };
+            remember(shareCache.cards, key, card, 200);
+          }
+          const download = params.get('download') === '1';
+          res
+            .writeHead(200, {
+              ...security,
+              ...noindex,
+              'Content-Type': 'image/jpeg',
+              'Cache-Control': 'public, max-age=600',
+              'Content-Disposition': `${download ? 'attachment' : 'inline'}; filename="${brand.slug}-trip-${format}.jpg"`,
+            })
+            .end(req.method === 'HEAD' ? undefined : card.bytes);
+        })
+        .catch(() => {
+          if (!res.headersSent) res.writeHead(502, { ...security, ...noindex, 'Content-Type': 'text/plain; charset=utf-8' });
+          res.end('Not available right now.');
         });
       return;
     }

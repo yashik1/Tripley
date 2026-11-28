@@ -600,6 +600,19 @@ export type SafetyCard = {
   updated_at: string;
 };
 
+/** A trip's public link ("Share trip"), with what its maker chose to show. */
+export type TripShare = {
+  id: string;
+  trip_id: string;
+  created_by: string;
+  code: string;
+  show_dates: boolean;
+  show_plan: boolean;
+  photo_paths: string[];
+  created_at: string;
+  revoked_at: string | null;
+};
+
 export type CheckinStatus = 'safe' | 'need_help';
 /** "Everyone OK?" and the answers so far. */
 export type CheckinRequest = {

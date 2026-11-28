@@ -445,3 +445,8 @@ verify_jwt = false
 
 [functions.send-push]
 verify_jwt = false
+
+# A trip's public link (/s/<code>): called signed out by the website, the
+# code is the key.
+[functions.shared-trip]
+verify_jwt = false

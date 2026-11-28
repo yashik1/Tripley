@@ -274,6 +274,20 @@ export default function TripOverview() {
         </Card>
       ) : null}
 
+      {/* Share on social media: a public link and a card, showing only what you pick */}
+      <Card onPress={() => router.push(`/trip/${id}/share`)} accessibilityLabel="Share this trip on social media" testID="overview-share">
+        <Row gap={space.md}>
+          <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.coralSoft, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="share" size={22} color={t.coralText} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text variant="label">Share this trip</Text>
+            <Text variant="caption" muted>A link and a picture for Instagram, TikTok, WhatsApp and more. You pick what’s shown.</Text>
+          </View>
+          <Icon name="chevron" size={16} color={t.textFaint} />
+        </Row>
+      </Card>
+
       {/* Planning progress */}
       {status.kind !== 'completed' ? (
         <Card testID="planning-progress">
