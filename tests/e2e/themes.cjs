@@ -10,15 +10,26 @@
  */
 const { chromium } = require('playwright');
 const { watchCsp } = require('./csp-watch.cjs');
+const fs = require('fs');
+const path = require('path');
 
 const BASE = process.env.BASE_URL || 'http://localhost:8081';
 const stamp = Date.now().toString(36);
 const PASSWORD = 'themes-2026-ok';
-// Dark mode colours (src/lib/palettes.ts).
-const DARK_BG = 'rgb(14, 24, 29)';
-const BERRY_DARK = 'rgb(255, 122, 182)';
-const OCEAN_DARK = 'rgb(106, 168, 255)';
-const LIGHT_BG = 'rgb(247, 248, 245)';
+// The colours, read from src/lib/palettes.ts so a new look doesn't need this test changed.
+const PALETTES_TS = fs.readFileSync(path.join(__dirname, '../../src/lib/palettes.ts'), 'utf8');
+const rgb = (hex) => `rgb(${parseInt(hex.slice(1, 3), 16)}, ${parseInt(hex.slice(3, 5), 16)}, ${parseInt(hex.slice(5, 7), 16)})`;
+function colour(re, what) {
+  const m = re.exec(PALETTES_TS);
+  if (!m) throw new Error(`Couldn't find ${what} in src/lib/palettes.ts`);
+  return rgb(m[1]);
+}
+const pageBg = (scheme) => colour(new RegExp(`export const ${scheme}[^=]*= \\{[\\s\\S]*?\\n  bg: '(#[0-9A-Fa-f]{6})'`), `the ${scheme} page colour`);
+const darkBrand = (key) => colour(new RegExp(`${key}: \\{ label: '[^']+', light: accent\\([^)]*\\), dark: accent\\('(#[0-9A-Fa-f]{6})'`), `the ${key} dark brand colour`);
+const DARK_BG = pageBg('dark');
+const LIGHT_BG = pageBg('light');
+const BERRY_DARK = darkBrand('berry');
+const OCEAN_DARK = darkBrand('ocean');
 
 const ok = (m) => console.log(`  ✓ ${m}`);
 function expect(cond, m) {
