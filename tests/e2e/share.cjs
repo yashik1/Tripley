@@ -45,7 +45,12 @@ function photo() {
 
 const errors = [];
 async function person(browser, name, email) {
-  const ctx = await browser.newContext({ viewport: { width: 420, height: 900 } });
+  const ctx = await browser.newContext({ viewport: { width: 420, height: 900 }, acceptDownloads: true });
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE });
+  // The share buttons open Instagram and Facebook: answered here, so the test never reaches them.
+  for (const host of ['https://www.instagram.com/**', 'https://www.facebook.com/**']) {
+    await ctx.route(host, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>stand-in</title>' }));
+  }
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
   page.on('dialog', (d) => d.accept());
@@ -111,6 +116,38 @@ const codeFrom = async (page) => /\/s\/([0-9a-f]{16})$/.exec((await page.getByTe
     expect(row.show_plan === true && row.show_dates === true && row.photo_paths.length === 1, 'with the plan, the dates (the trip is over) and one photo');
     await ana.getByTestId('share-card-preview').waitFor({ timeout: 15000 });
     await ana.screenshot({ path: `${SHOTS}/01-share-ready.png` });
+
+    console.log('2b. Instagram first; everything else under “Share image” and “Share link”');
+    const shareLinkUrl = (await ana.getByTestId('share-url').innerText()).trim();
+    const [igPicture, igTab] = await Promise.all([
+      ana.waitForEvent('download', { timeout: 30000 }),
+      ana.context().waitForEvent('page', { timeout: 30000 }),
+      ana.getByTestId('share-instagram').click(),
+    ]);
+    expect(igPicture.suggestedFilename() === 'tripley-story.jpg', `Share to Instagram: the story picture (${igPicture.suggestedFilename()})`);
+    await igTab.waitForLoadState();
+    expect(igTab.url().startsWith('https://www.instagram.com/'), 'and Instagram opens to post it (on a computer)');
+    await igTab.close();
+    expect((await ana.evaluate(() => navigator.clipboard.readText())) === shareLinkUrl, 'the link is copied, for the Link sticker');
+    await ana.getByTestId('share-note').waitFor({ timeout: 10000 });
+    expect((await ana.getByTestId('share-note').innerText()).includes('Link sticker'), 'and it says how to add it');
+    expect((await ana.getByTestId('share-to-facebook').count()) === 0, 'the other apps wait inside “Share image” and “Share link”');
+
+    await ana.getByTestId('share-link-options').click();
+    await ana.getByTestId('share-link-list').waitFor({ timeout: 10000 });
+    const order = await ana.locator('[data-testid^="share-to-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid').replace('share-to-', '')));
+    expect(order.slice(0, 5).join(',') === 'facebook,threads,whatsapp,x,telegram', `Share link: Facebook, Threads, WhatsApp, X, Telegram first (${order.join(', ')})`);
+    const [fbTab] = await Promise.all([ana.context().waitForEvent('page', { timeout: 15000 }), ana.getByTestId('share-to-facebook').click()]);
+    await fbTab.waitForLoadState();
+    expect(fbTab.url() === `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareLinkUrl)}`, 'Facebook opens with the link');
+    await fbTab.close();
+
+    await ana.getByTestId('share-image-options').click();
+    await ana.getByTestId('share-image-list').waitFor({ timeout: 10000 });
+    expect((await ana.getByTestId('share-link-list').count()) === 0, 'one list open at a time');
+    const [saved] = await Promise.all([ana.waitForEvent('download', { timeout: 30000 }), ana.getByTestId('share-save-image').click()]);
+    expect(saved.suggestedFilename() === 'tripley-story.jpg', 'Share image → Save the picture');
+    await ana.screenshot({ path: `${SHOTS}/01b-share-options.png` });
 
     console.log('3. Signed out, the public page shows only what Ana chose');
     const visitor = await (await browser.newContext({ viewport: { width: 420, height: 900 } })).newPage();

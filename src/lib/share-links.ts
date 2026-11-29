@@ -9,15 +9,19 @@
 
 export type ShareNetwork = 'whatsapp' | 'x' | 'facebook' | 'threads' | 'linkedin' | 'telegram' | 'email';
 
+/** Under "Share link", in this order (Instagram has its own button first). */
 export const SHARE_NETWORKS: { key: ShareNetwork; label: string }[] = [
-  { key: 'whatsapp', label: 'WhatsApp' },
-  { key: 'x', label: 'X' },
   { key: 'facebook', label: 'Facebook' },
   { key: 'threads', label: 'Threads' },
-  { key: 'linkedin', label: 'LinkedIn' },
+  { key: 'whatsapp', label: 'WhatsApp' },
+  { key: 'x', label: 'X' },
   { key: 'telegram', label: 'Telegram' },
+  { key: 'linkedin', label: 'LinkedIn' },
   { key: 'email', label: 'Email' },
 ];
+
+/** Where "Share to Instagram" sends a computer, after the picture downloads. */
+export const INSTAGRAM_URL = 'https://www.instagram.com/';
 
 const q = encodeURIComponent;
 

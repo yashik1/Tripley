@@ -14,7 +14,8 @@ describe('share buttons', () => {
     expect(intentUrl('linkedin', URL_, TEXT)).toBe('https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Ftripley.app%2Fs%2F0123456789abcdef');
     expect(intentUrl('telegram', URL_, TEXT)).toContain('https://t.me/share/url?url=https%3A%2F%2Ftripley.app');
     expect(intentUrl('email', URL_, TEXT)).toMatch(/^mailto:\?subject=Our%20trip/);
-    expect(SHARE_NETWORKS.map((n) => n.key)).toEqual(['whatsapp', 'x', 'facebook', 'threads', 'linkedin', 'telegram', 'email']);
+    // Instagram has its own button first; then Facebook, Threads, WhatsApp, X, Telegram and the rest.
+    expect(SHARE_NETWORKS.map((n) => n.key)).toEqual(['facebook', 'threads', 'whatsapp', 'x', 'telegram', 'linkedin', 'email']);
   });
 
   it('nothing in the text can break out of its parameter', () => {

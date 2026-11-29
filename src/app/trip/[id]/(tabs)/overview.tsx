@@ -282,7 +282,7 @@ export default function TripOverview() {
           </View>
           <View style={{ flex: 1 }}>
             <Text variant="label">Share this trip</Text>
-            <Text variant="caption" muted>A link and a picture for Instagram, TikTok, WhatsApp and more. You pick what’s shown.</Text>
+            <Text variant="caption" muted>Post it to Instagram, or share it anywhere. You pick what’s shown.</Text>
           </View>
           <Icon name="chevron" size={16} color={t.textFaint} />
         </Row>

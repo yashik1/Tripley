@@ -20,8 +20,8 @@ import { createTripShare, downloadShareCard, listAlbumPhotos, revokeTripShare } 
 import { errorMessage } from '@/lib/errors';
 import { formatDate, todayISO } from '@/lib/format';
 import { keys, usePhotoUrl, useTripShares } from '@/lib/queries';
-import { shareImageFile } from '@/lib/save-file';
-import { intentUrl, SHARE_NETWORKS, shareText } from '@/lib/share-links';
+import { saveBytesFile, shareImageFile } from '@/lib/save-file';
+import { INSTAGRAM_URL, intentUrl, SHARE_NETWORKS, shareText } from '@/lib/share-links';
 import { useTripId } from '@/lib/trip-context';
 import { useTripData } from '@/lib/trip-hooks';
 import { tripStatus } from '@/lib/trip-status';
@@ -79,7 +79,7 @@ export default function ShareTrip() {
       <Card testID="share-what">
         <Text variant="heading">Share this trip</Text>
         <Text muted>
-          Make a link and a picture to post on Instagram, TikTok, WhatsApp, X or anywhere else. Anyone with the link sees the trip’s name, destination, its photo and how many days and stops, plus what you pick below.
+          Make a picture and a link to post on Instagram, or share anywhere else. Anyone with the link sees the trip’s name, destination, its photo and how many days and stops, plus what you pick below.
         </Text>
         <Text variant="caption" faint>
           Never shown: money, bookings, documents, anyone’s location, safety cards, where you stay, or other people’s names and photos.
@@ -197,24 +197,33 @@ function PickPhoto({ path, order, onPress }: { path: string; order: number; onPr
   );
 }
 
-/** The link that was just made: the card, and every way to share it. */
+/** The link that was just made: the card, Instagram first, then every other way to share it. */
 function ReadyCard({ link, name, destination, past, onDone }: { link: TripShare; name: string; destination: string | null; past: boolean; onDone: () => void }) {
   const t = useTheme();
   const [format, setFormat] = useState<CardFormat>('story');
+  const [open, setOpen] = useState<'image' | 'link' | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const url = shareUrl(link.code);
   const text = shareText(name, destination, past);
+  const fileName = `tripley-${format}.jpg`;
 
-  const shareImage = async () => {
-    setBusy('image');
+  const copyLink = async () => {
+    try {
+      await Clipboard.setStringAsync(url);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const card = () => downloadShareCard(shareCardUrl(link.code, format));
+  const run = async (key: string, fn: () => Promise<void>) => {
+    setBusy(key);
     setError(null);
     setNote(null);
     try {
-      const bytes = await downloadShareCard(shareCardUrl(link.code, format));
-      const how = await shareImageFile(`tripley-${format}.jpg`, bytes);
-      if (how === 'saved') setNote('Saved. Post it from your photos, then add the link.');
+      await fn();
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -222,16 +231,29 @@ function ReadyCard({ link, name, destination, past, onDone }: { link: TripShare;
     }
   };
 
-  const shareLink = async () => {
-    setError(null);
-    setNote(null);
-    if (Platform.OS === 'web' && (typeof navigator === 'undefined' || !navigator.share)) {
-      await Clipboard.setStringAsync(url);
-      setNote('Link copied.');
-      return;
-    }
-    await Share.share(Platform.OS === 'ios' ? { message: text, url } : { message: `${text} ${url}` }).catch(() => undefined);
-  };
+  // Instagram: copy the link (for a story's Link sticker), then hand over the picture.
+  const toInstagram = () =>
+    run('instagram', async () => {
+      const copied = await copyLink();
+      const how = await shareImageFile(fileName, await card());
+      const tip = format === 'story' ? 'In your story, add it with Instagram’s Link sticker.' : 'Posts can’t hold links: put it in your bio or a story.';
+      if (how === 'saved') {
+        // A computer: the picture downloaded; Instagram's site opens to post it.
+        await Linking.openURL(INSTAGRAM_URL).catch(() => undefined);
+        setNote(`Picture saved. Post it on Instagram${copied ? '; the link is copied' : ''}. ${tip}`);
+      } else {
+        setNote(copied ? `Link copied. ${tip}` : tip);
+      }
+    });
+
+  const shareLinkElsewhere = () =>
+    run('more', async () => {
+      if (Platform.OS === 'web' && (typeof navigator === 'undefined' || !navigator.share)) {
+        if (await copyLink()) setNote('Link copied.');
+        return;
+      }
+      await Share.share(Platform.OS === 'ios' ? { message: text, url } : { message: `${text} ${url}` }).catch(() => undefined);
+    });
 
   return (
     <Card testID="share-ready">
@@ -254,30 +276,75 @@ function ReadyCard({ link, name, destination, past, onDone }: { link: TripShare;
           testID="share-card-preview"
         />
       </View>
-      <Button title="Share image" icon="photo" loading={busy === 'image'} onPress={shareImage} testID="share-image" />
-      <Row gap={space.sm}>
-        <Button title="Share link" icon="share" kind="secondary" onPress={shareLink} style={{ flex: 1 }} testID="share-link-button" />
-        <Button
-          title="Copy link"
-          icon="copy"
-          kind="secondary"
-          onPress={async () => {
-            await Clipboard.setStringAsync(url);
-            setNote('Link copied.');
-          }}
-          style={{ flex: 1 }}
-        />
-      </Row>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
-        {SHARE_NETWORKS.map((n) => (
-          <Chip key={n.key} label={n.label} onPress={() => void Linking.openURL(intentUrl(n.key, url, text))} testID={`share-to-${n.key}`} />
-        ))}
-      </View>
+
+      <Button title="Share to Instagram" icon="camera" loading={busy === 'instagram'} onPress={toInstagram} testID="share-instagram" />
       <Text variant="caption" faint>
-        Instagram and TikTok: tap “Share image” and pick the app, then add the link to your story or bio. Turn the link off any time below.
+        {format === 'story'
+          ? 'Copies your link, then opens your phone’s share sheet: pick Instagram, then Story, and add the link with the Link sticker.'
+          : 'Opens your phone’s share sheet: pick Instagram, then Post. Posts can’t hold links, so put it in your bio.'}
       </Text>
-      {note ? <Text variant="caption" color={t.success}>{note}</Text> : null}
+      {note ? <Text variant="caption" color={t.success} testID="share-note">{note}</Text> : null}
+
+      <Row gap={space.sm}>
+        <Button title="Share image" icon="photo" kind={open === 'image' ? 'primary' : 'secondary'} small onPress={() => setOpen(open === 'image' ? null : 'image')} style={{ flex: 1 }} testID="share-image-options" />
+        <Button title="Share link" icon="link" kind={open === 'link' ? 'primary' : 'secondary'} small onPress={() => setOpen(open === 'link' ? null : 'link')} style={{ flex: 1 }} testID="share-link-options" />
+      </Row>
+
+      {open === 'image' ? (
+        <Stack gap={space.xs} testID="share-image-list">
+          <Button
+            title="Share the picture…"
+            icon="share"
+            kind="ghost"
+            small
+            loading={busy === 'image'}
+            onPress={() =>
+              void run('image', async () => {
+                const how = await shareImageFile(fileName, await card());
+                if (how === 'saved') setNote('Picture saved. Post it from your computer, then add the link.');
+              })
+            }
+            testID="share-image"
+          />
+          <Button
+            title="Save the picture"
+            icon="download"
+            kind="ghost"
+            small
+            loading={busy === 'save'}
+            onPress={() => void run('save', async () => saveBytesFile(fileName, await card(), 'image/jpeg'))}
+            testID="share-save-image"
+          />
+          <Text variant="caption" faint>Facebook, WhatsApp, Threads, X, Telegram, TikTok and your other apps are in the share sheet.</Text>
+        </Stack>
+      ) : null}
+
+      {open === 'link' ? (
+        <Stack gap={space.xs} testID="share-link-list">
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
+            {SHARE_NETWORKS.map((n) => (
+              <Chip key={n.key} label={n.label} onPress={() => void Linking.openURL(intentUrl(n.key, url, text))} testID={`share-to-${n.key}`} />
+            ))}
+          </View>
+          <Row gap={space.sm}>
+            <Button
+              title="Copy link"
+              icon="copy"
+              kind="ghost"
+              small
+              onPress={async () => {
+                setNote((await copyLink()) ? 'Link copied.' : null);
+              }}
+              style={{ flex: 1 }}
+              testID="share-copy-link"
+            />
+            <Button title="More apps…" icon="share" kind="ghost" small onPress={() => void shareLinkElsewhere()} style={{ flex: 1 }} testID="share-link-button" />
+          </Row>
+        </Stack>
+      ) : null}
+
       {error ? <Banner tone="danger">{error}</Banner> : null}
+      <Text variant="caption" faint>Turn the link off any time below.</Text>
       <Row gap={space.sm}>
         <Button title="Open the page" icon="explore" kind="ghost" small onPress={() => void Linking.openURL(url)} testID="share-open" />
         <Button title="Make another" kind="ghost" small onPress={onDone} />

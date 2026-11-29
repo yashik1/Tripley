@@ -4,6 +4,7 @@ What changed, newest first. Details are in each commit; the plan is in `IMPLEMEN
 
 ## 28 November 2026
 
+- **Share this trip: Instagram first.** Once a link is made, the big button is "Share to Instagram": it copies the link (for the story's Link sticker) and opens the share sheet with the picture, Story or Post; on a computer the picture downloads and Instagram opens. Everything else moved under "Share image" (share sheet or save the picture) and "Share link" (Facebook, Threads, WhatsApp, X, Telegram, then LinkedIn, email, copy and more apps).
 - **Share this trip on social media, without linking accounts.** "Share this trip" (on the overview and in Memories) makes a public link and a card picture for Instagram and TikTok stories and posts, WhatsApp, X, Facebook, Threads, LinkedIn, Telegram and email.
   - **You pick what's shown** each time: the basics always (name, destination, the credited destination photo, how many days and stops), plus the dates (off until the trip has ended), the day-by-day plan (sights, food and events only) and up to 12 photos you added yourself.
   - **Never shown:** money, bookings, documents, anyone's location, safety cards, where people stay, transport, or other people's names or photos.
