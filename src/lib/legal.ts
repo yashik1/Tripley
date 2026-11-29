@@ -12,9 +12,10 @@
  */
 import { analyticsConfig } from './analytics-core';
 import { parseDsn } from './crash';
+import { FLIGHT_STATUS_ON } from './features';
 import { inboxConfigured } from './inbox';
 
-export const LEGAL_UPDATED = '28 November 2026';
+export const LEGAL_UPDATED = '29 November 2026';
 
 // Crash reports and usage analytics are described only in builds that have
 // them switched on (src/lib/crash-reporting.ts, src/lib/analytics.ts).
@@ -259,7 +260,9 @@ export const PRIVACY: LegalDoc = {
             'Wikipedia and Wikimedia Commons: a famous photo of the trip’s destination, shown with its photographer’s credit. They receive the destination’s name when the organizer’s device looks the photo up, and your IP address when a photo is shown, not the location you share.',
             'Wikivoyage: “Things to do” at the trip’s destination, when someone opens it. It receives the destination’s name and your IP address, not the location you share.',
             'Wikidata: the emergency numbers for the trip’s destination, when someone opens Safety. It receives the destination’s name and your IP address, not the location you share.',
-            'AeroDataBox, through API.Market (only once live flight status is switched on): a flight’s number and date, sent by our server when someone taps “Check flight status”. Neither receives anything about you.',
+            ...(FLIGHT_STATUS_ON
+              ? ['AeroDataBox, through API.Market: a flight’s number and date, sent by our server when someone taps “Check flight status”. Neither receives anything about you.']
+              : []),
             ...(EMAIL_IMPORT_ON
               ? ['Postmark (by ActiveCampaign): receiving booking emails you forward to your private address, and passing them to our servers. It keeps a copy of each email for up to 45 days.']
               : []),

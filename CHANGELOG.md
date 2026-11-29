@@ -2,6 +2,10 @@
 
 What changed, newest first. Details are in each commit; the plan is in `IMPLEMENTATION_PLAN.md` and the current state in `AUDIT_REPORT.md`.
 
+## 29 November 2026
+
+- **Flight status archived.** The API.Market key was refused, so "Check flight status" failed on upcoming flights. The code, its typecheck and its unit tests stay; production no longer serves the `flight-status` function, the app hides the button and no longer asks the server (`EXPO_PUBLIC_FLIGHT_STATUS`, off unless "on"), and the Privacy Policy lists AeroDataBox and API.Market only in a build that has it on (updated 29 November 2026). The README says how to bring it back.
+
 ## 28 November 2026
 
 - **Share this trip: Instagram first.** Once a link is made, the big button is "Share to Instagram": it copies the link (for the story's Link sticker) and opens the share sheet with the picture, Story or Post; on a computer the picture downloads and Instagram opens. Everything else moved under "Share image" (share sheet or save the picture) and "Share link" (Facebook, Threads, WhatsApp, X, Telegram, then LinkedIn, email, copy and more apps).

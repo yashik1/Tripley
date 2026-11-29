@@ -66,7 +66,7 @@ Working = built, persisted, permission-checked in the database and covered by te
 | AI-read bookings reviewed before saving | Working (fixed) | Files: always a review form. Forwarded emails: were saved straight away; **now drafts until checked** (M1.3). |
 | Reminders: check-in, departure, cancellation, expiry | Working (M3.9) | `send_due_reminders()` at the trip's local time (`trips.timezone`): evening-before plan, 1 h before stops, 3 h before journeys, check-in morning, 2 days before free cancellation, 30 days before a document expires. Once each (`reminder_log`); a profile switch turns them off. Calendar feed events carry alarms. |
 | Share a trip on social media | Working (28 Nov) | "Share this trip": a public link (`/s/<code>`) with link-preview tags and a card picture in three sizes, no account linking. The maker picks dates, plan and up to 12 of their own photos; money, bookings, documents, locations, safety cards, stays, transport and other people's names and photos are never shown. Organizers can turn off any link; leaving the trip removes yours. `shared_trip()` is service-role only and photos go out through 1-hour signed links (no public copies). Not built: Instagram's own "Share to Stories" button (needs a Facebook App ID), view counts. |
-| Flight status | Built, off (M4.15) | `flight-status` function with an AeroDataBox adapter (through API.Market since 25 Nov; RapidAPI dropped) and a 10-minute cache; "Check flight status" on flights from two days before. Off (and hidden) until `FLIGHT_STATUS_API_KEY` is set. No automatic delay pushes yet. |
+| Flight status | Archived (M4.15, 29 Nov) | Code kept (AeroDataBox through API.Market, 10-minute cache, per-person limit) with its checks, but not served and hidden in the app (`EXPO_PUBLIC_FLIGHT_STATUS` off), after the API.Market key was refused. See the README to bring it back. |
 | Weather with source and time | Working | MET Norway, credited, for packing suggestions. |
 | Live location: opt-in, explained, stoppable, time-limited | Working (fixed) | Was **on by default** (contradicting the privacy policy) with no time limit; **now off until chosen, for 1 hour / tonight / whole trip**, stored at ~11 m (M1.1). |
 | Meeting points, saved places | Working | Pinned places with arrival alerts. |
@@ -147,7 +147,7 @@ Scope: code, schema, policies and configuration in this repository; not a penetr
 | What | For |
 |---|---|
 | Postmark account; `INBOUND_WEBHOOK_SECRET` on `functions`; `EXPO_PUBLIC_INBOUND_ADDRESS` on `web` | Forwarded booking emails |
-| An API.Market key subscribed to AeroDataBox, as `FLIGHT_STATUS_API_KEY` on `functions` | Flight status (M4.15), built and off until then |
+| (Archived) a working API.Market key for AeroDataBox, only if flight status is brought back | Flight status (M4.15), archived 29 Nov |
 | Google OAuth client | Google sign-in |
 | Firebase project and EAS credentials | Android push and store builds |
 | Sentry DSN, PostHog key | Crash reports, opt-in analytics |

@@ -10,6 +10,7 @@ import { View } from 'react-native';
 import { Button, Text } from '@/components/ui';
 import { checkFlightStatus, flightStatusConfigured } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
+import { FLIGHT_STATUS_ON } from '@/lib/features';
 import type { FlightEnd, FlightStatus } from '@/lib/types';
 import { radius, space, useTheme } from '@/theme';
 
@@ -22,11 +23,12 @@ function endLine(label: string, e: FlightEnd) {
 
 export function FlightStatusRow({ bookingId, title }: { bookingId: string; title: string }) {
   const t = useTheme();
-  const configured = useQuery({ queryKey: ['flightStatusConfigured'], queryFn: flightStatusConfigured, staleTime: 60 * 60_000 });
+  // Archived (src/lib/features.ts): without the build switch the server isn't even asked.
+  const configured = useQuery({ queryKey: ['flightStatusConfigured'], queryFn: flightStatusConfigured, staleTime: 60 * 60_000, enabled: FLIGHT_STATUS_ON });
   const [result, setResult] = useState<{ flight: FlightStatus | null; reason?: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  if (!configured.data) return null;
+  if (!FLIGHT_STATUS_ON || !configured.data) return null;
   const f = result?.flight;
   const bad = f && /cancel|divert/i.test(f.status);
   const late = f && (/delay/i.test(f.status) || (hhmm(f.departure.expected) && hhmm(f.departure.expected) !== hhmm(f.departure.scheduled)));
