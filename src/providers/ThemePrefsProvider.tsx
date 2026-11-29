@@ -6,11 +6,12 @@
  * loaded (on the web, from the very first frame). Signed out: System and Teal.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Appearance, Platform } from 'react-native';
 
 import { updateProfile } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
+import { themeSync, type DeviceTheme, type ThemeChoice } from '@/lib/theme-sync';
 import { useAuth } from '@/providers/AuthProvider';
 import {
   DEFAULT_PREFS,
@@ -18,24 +19,31 @@ import {
   isPaletteKey,
   ThemePrefsContext,
   useTheme,
-  type AppearancePref,
-  type PaletteKey,
   type ThemePrefs,
 } from '@/theme';
 
 const KEY = 'tripley.theme';
-type Saved = { owner: string; appearance: AppearancePref; palette: PaletteKey };
+type Saved = DeviceTheme;
 
 function parse(raw: string | null | undefined): Saved | null {
   try {
     const v = raw ? (JSON.parse(raw) as Partial<Saved>) : null;
     return v && typeof v.owner === 'string' && isAppearancePref(v.appearance) && isPaletteKey(v.palette)
-      ? { owner: v.owner, appearance: v.appearance, palette: v.palette }
+      ? {
+          owner: v.owner,
+          appearance: v.appearance,
+          palette: v.palette,
+          ...(typeof v.at === 'number' ? { at: v.at } : {}),
+          ...(typeof v.synced === 'boolean' ? { synced: v.synced } : {}),
+        }
       : null;
   } catch {
     return null;
   }
 }
+
+// The choice being saved to the account right now, so it isn't sent twice at once.
+let sending: string | null = null;
 
 const web = Platform.OS === 'web';
 function readWeb(): string | null {
@@ -94,20 +102,42 @@ function WebChrome() {
 }
 
 export function ThemePrefsProvider({ children }: { children: ReactNode }) {
-  const { ready, user, profile, refreshProfile } = useAuth();
+  const { ready, user, profile, profileFetchedAt, refreshProfile } = useAuth();
   const local = useSyncExternalStore(subscribe, snapshot, snapshot);
   const [saveError, setSaveError] = useState<string | null>(null);
   const uid = user?.id ?? null;
   const profileAppearance = isAppearancePref(profile?.appearance) ? profile.appearance : null;
   const profilePalette = isPaletteKey(profile?.palette) ? profile.palette : null;
 
-  // The account's choice wins once the profile has loaded (it may have been changed on another device).
+  // Save this device's choice to the account; it counts as confirmed once the account has it.
+  const send = useCallback(
+    (owner: string, prefs: ThemeChoice) => {
+      const key = JSON.stringify([owner, prefs]);
+      if (sending === key) return;
+      sending = key;
+      updateProfile(prefs)
+        .then(() => {
+          setSaveError(null);
+          // Unless it changed meanwhile (that change is being saved too).
+          if (saved?.owner === owner && saved.appearance === prefs.appearance && saved.palette === prefs.palette) setSaved({ ...saved, synced: true });
+          return refreshProfile();
+        })
+        .catch((e) => setSaveError(`Saved on this device only. ${errorMessage(e)}`))
+        .finally(() => {
+          if (sending === key) sending = null;
+        });
+    },
+    [refreshProfile],
+  );
+
+  // This device's choice or the account's (src/lib/theme-sync.ts): an older profile, such as the
+  // offline copy restored on a reload, never undoes a newer choice made here.
   useEffect(() => {
-    if (!uid || !profileAppearance || !profilePalette) return;
-    if (saved?.owner !== uid || saved.appearance !== profileAppearance || saved.palette !== profilePalette) {
-      setSaved({ owner: uid, appearance: profileAppearance, palette: profilePalette });
-    }
-  }, [uid, profileAppearance, profilePalette]);
+    const action = themeSync(saved, uid, profileAppearance && profilePalette ? { appearance: profileAppearance, palette: profilePalette } : null, profileFetchedAt);
+    if (!uid || action.do === 'keep') return;
+    if (action.do === 'send') send(uid, action.prefs);
+    else setSaved({ owner: uid, ...action.prefs, at: profileFetchedAt, synced: true });
+  }, [uid, profileAppearance, profilePalette, profileFetchedAt, send]);
 
   // Still signing in: this device's copy (so there's no flash). Signed in: yours. Signed out: the defaults.
   const current =
@@ -131,13 +161,11 @@ export function ThemePrefsProvider({ children }: { children: ReactNode }) {
   }, [appearance]);
 
   const value = useMemo<ThemePrefs>(() => {
-    const apply = (patch: Partial<Pick<Saved, 'appearance' | 'palette'>>) => {
+    const apply = (patch: Partial<ThemeChoice>) => {
       if (!uid) return;
-      setSaved({ owner: uid, appearance, palette, ...patch });
-      setSaveError(null);
-      updateProfile(patch)
-        .then(() => refreshProfile())
-        .catch((e) => setSaveError(`Saved on this device only. ${errorMessage(e)}`));
+      const next = { appearance, palette, ...patch };
+      setSaved({ owner: uid, ...next, at: Date.now(), synced: false });
+      send(uid, next);
     };
     return {
       appearance,
@@ -146,7 +174,7 @@ export function ThemePrefsProvider({ children }: { children: ReactNode }) {
       setPalette: (p) => apply({ palette: p }),
       saveError,
     };
-  }, [appearance, palette, saveError, uid, refreshProfile]);
+  }, [appearance, palette, saveError, uid, send]);
 
   return (
     <ThemePrefsContext.Provider value={value}>

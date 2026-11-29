@@ -6,6 +6,7 @@ What changed, newest first. Details are in each commit; the plan is in `IMPLEMEN
 
 - **Log in you can't miss.** Log in on the home page was a thin text link in dark mode. It's now an outlined button, and both the log-in and sign-up forms start with a "Log in | Sign up" switch.
 - **How friends can pay you is a dropdown.** The Profile no longer lists all 13 payment fields from every country. It shows the methods you use, each with a ✕ to remove it, and "Add a way to get paid" opens a list grouped by country, your usual currency's country first (`src/lib/payment-methods.ts`, `src/components/PaymentMethods.tsx`).
+- **Fix: your colours stay put after a reload.** The account's saved appearance replaced this device's as soon as any profile appeared, even the offline copy restored on a reload (which counts as fresh for 20 seconds). So picking Dark and reloading quickly could flip the app back, and a reload could cut off the save to the account. Now a choice stays until the account has confirmed it (it's sent again if a save was cut off), and only a profile fetched after your choice (say, changed on another device) replaces it (`src/lib/theme-sync.ts`). Found by the themes browser test.
 - **Fix: the Profile waits for your saved details.** Opening /profile directly could show an empty form before your profile arrived, and saving it would have erased your payment details.
 - **A brighter, more colourful look.**
   - **Dark mode:** a deeper page, cards that clearly stand out, visible borders, brighter text and a brighter brand colour.

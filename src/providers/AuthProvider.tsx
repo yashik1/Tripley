@@ -15,6 +15,8 @@ type AuthState = {
   user: User | null;
   profile: Profile | null | undefined;
   profileLoading: boolean;
+  /** When the profile above was fetched (ms; 0 before). A copy restored from the offline cache keeps its old time. */
+  profileFetchedAt: number;
   refreshProfile: () => Promise<unknown>;
   signOut: () => Promise<void>;
 };
@@ -67,6 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user: session?.user ?? null,
       profile: profileQuery.data,
       profileLoading: !!userId && profileQuery.isLoading,
+      profileFetchedAt: profileQuery.dataUpdatedAt,
       refreshProfile: () => profileQuery.refetch(),
       signOut: async () => {
         // Even if the server can't be reached, the device forgets the account.
