@@ -87,10 +87,14 @@ const inDays = (d) => new Date(Date.now() + d * 86_400_000).toISOString().slice(
     console.log('3. Ben edits the trip; he can leave it but not delete it');
     await ben.goto(`${BASE}/trip/${tripId}/settings`);
     await ben.getByTestId('settings-name').waitFor({ timeout: 15000 });
+    // While Ben's form is open, Ana adds a day to the trip. His rename mustn't undo it.
+    await db.query(`update public.trips set ends_on = $2 where id = $1`, [tripId, inDays(14)]);
     await ben.getByTestId('settings-name').fill('Kyoto & Osaka');
     await ben.getByTestId('settings-save').click();
     await ben.getByText('Saved.').waitFor({ timeout: 10000 });
-    expect((await db.query('select name from public.trips where id = $1', [tripId])).rows[0].name === 'Kyoto & Osaka', 'his change is saved');
+    const after = (await db.query('select name, starts_on::text as s, ends_on::text as e from public.trips where id = $1', [tripId])).rows[0];
+    expect(after.name === 'Kyoto & Osaka', 'his change is saved');
+    expect(after.s === inDays(10) && after.e === inDays(14), `and only his change: the day Ana added stays (${after.s} to ${after.e})`);
     expect((await ben.getByTestId('trip-delete').count()) === 0 && (await ben.getByTestId('trip-leave').count()) === 1, 'no “Delete trip” for him, “Leave trip” instead');
     expect((await ben.getByTestId('organizer-roles').count()) === 0, 'and he can’t choose co-organizers');
 
@@ -104,8 +108,8 @@ const inDays = (d) => new Date(Date.now() + d * 86_400_000).toISOString().slice(
     const copyId = /\/trip\/([0-9a-f-]{36})/.exec(ana.url())[1];
     const copy = (await db.query('select name, starts_on::text as s, ends_on::text as e from public.trips where id = $1', [copyId])).rows[0];
     expect(
-      copy.name === 'Kyoto in spring' && copy.s === inDays(100) && copy.e === inDays(103),
-      `a new trip with the new dates (${JSON.stringify(copy)}; expected ${inDays(100)} to ${inDays(103)})`,
+      copy.name === 'Kyoto in spring' && copy.s === inDays(100) && copy.e === inDays(104),
+      `a new trip with the new dates (${JSON.stringify(copy)}; expected ${inDays(100)} to ${inDays(104)})`,
     );
     const stops = (await db.query('select day::text as d, title from public.itinerary_items where trip_id = $1', [copyId])).rows;
     expect(stops.length === 1 && stops[0].d === inDays(101) && stops[0].title === 'Fushimi Inari', 'the plan, moved to them');

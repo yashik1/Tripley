@@ -20,6 +20,7 @@ import { useTripId } from '@/lib/trip-context';
 import { usePlacePhotoLookup } from '@/lib/place-photo-lookup';
 import { deviceTimeZone, timeZoneAt, timeZoneLabel } from '@/lib/timezone';
 import { TripCopyCard } from '@/components/TripCopyCard';
+import { tripDetails, tripDetailsPatch, type TripDetailsEdits } from '@/lib/trip-details';
 import { useTripData } from '@/lib/trip-hooks';
 import type { Trip } from '@/lib/types';
 import { useSharing } from '@/providers/SharingProvider';
@@ -62,13 +63,10 @@ function TripSettingsForm({
   // "Looking for a photo…" really looks (say, after a save that was offline).
   usePlacePhotoLookup(trip, isOrganizer);
   const sharing = useSharing();
-  const [name, setName] = useState(trip.name);
-  const [destination, setDestination] = useState(trip.destination ?? '');
-  const [destPoint, setDestPoint] = useState<{ lat: number; lng: number; address: string } | null>(
-    trip.destination_lat != null && trip.destination_lng != null ? { lat: trip.destination_lat, lng: trip.destination_lng, address: trip.destination ?? '' } : null,
-  );
-  const [start, setStart] = useState(trip.starts_on ?? '');
-  const [end, setEnd] = useState(trip.ends_on ?? '');
+  // Only what this person changed; everything else follows the trip as it is now (see trip-details.ts).
+  const [edits, setEdits] = useState<TripDetailsEdits>({});
+  const { name, destination, point: destPoint, start, end } = tripDetails(trip, edits);
+  const edit = (patch: TripDetailsEdits) => setEdits((e) => ({ ...e, ...patch }));
   const [busy, setBusy] = useState<string | null>(null);
   const [templateNote, setTemplateNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -98,27 +96,26 @@ function TripSettingsForm({
     }
   };
 
-  const save = () =>
-    run('save', async () => {
+  const save = async () => {
+    let done = false;
+    await run('save', async () => {
       if (!name.trim()) throw new Error('Give the trip a name.');
       if ((start && !isISODate(start)) || (end && !isISODate(end))) throw new Error('Dates should look like 2026-12-20.');
       if (start && end && end < start) throw new Error('The trip ends before it starts.');
-      const newDestination = destination.trim() || null;
+      const patch: Parameters<typeof updateTrip>[1] = tripDetailsPatch(edits);
+      const placeChanged = edits.place !== undefined && patch.destination !== (trip.destination ?? null);
       // A destination picked on the map sets the time zone reminders use.
       const pointZone = destPoint && (destPoint.lat !== trip.destination_lat || destPoint.lng !== trip.destination_lng) ? timeZoneAt(destPoint.lat, destPoint.lng) : null;
-      await updateTrip(id, {
-        name: name.trim(),
-        destination: newDestination,
-        destination_lat: destPoint?.lat ?? null,
-        destination_lng: destPoint?.lng ?? null,
-        starts_on: start || null,
-        ends_on: end || null,
-        ...(pointZone && pointZone !== trip.timezone ? { timezone: pointZone } : {}),
-      });
+      if (pointZone && pointZone !== trip.timezone) patch.timezone = pointZone;
+      if (Object.keys(patch).length) await updateTrip(id, patch);
       // A new destination gets a new photo (unless the organizer chose the illustration).
-      if (newDestination !== (trip.destination ?? null) && !trip.place_photo_off) await refreshPlacePhoto({ ...trip, destination: newDestination });
+      if (placeChanged && !trip.place_photo_off) await refreshPlacePhoto({ ...trip, destination: patch.destination ?? null });
       setSaved(true);
+      done = true;
     });
+    // Saved (and reloaded, unless that failed): the form shows the trip again, with nothing left over to save twice.
+    if (done) setEdits({});
+  };
 
   if (!isOrganizer) {
     return (
@@ -232,28 +229,22 @@ function TripSettingsForm({
         <Text variant="caption" faint>Sets the trip’s colours and cover art, and suggests packing, scavenger-hunt and bucket-list ideas. Everyone on the trip sees it.</Text>
       </Card>
       <Card>
-        <Field label="Trip name" value={name} onChangeText={setName} maxLength={80} testID="settings-name" />
+        <Field label="Trip name" value={name} onChangeText={(text) => edit({ name: text })} maxLength={80} testID="settings-name" />
         <PlaceField
           label="Destination"
           testID="settings-destination"
           scope="area"
           value={destination}
-          onChangeText={(text) => {
-            setDestination(text);
-            setDestPoint(null);
-          }}
-          onPick={(r) => {
-            setDestination(r.short.slice(0, 80));
-            setDestPoint({ lat: r.lat, lng: r.lng, address: r.address });
-          }}
+          onChangeText={(text) => edit({ place: { destination: text, point: null } })}
+          onPick={(r) => edit({ place: { destination: r.short.slice(0, 80), point: { lat: r.lat, lng: r.lng, address: r.address } } })}
           found={!!destPoint}
           placeholder="Search a town, region or country"
           maxLength={80}
         />
         <FoundNote found={destPoint} typed={destination} />
         <Row gap={space.md} align="flex-start">
-          <DateTimeField mode="date" label="Starts" value={start} onChangeText={setStart} style={{ flex: 1 }} testID="settings-start" />
-          <DateTimeField mode="date" label="Ends" value={end} onChangeText={setEnd} min={start || undefined} style={{ flex: 1 }} testID="settings-end" />
+          <DateTimeField mode="date" label="Starts" value={start} onChangeText={(v) => edit({ dates: { start: v, end } })} style={{ flex: 1 }} testID="settings-start" />
+          <DateTimeField mode="date" label="Ends" value={end} onChangeText={(v) => edit({ dates: { start, end: v } })} min={start || undefined} style={{ flex: 1 }} testID="settings-end" />
         </Row>
         {isOrganizer && active ? (
           <Button
