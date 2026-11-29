@@ -59,7 +59,7 @@ export default function SignUp() {
   }
 
   return (
-    <AuthLayout title="Create your account" subtitle="Save your trips, bills and balances, and log in from any device.">
+    <AuthLayout tab="sign-up" title="Create your account" subtitle="Save your trips, bills and balances, and log in from any device.">
       {hasAuth('google') ? (
         <Stack gap={space.sm}>
           <Button title="Continue with Google" kind="secondary" onPress={google} loading={googleBusy} testID="signup-google" />

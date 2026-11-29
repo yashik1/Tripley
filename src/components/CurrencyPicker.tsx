@@ -41,7 +41,7 @@ export function CurrencyPicker({
           borderRadius: 12,
           borderWidth: 1,
           borderColor: t.border,
-          backgroundColor: t.surface,
+          backgroundColor: t.field,
           paddingHorizontal: space.md,
           justifyContent: 'center',
           opacity: disabled ? 0.6 : 1,

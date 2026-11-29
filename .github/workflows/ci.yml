@@ -42,6 +42,8 @@ jobs:
         run: npm run -s functions:check
       - name: Lint
         run: npx eslint .
+      - name: Browser test files parse (fails fast, before the 15-minute browser run)
+        run: for f in tests/e2e/*.cjs; do node --check "$f" || exit 1; done
       - name: Dependency advisories (fails on high or critical)
         run: npm audit --audit-level=high
       - name: Secret scan (gitleaks, rules in .gitleaks.toml)

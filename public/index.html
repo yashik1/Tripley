@@ -31,6 +31,17 @@
       body {
         overflow: hidden;
       }
+      /* The page colour before the app has loaded (the app then follows your Appearance setting). */
+      html,
+      body {
+        background-color: #F3F7F6;
+      }
+      @media (prefers-color-scheme: dark) {
+        html,
+        body {
+          background-color: #08121A;
+        }
+      }
       /* These styles make the root element full-height */
       #root {
         display: flex;

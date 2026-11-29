@@ -10,6 +10,7 @@ export {
   isPaletteKey,
   PALETTE_KEYS,
   PALETTES,
+  tints,
   type AppearancePref,
   type PaletteKey,
   type Theme,

@@ -237,6 +237,12 @@ async function addEqualBill(page, tripId, title, total, opts = {}) {
 
     console.log('8. Ana adds her IBAN; Cleo pays her with a SEPA QR code');
     await ana.goto(`${BASE}/profile`);
+    // Payment methods are a dropdown: nothing is listed until she adds one.
+    await ana.getByTestId('payment-none').waitFor({ timeout: 15000 });
+    expect((await ana.getByTestId('handle-upi').count()) === 0, 'no payment fields until she picks one');
+    await ana.getByTestId('add-payment-method').click();
+    await ana.getByTestId('method-sepa').click();
+    expect((await ana.getByTestId('payment-method-list').count()) === 0 && (await ana.getByTestId('payment-sepa').count()) === 1, 'the dropdown adds the bank transfer and closes');
     await ana.getByTestId('handle-iban').fill('DE89 3704 0044 0532 0130 00');
     await ana.getByTestId('handle-iban_name').fill('Ana Costa');
     await ana.getByTestId('save-profile').click();

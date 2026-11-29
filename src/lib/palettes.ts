@@ -8,75 +8,98 @@
 // them stays readable (WCAG AA); the brighter teal is for accents and progress.
 export const light = {
   scheme: 'light' as 'light' | 'dark',
-  bg: '#F7F8F5',
+  bg: '#F3F7F6',
   surface: '#FFFFFF',
-  surfaceAlt: '#EEF2EF',
-  border: '#E5EBE8',
-  text: '#172B3A',
-  textMuted: '#5F707B',
-  textFaint: '#6C7B85',
+  surfaceAlt: '#E9F1EE',
+  /** Text fields and pickers. */
+  field: '#FFFFFF',
+  border: '#D6E1DD',
+  text: '#11263A',
+  textMuted: '#485B67',
+  textFaint: '#5C6E79',
   primary: '#117C78',
   primaryPressed: '#0D6663',
   primaryText: '#FFFFFF',
-  primarySoft: '#E6F5F2',
-  accent: '#18A999',
-  coral: '#FF806E',
+  primarySoft: '#E0F4F0',
+  accent: '#14B8A6',
+  coral: '#FF7A66',
   coralText: '#B4422F',
-  coralSoft: '#FFE8E3',
-  yellow: '#F5C451',
+  coralSoft: '#FFE6E0',
+  yellow: '#F7C043',
   yellowText: '#8A6206',
-  yellowSoft: '#FDF3D7',
-  sky: '#4C8DF6',
-  skySoft: '#E3EEFF',
+  yellowSoft: '#FEF1CF',
+  sky: '#3D82F5',
+  skySoft: '#E0ECFF',
   danger: '#C93B3B',
-  dangerSoft: '#FBE7E7',
+  dangerSoft: '#FBE5E5',
   success: '#1F8A4C',
-  successSoft: '#E1F4E8',
+  successSoft: '#DDF3E5',
   warning: '#A36A0F',
-  warningSoft: '#FCF1DC',
-  overlay: 'rgba(23,43,58,0.45)',
+  warningSoft: '#FCEFD6',
+  overlay: 'rgba(17,38,58,0.45)',
   /** Soft elevation for cards (CSS box-shadow syntax, supported on iOS, Android and web). */
-  shadow: '0px 1px 2px rgba(23,43,58,0.05), 0px 6px 16px rgba(23,43,58,0.06)',
-  shadowRaised: '0px 2px 4px rgba(23,43,58,0.06), 0px 12px 28px rgba(23,43,58,0.10)',
+  shadow: '0px 1px 2px rgba(17,38,58,0.06), 0px 8px 20px rgba(17,38,58,0.08)',
+  shadowRaised: '0px 2px 4px rgba(17,38,58,0.07), 0px 14px 32px rgba(17,38,58,0.12)',
+  /** A soft glow in the brand colour under main buttons (set per palette by buildTheme). */
+  glow: '',
 };
 
+// Dark: a deep page with cards that clearly stand out, visible borders, bright
+// text and a bright brand colour, so the app doesn't look flat at night.
 export const dark: typeof light = {
   scheme: 'dark',
-  bg: '#0E181D',
-  surface: '#152329',
-  surfaceAlt: '#1D2F36',
-  border: '#27393F',
-  text: '#EEF3F2',
-  textMuted: '#A2B2B7',
-  textFaint: '#7D8E94',
-  primary: '#2EC4B2',
-  primaryPressed: '#25A999',
+  bg: '#08121A',
+  surface: '#162A33',
+  surfaceAlt: '#1E3740',
+  field: '#1E3740',
+  border: '#2E4A55',
+  text: '#F3F8F8',
+  textMuted: '#B4C5CB',
+  textFaint: '#8EA1A8',
+  primary: '#35D8C4',
+  primaryPressed: '#2BC0AE',
   primaryText: '#03201D',
-  primarySoft: '#123B37',
-  accent: '#2EC4B2',
-  coral: '#FF8F7E',
-  coralText: '#FFAB9E',
-  coralSoft: '#3D2420',
-  yellow: '#F5C451',
-  yellowText: '#F5C451',
-  yellowSoft: '#3A3118',
-  sky: '#7AABFF',
-  skySoft: '#1B2B45',
-  danger: '#EF6B6B',
-  dangerSoft: '#3A1D1D',
-  success: '#4CC27D',
-  successSoft: '#163323',
-  warning: '#E3A43A',
-  warningSoft: '#3A2D15',
+  primarySoft: '#103F3A',
+  accent: '#5EEAD4',
+  coral: '#FF8A75',
+  coralText: '#FFB1A3',
+  coralSoft: '#442620',
+  yellow: '#FFCF5C',
+  yellowText: '#FFD66E',
+  yellowSoft: '#3F3318',
+  sky: '#82B4FF',
+  skySoft: '#1B2F50',
+  danger: '#FF7373',
+  dangerSoft: '#431F1F',
+  success: '#55D88C',
+  successSoft: '#133B26',
+  warning: '#F2B24C',
+  warningSoft: '#403016',
   overlay: 'rgba(0,0,0,0.6)',
-  shadow: '0px 1px 2px rgba(0,0,0,0.35)',
-  shadowRaised: '0px 6px 20px rgba(0,0,0,0.45)',
+  shadow: '0px 1px 2px rgba(0,0,0,0.4), 0px 8px 24px rgba(0,0,0,0.28)',
+  shadowRaised: '0px 2px 4px rgba(0,0,0,0.4), 0px 14px 36px rgba(0,0,0,0.5)',
+  glow: '',
 };
 
 /** Brand colours for places with no theme (map markers, app icon, manifest). */
 export const brand = { teal: '#117C78', brightTeal: '#18A999', coral: '#FF806E', yellow: '#F5C451', ink: '#172B3A' };
 
 export type Theme = typeof light;
+
+/**
+ * Colour pairs (an icon or letter, and its tint) to tell things apart at a
+ * glance: teal, coral, yellow, sky. Light mode uses the darker text shades so
+ * each stays readable on its tint (tests/unit/theme.test.ts).
+ */
+export function tints(t: Theme): { fg: string; soft: string }[] {
+  const night = t.scheme === 'dark';
+  return [
+    { fg: t.primary, soft: t.primarySoft },
+    { fg: night ? t.coral : t.coralText, soft: t.coralSoft },
+    { fg: night ? t.yellow : t.yellowText, soft: t.yellowSoft },
+    { fg: night ? t.sky : '#2D6FD6', soft: t.skySoft },
+  ];
+}
 
 // ------------------------------------------------------------------ palettes
 
@@ -96,7 +119,7 @@ const accent = (primary: string, primaryPressed: string, primaryText: string, pr
 });
 
 export const PALETTES: Record<PaletteKey, { label: string; light: Accent; dark: Accent }> = {
-  teal: { label: 'Teal', light: accent('#117C78', '#0D6663', '#FFFFFF', '#E6F5F2', '#18A999'), dark: accent('#2EC4B2', '#25A999', '#03201D', '#123B37', '#2EC4B2') },
+  teal: { label: 'Teal', light: accent('#117C78', '#0D6663', '#FFFFFF', '#E0F4F0', '#14B8A6'), dark: accent('#35D8C4', '#2BC0AE', '#03201D', '#103F3A', '#5EEAD4') },
   ocean: { label: 'Ocean', light: accent('#1D5FBF', '#174D9C', '#FFFFFF', '#E6EEFB', '#3B82F6'), dark: accent('#6AA8FF', '#4F8FEF', '#04162E', '#15294A', '#6AA8FF') },
   sunset: { label: 'Sunset', light: accent('#B9420E', '#97350B', '#FFFFFF', '#FDEDE2', '#F97316'), dark: accent('#FF9A5C', '#F07F3C', '#2A1204', '#3D2414', '#FF9A5C') },
   forest: { label: 'Forest', light: accent('#2E7533', '#245C28', '#FFFFFF', '#E7F3E7', '#43A047'), dark: accent('#6CCB74', '#52B35B', '#062008', '#173322', '#6CCB74') },
@@ -110,13 +133,20 @@ export const isPaletteKey = (v: unknown): v is PaletteKey => typeof v === 'strin
 export type AppearancePref = 'system' | 'light' | 'dark';
 export const isAppearancePref = (v: unknown): v is AppearancePref => v === 'system' || v === 'light' || v === 'dark';
 
+/** #RRGGBB as rgba() with an alpha. */
+function withAlpha(hex: string, alpha: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${alpha})`;
+}
+
 const built = new Map<string, Theme>();
 /** The full set of colours for a scheme and palette (the same object each time, so it's safe in hook deps). */
 export function buildTheme(scheme: 'light' | 'dark', palette: PaletteKey = 'teal'): Theme {
   const key = `${scheme}:${palette}`;
   let theme = built.get(key);
   if (!theme) {
-    theme = { ...(scheme === 'dark' ? dark : light), ...PALETTES[palette][scheme] };
+    const colours = PALETTES[palette][scheme];
+    theme = { ...(scheme === 'dark' ? dark : light), ...colours, glow: `0px 6px 20px ${withAlpha(colours.primary, scheme === 'dark' ? 0.32 : 0.28)}` };
     built.set(key, theme);
   }
   return theme;

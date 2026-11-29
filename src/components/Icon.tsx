@@ -19,6 +19,7 @@ const ICONS = {
   check: ['checkmark', 'check'],
   close: ['xmark', 'close'],
   chevron: ['chevron.right', 'chevron_right'],
+  chevronDown: ['chevron.down', 'expand_more'],
   sparkles: ['sparkles', 'auto_awesome'],
   directions: ['arrow.triangle.turn.up.right.diamond', 'directions'],
   logout: ['rectangle.portrait.and.arrow.right', 'logout'],

@@ -50,7 +50,7 @@ export function DateTimeField({
           borderRadius: radius.md,
           borderWidth: 1,
           borderColor: error ? t.danger : t.border,
-          backgroundColor: t.surface,
+          backgroundColor: t.field,
           paddingLeft: space.md,
           paddingRight: space.xs,
         }}>

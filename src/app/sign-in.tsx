@@ -222,6 +222,7 @@ export default function SignIn() {
 
   return (
     <AuthLayout
+      tab={showPassword ? 'log-in' : undefined}
       title={showPassword ? 'Log in' : 'Welcome to Tripley'}
       subtitle={showPassword ? 'Welcome back. Your trips are waiting.' : 'See where your friends are on the trip and split bills without the maths.'}>
       {passwordForm}

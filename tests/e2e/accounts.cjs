@@ -71,6 +71,14 @@ async function latestEmailTo(address) {
     await phone.getByText('Know where everyone is. Split every bill fairly.').waitFor();
     await shot(phone, 'landing-phone');
     await phone.screenshot({ path: `${SHOTS}/landing-phone-full.png`, fullPage: true });
+    expect(await phone.getByTestId('nav-login').isVisible(), 'Log in is in the top bar on a phone');
+    // Both forms start with a Log in | Sign up switch.
+    await phone.getByTestId('nav-signup').click();
+    await phone.getByTestId('tab-login').click();
+    await phone.getByTestId('login-submit').waitFor({ timeout: 10000 });
+    await phone.getByTestId('tab-signup').click();
+    await phone.getByTestId('signup-submit').waitFor({ timeout: 10000 });
+    ok('the sign-up and log-in forms switch at the top');
     const a = await newPage(browser, { deviceScaleFactor: 2 });
     await a.goto(BASE);
     await a.getByText('Everything a group trip needs').waitFor();

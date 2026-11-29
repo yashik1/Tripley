@@ -96,7 +96,7 @@ export function PlaceField({
           borderRadius: radius.md,
           borderWidth: 1,
           borderColor: found ? t.primary : t.border,
-          backgroundColor: t.surface,
+          backgroundColor: t.field,
           paddingHorizontal: space.md,
         }}>
         <Icon name="search" size={18} color={t.textMuted} />

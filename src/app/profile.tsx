@@ -9,7 +9,8 @@ import { CalendarCard } from '@/components/CalendarLink';
 import { CurrencyPicker } from '@/components/CurrencyPicker';
 import { Icon } from '@/components/Icon';
 import { LegalLinks } from '@/components/Legal';
-import { Avatar, Banner, Button, Card, Field, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
+import { PaymentMethods } from '@/components/PaymentMethods';
+import { Avatar, Banner, Button, Card, Field, Loading, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
 import { isAppAdmin, isPro, updateProfile } from '@/lib/api';
 import { queuedCount } from '@/lib/outbox';
 import { hasAuth } from '@/lib/auth-methods';
@@ -22,23 +23,15 @@ import { useAccount } from '@/lib/queries';
 import { useAuth } from '@/providers/AuthProvider';
 import { space, useTheme } from '@/theme';
 
-const HANDLE_FIELDS: { key: keyof PaymentHandles; label: string; placeholder: string; group: string }[] = [
-  { key: 'upi', label: 'UPI ID (also opens PhonePe, Paytm, GPay)', placeholder: 'name@okhdfcbank', group: 'India' },
-  { key: 'venmo', label: 'Venmo username', placeholder: 'maya-r', group: 'United States' },
-  { key: 'zelle', label: 'Zelle email or phone', placeholder: 'maya@example.com', group: 'United States' },
-  { key: 'cashapp', label: 'Cash App $cashtag', placeholder: 'mayar', group: 'United States' },
-  { key: 'iban', label: 'IBAN (for a SEPA QR code)', placeholder: 'DE89 3704 0044 0532 0130 00', group: 'Europe & UK' },
-  { key: 'iban_name', label: 'Name on the bank account', placeholder: 'Maya Rao', group: 'Europe & UK' },
-  { key: 'monzo', label: 'Monzo.me username', placeholder: 'mayar', group: 'Europe & UK' },
-  { key: 'revolut', label: 'Revolut @tag', placeholder: 'mayar', group: 'Europe & UK' },
-  { key: 'wise', label: 'Wise pay link name', placeholder: 'mayar', group: 'Europe & UK' },
-  { key: 'pix', label: 'Pix key (email, +55 phone, CPF or random key)', placeholder: 'maria@example.com', group: 'Brazil' },
-  { key: 'promptpay', label: 'PromptPay phone or national ID', placeholder: '081 234 5678', group: 'Thailand' },
-  { key: 'paypal', label: 'PayPal.me username', placeholder: 'mayar', group: 'Anywhere' },
-  { key: 'other', label: 'Other (bank details, etc.)', placeholder: 'Account number, sort code…', group: 'Anywhere' },
-];
-
 export default function Profile() {
+  const { profile, profileLoading } = useAuth();
+  // The form starts from your saved profile, so wait for it: opening /profile directly can be quicker
+  // than the profile, and saving an empty form would wipe your payment details.
+  if (!profile && profileLoading) return <Loading />;
+  return <ProfileForm key={profile?.id ?? 'none'} />;
+}
+
+function ProfileForm() {
   const t = useTheme();
   const qc = useQueryClient();
   // Only the Tripley team sees the admin page link.
@@ -108,25 +101,7 @@ export default function Profile() {
         <Text variant="caption" muted>
           Shown to people on your trips when they settle up, so their payment app opens with the amount filled in.
         </Text>
-        {[...new Set(HANDLE_FIELDS.map((f) => f.group))].map((group) => (
-          <Card key={group}>
-            <Text variant="caption" muted style={{ fontWeight: '600' }}>{group}</Text>
-            {HANDLE_FIELDS.filter((f) => f.group === group).map((f) => (
-              <Field
-                key={f.key}
-                label={f.label}
-                testID={`handle-${f.key}`}
-                value={handles[f.key] ?? ''}
-                onChangeText={(v) => setHandles((h) => ({ ...h, [f.key]: v }))}
-                placeholder={f.placeholder}
-                autoCapitalize={f.key === 'iban' ? 'characters' : f.key === 'iban_name' ? 'words' : 'none'}
-                autoCorrect={false}
-                multiline={f.key === 'other'}
-                error={f.key === 'iban' && (handles.iban ?? '').trim() && !isValidIban(handles.iban) ? 'That IBAN doesn’t look right. Check the digits.' : null}
-              />
-            ))}
-          </Card>
-        ))}
+        <PaymentMethods handles={handles} onChange={setHandles} currency={currency} />
       </Stack>
 
       <Card onPress={() => router.push('/passport')} accessibilityLabel="My Travel Passport" testID="profile-passport">

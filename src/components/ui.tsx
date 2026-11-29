@@ -2,7 +2,7 @@
  * Tripley's small UI kit: consistent spacing, type and colors in light and dark mode.
  */
 import { Image } from 'expo-image';
-import { Children, useContext, type ReactNode } from 'react';
+import { Children, useContext, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -70,7 +70,9 @@ export function Screen({
         <View style={{ flex: 1 }}>{content}</View>
       )}
       {footer ? (
-        <View style={[styles.footer, { borderTopColor: t.border, backgroundColor: t.surface }]}>{footer}</View>
+        <View style={[styles.footer, { borderTopColor: t.border, backgroundColor: t.surface }]}>
+          <View style={{ width: '100%', maxWidth: width >= 1024 ? 960 : 720, alignSelf: 'center', gap: space.sm }}>{footer}</View>
+        </View>
       ) : null}
     </SafeAreaView>
   );
@@ -231,7 +233,7 @@ export function Button({
         styles.button,
         small && styles.buttonSmall,
         { backgroundColor: bg, borderColor: border },
-        kind === 'primary' && !inactive && { boxShadow: t.shadow },
+        kind === 'primary' && !inactive && { boxShadow: t.glow },
         pressed && !inactive && { opacity: 0.85, transform: [{ scale: 0.98 }] },
         inactive && { opacity: 0.5 },
         style,
@@ -267,18 +269,21 @@ export function IconButton({
   label,
   color,
   size = 22,
+  testID,
 }: {
   icon: IconName;
   onPress: () => void;
   label: string;
   color?: string;
   size?: number;
+  testID?: string;
 }) {
   const t = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      testID={testID}
       hitSlop={10}
       onPress={onPress}
       style={({ pressed }) => [{ padding: 6, opacity: pressed ? 0.6 : 1 }]}>
@@ -295,15 +300,26 @@ export function Field({
   ...input
 }: TextInputProps & { label?: string; hint?: string; error?: string | null; style?: StyleProp<ViewStyle> }) {
   const t = useTheme();
+  // A brand-colour ring while you type.
+  const [focused, setFocused] = useState(false);
   return (
     <View style={[{ gap: 6 }, style]}>
       {label ? <Text variant="label" muted>{label}</Text> : null}
       <TextInput
         placeholderTextColor={t.textFaint}
         {...input}
+        onFocus={(e) => {
+          setFocused(true);
+          input.onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setFocused(false);
+          input.onBlur?.(e);
+        }}
         style={[
           styles.input,
-          { backgroundColor: t.surface, borderColor: error ? t.danger : t.border, color: t.text },
+          { backgroundColor: t.field, borderColor: error ? t.danger : focused ? t.primary : t.border, color: t.text },
+          focused && !error && { boxShadow: `0px 0px 0px 3px ${t.primarySoft}` },
           input.multiline && { minHeight: 80, textAlignVertical: 'top' },
         ]}
       />
@@ -345,7 +361,7 @@ export function Chip({
           opacity: pressed ? 0.8 : 1,
         },
       ]}>
-      <RNText style={{ color: selected ? '#fff' : t.text, fontSize: 14, fontWeight: '500' }}>{label}</RNText>
+      <RNText style={{ color: selected ? (color ? '#fff' : t.primaryText) : t.text, fontSize: 14, fontWeight: selected ? '600' : '500' }}>{label}</RNText>
     </Pressable>
   );
 }
@@ -355,7 +371,7 @@ export function Segmented<T extends string>({
   value,
   onChange,
 }: {
-  options: { value: T; label: string }[];
+  options: { value: T; label: string; testID?: string }[];
   value: T;
   onChange: (v: T) => void;
 }) {
@@ -367,11 +383,12 @@ export function Segmented<T extends string>({
         return (
           <Pressable
             key={o.value}
+            testID={o.testID}
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
             onPress={() => onChange(o.value)}
-            style={[styles.segment, active && { backgroundColor: t.surface, boxShadow: t.shadow }]}>
-            <RNText style={{ color: active ? t.text : t.textMuted, fontWeight: active ? '600' : '500' }}>{o.label}</RNText>
+            style={[styles.segment, active && { backgroundColor: t.primary, boxShadow: t.glow }]}>
+            <RNText style={{ color: active ? t.primaryText : t.textMuted, fontWeight: active ? '700' : '500' }}>{o.label}</RNText>
           </Pressable>
         );
       })}
@@ -551,11 +568,15 @@ export function LoadingOr({ error, what, onRetry, back }: { error: unknown; what
 }
 
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  const t = useTheme();
   return (
     <Row style={{ justifyContent: 'space-between', marginTop: space.sm }}>
-      <Text variant="label" muted style={{ textTransform: 'uppercase', letterSpacing: 0.6, fontSize: 12 }}>
-        {children}
-      </Text>
+      <Row gap={space.sm} style={{ flexShrink: 1 }}>
+        <View style={{ width: 4, height: 14, borderRadius: 2, backgroundColor: t.primary }} />
+        <Text variant="label" muted style={{ textTransform: 'uppercase', letterSpacing: 0.8, fontSize: 12, fontWeight: '700', flexShrink: 1 }}>
+          {children}
+        </Text>
+      </Row>
       {action}
     </Row>
   );
@@ -568,6 +589,7 @@ export function ListRow({
   right,
   onPress,
   chevron,
+  testID,
 }: {
   title: ReactNode;
   subtitle?: ReactNode;
@@ -575,6 +597,7 @@ export function ListRow({
   right?: ReactNode;
   onPress?: () => void;
   chevron?: boolean;
+  testID?: string;
 }) {
   const t = useTheme();
   const body = (
@@ -590,7 +613,7 @@ export function ListRow({
   );
   if (!onPress) return body;
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => pressed && { opacity: 0.7 }}>
+    <Pressable onPress={onPress} testID={testID} accessibilityRole="button" style={({ pressed }) => pressed && { opacity: 0.7 }}>
       {body}
     </Pressable>
   );

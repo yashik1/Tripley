@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { hasAuth } from '@/lib/auth-methods';
 import { useAuth } from '@/providers/AuthProvider';
-import { radius, space, useTheme } from '@/theme';
+import { radius, space, tints, useTheme } from '@/theme';
 import { Brand } from './AuthLayout';
 import { Icon, type IconName } from './Icon';
 import { LegalLinks } from './Legal';
@@ -181,7 +181,7 @@ export function Landing() {
               <Button title="My trips" icon="trip" small onPress={myTrips} testID="nav-trips" />
             ) : (
               <Row gap={space.sm}>
-                <Button title="Log in" kind="ghost" small onPress={logIn} testID="nav-login" />
+                <Button title="Log in" kind="secondary" small onPress={logIn} testID="nav-login" />
                 {accounts ? <Button title="Sign up" small onPress={signUp} testID="nav-signup" /> : null}
               </Row>
             )}
@@ -238,11 +238,11 @@ export function Landing() {
             <Text muted style={{ fontSize: 17 }}>No more “where are you?” texts, and no spreadsheet at the end.</Text>
           </Stack>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -space.sm }}>
-            {FEATURES.map((f) => (
+            {FEATURES.map((f, i) => (
               <View key={f.title} style={{ width: `${100 / cols}%`, padding: space.sm }}>
                 <View style={{ flex: 1, backgroundColor: t.bg, borderRadius: radius.lg, padding: space.xl, gap: space.md, borderWidth: 1, borderColor: t.border }}>
-                  <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: t.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-                    <Icon name={f.icon} size={22} color={t.primary} />
+                  <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: tints(t)[i % 4].soft, alignItems: 'center', justifyContent: 'center' }}>
+                    <Icon name={f.icon} size={22} color={tints(t)[i % 4].fg} />
                   </View>
                   <Text variant="heading">{f.title}</Text>
                   <Text muted>{f.body}</Text>

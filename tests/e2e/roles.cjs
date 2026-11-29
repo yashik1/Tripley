@@ -92,9 +92,9 @@ const inDays = (d) => new Date(Date.now() + d * 86_400_000).toISOString().slice(
     await ben.getByTestId('settings-name').fill('Kyoto & Osaka');
     await ben.getByTestId('settings-save').click();
     await ben.getByText('Saved.').waitFor({ timeout: 10000 });
-    const after = (await db.query('select name, starts_on::text as s, ends_on::text as e from public.trips where id = $1', [tripId])).rows[0];
-    expect(after.name === 'Kyoto & Osaka', 'his change is saved');
-    expect(after.s === inDays(10) && after.e === inDays(14), `and only his change: the day Ana added stays (${after.s} to ${after.e})`);
+    const renamed = (await db.query('select name, starts_on::text as s, ends_on::text as e from public.trips where id = $1', [tripId])).rows[0];
+    expect(renamed.name === 'Kyoto & Osaka', 'his change is saved');
+    expect(renamed.s === inDays(10) && renamed.e === inDays(14), `and only his change: the day Ana added stays (${renamed.s} to ${renamed.e})`);
     expect((await ben.getByTestId('trip-delete').count()) === 0 && (await ben.getByTestId('trip-leave').count()) === 1, 'no “Delete trip” for him, “Leave trip” instead');
     expect((await ben.getByTestId('organizer-roles').count()) === 0, 'and he can’t choose co-organizers');
 

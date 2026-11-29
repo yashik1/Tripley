@@ -15,7 +15,7 @@ const safeUrl = (u) => (/^https?:\/\/[^\s"'<>]+$/.test(String(u ?? '')) ? String
 
 const STYLE = `
 :root{color-scheme:light dark;--bg:#F7F5F0;--card:#FFFFFF;--ink:#172B3A;--muted:#5B6B78;--line:#E4E0D8;--teal:#117C78;--coral:#B4422F}
-@media (prefers-color-scheme:dark){:root{--bg:#0F1A22;--card:#16232D;--ink:#EEF2F4;--muted:#A3B1BC;--line:#26343F;--teal:#2EC4B2;--coral:#FFAB9E}}
+@media (prefers-color-scheme:dark){:root{--bg:#08121A;--card:#162A33;--ink:#F3F8F8;--muted:#B4C5CB;--line:#2E4A55;--teal:#35D8C4;--coral:#FFB1A3}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:720px;margin:0 auto;padding:16px 16px 48px}
 .hero{position:relative;border-radius:20px;overflow:hidden;min-height:280px;display:flex;align-items:flex-end;background:linear-gradient(135deg,#117C78,#172B3A);color:#fff}

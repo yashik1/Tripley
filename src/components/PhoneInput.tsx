@@ -106,7 +106,7 @@ export function PhoneInput({
             borderRadius: radius.md,
             borderWidth: 1,
             borderColor: t.border,
-            backgroundColor: t.surface,
+            backgroundColor: t.field,
             paddingHorizontal: space.md,
             justifyContent: 'center',
           }}>
@@ -128,7 +128,7 @@ export function PhoneInput({
             borderRadius: radius.md,
             borderWidth: 1,
             borderColor: t.border,
-            backgroundColor: t.surface,
+            backgroundColor: t.field,
             color: t.text,
             paddingHorizontal: space.md,
             fontSize: 16,

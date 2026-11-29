@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 
 import { space, useTheme } from '@/theme';
 import { Icon } from './Icon';
-import { Field, Row, Screen, Stack, Text } from './ui';
+import { Field, Row, Screen, Segmented, Stack, Text } from './ui';
 
 /** The Tripley name with its pin, linking to the home page. */
 export function Brand({ size = 20, onPress, testID }: { size?: number; onPress?: () => void; testID?: string }) {
@@ -35,8 +35,11 @@ export function Brand({ size = 20, onPress, testID }: { size?: number; onPress?:
   );
 }
 
-/** Shared frame for sign up, log in and password pages. */
-export function AuthLayout({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
+/**
+ * Shared frame for sign up, log in and password pages. `tab` adds the
+ * "Log in | Sign up" switch at the top, so both are always in plain sight.
+ */
+export function AuthLayout({ title, subtitle, tab, children }: { title: string; subtitle?: string; tab?: 'log-in' | 'sign-up'; children: ReactNode }) {
   const t = useTheme();
   return (
     <Screen edges={['top', 'bottom']}>
@@ -51,6 +54,16 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
             padding: space.xl,
             gap: space.lg,
           }}>
+          {tab ? (
+            <Segmented
+              value={tab}
+              onChange={(v) => v !== tab && router.replace(v === 'log-in' ? '/sign-in' : '/sign-up')}
+              options={[
+                { value: 'log-in', label: 'Log in', testID: 'tab-login' },
+                { value: 'sign-up', label: 'Sign up', testID: 'tab-signup' },
+              ]}
+            />
+          ) : null}
           <Stack gap={space.xs}>
             <Text variant="title">{title}</Text>
             {subtitle ? <Text muted>{subtitle}</Text> : null}
