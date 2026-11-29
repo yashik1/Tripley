@@ -13,6 +13,7 @@ All 16 items are built, tested and on the branch; the migrations are applied in 
 | M3.9 reminders | Done. Trips made earlier get a time zone when the organizer next opens them. |
 | M3.10–M3.12 stop types and document categories, group preferences, co-organizers/duplicate/archive | Done. Templates don't carry stop types yet. |
 | M4.13 safety, M4.14 desktop sidebar, M4.16 album download | Done |
+| Airport weather and Track live (29 Nov, after the brief) | Done: MET Norway forecasts at a flight's airports, and links to Flightradar24 and FlightAware. |
 | M4.15 flight status | Archived on 29 Nov: code and tests kept, not served and hidden in the app; the API.Market key was refused. The README says how to bring it back. |
 | Share a trip on social media (28 Nov, after the brief) | Done: public link and card, you pick what's shown, organizers can turn links off. |
 

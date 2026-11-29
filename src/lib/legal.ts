@@ -250,7 +250,8 @@ export const PRIVACY: LegalDoc = {
             'OpenFreeMap: the map images. It receives your IP address and the area of the map on your screen, not the location you share.',
             'Photon by komoot: address and place search. It receives what you type into a search box, a rough area to search near (such as the trip’s destination) and your IP address, not the location you share.',
             'Frankfurter: exchange rates. No personal data is sent.',
-            'MET Norway (the Norwegian Meteorological Institute): the weather forecast for packing suggestions, when a trip starts within about nine days. It receives the map point of the trip’s destination, rounded to about a kilometre, and your IP address, not the trip’s dates or the location you share.',
+            'MET Norway (the Norwegian Meteorological Institute): the weather forecast for packing suggestions, when a trip starts within about nine days, and the weather at the departure and arrival airports of a flight you’ve booked. It receives the map point of the trip’s destination or of the airport, rounded to about a kilometre, and your IP address, not the trip’s dates, the flight or the location you share.',
+            'Flightradar24 and FlightAware: when you tap “Track live” on a flight, their website opens with the flight number. Tripley sends them nothing else; their own privacy rules apply on their sites.',
             ...(CRASH_REPORTS_ON
               ? ['Sentry: crash reports. It receives the error report described above and your IP address, which it doesn’t store with the report.']
               : []),

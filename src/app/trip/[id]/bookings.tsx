@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 
 import { DocumentDetails, type DocumentDetailsValue } from '@/components/DocumentDetails';
+import { FlightExtras } from '@/components/FlightExtras';
 import { FlightStatusRow } from '@/components/FlightStatusRow';
 import { ForwardEmailsCard } from '@/components/ForwardEmails';
 import { Banner, Button, Card, Chip, LoadError, Loading, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
@@ -321,6 +322,7 @@ function BookingCard({
       </Text>
       {b.notes ? <Text variant="caption">{b.notes}</Text> : null}
       {FLIGHT_STATUS_ON && b.kind === 'flight' && !b.needs_review && flightStatusDue(b.start_day, todayISO()) ? <FlightStatusRow bookingId={b.id} title={b.title} /> : null}
+      {b.kind === 'flight' && !b.needs_review ? <FlightExtras booking={b} /> : null}
       {docs.map(docRow)}
       {b.source === 'email' && b.needs_review && mine ? (
         <View style={{ gap: space.xs }}>

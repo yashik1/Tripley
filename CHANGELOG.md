@@ -4,6 +4,7 @@ What changed, newest first. Details are in each commit; the plan is in `IMPLEMEN
 
 ## 29 November 2026
 
+- **Flights: airport weather and Track live.** Flight bookings show the weather at the departure and arrival airports at the flight's times, from MET Norway (credited; only each airport's rounded map point is sent), with a note when strong wind, thunder, snow or fog can delay flights. "Track live" opens the flight on Flightradar24 or FlightAware, from two days before until the day after. Airports are matched by code ("Lisbon (LIS)") or city from a list of 3,179 airports with scheduled flights (OurAirports, public domain, `public/airports.json`). Privacy Policy updated.
 - **Flight status archived.** The API.Market key was refused, so "Check flight status" failed on upcoming flights. The code, its typecheck and its unit tests stay; production no longer serves the `flight-status` function, the app hides the button and no longer asks the server (`EXPO_PUBLIC_FLIGHT_STATUS`, off unless "on"), and the Privacy Policy lists AeroDataBox and API.Market only in a build that has it on (updated 29 November 2026). The README says how to bring it back.
 
 ## 28 November 2026
