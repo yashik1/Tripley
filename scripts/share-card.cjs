@@ -194,10 +194,26 @@ async function fetchImage(url, allowedOrigins, fetchImpl = fetch) {
   }
 }
 
-/** The background: the first chosen photo, else the credited destination photo, else none. */
-async function pickImage(trip, allowedOrigins, fetchImpl = fetch) {
-  for (const url of (trip.photos || []).slice(0, 2)) {
-    const image = await fetchImage(url, allowedOrigins, fetchImpl);
+/** One of the link's own photos as a data URI (JPEG or PNG only; null if it can't be used). */
+async function loadedImage(loadPhoto, n) {
+  try {
+    const photo = await loadPhoto(n);
+    const type = photo && photo.status === 200 ? IMAGE_TYPES[photo.type] : null;
+    if (!type || !photo.bytes.length || photo.bytes.length > MAX_IMAGE_BYTES) return null;
+    return { href: `data:${type};base64,${Buffer.from(photo.bytes).toString('base64')}` };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The background: the first usable chosen photo (read through `loadPhoto`, which
+ * checks the link is live), else the credited destination photo, else none.
+ */
+async function pickImage(trip, loadPhoto, fetchImpl = fetch) {
+  const count = Number.isInteger(trip.photos) ? trip.photos : 0;
+  for (let n = 0; loadPhoto && n < Math.min(count, 2); n++) {
+    const image = await loadedImage(loadPhoto, n);
     if (image) return { image, credit: null };
   }
   if (trip.place_photo && trip.place_photo.url) {
@@ -208,10 +224,10 @@ async function pickImage(trip, allowedOrigins, fetchImpl = fetch) {
 }
 
 /** The card as a JPEG. */
-async function renderCard(trip, format, { allowedOrigins = [], fetchImpl = fetch } = {}) {
+async function renderCard(trip, format, { loadPhoto = null, fetchImpl = fetch } = {}) {
   const { Resvg } = require('@resvg/resvg-js');
   const jpeg = require('jpeg-js');
-  const { image, credit } = await pickImage(trip, allowedOrigins, fetchImpl);
+  const { image, credit } = await pickImage(trip, loadPhoto, fetchImpl);
   const svg = cardSvg(trip, FORMATS[format] ? format : 'og', image, credit);
   const rendered = new Resvg(svg, { font: { fontFiles: FONT_FILES, loadSystemFonts: false, defaultFontFamily: 'Inter' } }).render();
   return jpeg.encode({ data: rendered.pixels, width: rendered.width, height: rendered.height }, 84).data;

@@ -31,6 +31,9 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The whole history, so the secret scan below sees every commit, not just the latest.
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -46,8 +49,12 @@ jobs:
         run: for f in tests/e2e/*.cjs; do node --check "$f" || exit 1; done
       - name: Dependency advisories (fails on high or critical)
         run: npm audit --audit-level=high
-      - name: Secret scan (gitleaks, rules in .gitleaks.toml)
-        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.21.2 detect --source /repo --no-git --config /repo/.gitleaks.toml --redact --verbose
+      - name: Secret scan of this branch's whole history (gitleaks, rules in .gitleaks.toml)
+        # The repository belongs to the runner's user, the container runs as root: tell git it's safe.
+        run: >-
+          docker run --rm -v "$PWD:/repo"
+          -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo
+          ghcr.io/gitleaks/gitleaks:v8.21.2 detect --source /repo --config /repo/.gitleaks.toml --redact --verbose
       - name: PostgreSQL 16 for the database tests
         run: |
           if [ ! -x /usr/lib/postgresql/16/bin/initdb ]; then

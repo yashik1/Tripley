@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { intentUrl, SHARE_NETWORKS, shareText } from '../../src/lib/share-links';
+import { intentUrl, SHARE_NETWORKS, shareLinkState, shareText } from '../../src/lib/share-links';
 
 const URL_ = 'https://tripley.app/s/0123456789abcdef';
 const TEXT = 'Our trip: Lisbon & friends';
@@ -27,5 +27,16 @@ describe('share buttons', () => {
     expect(shareText('Lisbon with friends', 'Lisbon, Portugal', true)).toBe('Our trip: Lisbon with friends');
     expect(shareText('Girls’ weekend', 'Porto, Portugal', false)).toBe('Our next trip: Girls’ weekend (Porto)');
     expect(shareText('Road trip', null, true)).toBe('Our trip: Road trip');
+  });
+});
+
+describe('a public link’s state on the share screen', () => {
+  const now = new Date('2026-12-10T12:00:00Z');
+  it('turned off, expired, or live (with an end date only for an older link)', () => {
+    expect(shareLinkState({ revoked_at: '2026-12-01T00:00:00Z', expires_at: null }, now)).toEqual({ kind: 'off' });
+    expect(shareLinkState({ revoked_at: null, expires_at: '2026-12-09T00:00:00Z' }, now)).toEqual({ kind: 'expired' });
+    expect(shareLinkState({ revoked_at: null, expires_at: '2027-01-01T00:00:00Z' }, now)).toEqual({ kind: 'live', expiresAt: '2027-01-01T00:00:00Z' });
+    expect(shareLinkState({ revoked_at: null, expires_at: null }, now)).toEqual({ kind: 'live', expiresAt: null });
+    expect(shareLinkState({ revoked_at: null }, now)).toEqual({ kind: 'live', expiresAt: null });
   });
 });

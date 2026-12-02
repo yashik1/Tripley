@@ -2,7 +2,20 @@
 
 What changed, newest first. Details are in each commit; the plan is in `IMPLEMENTATION_PLAN.md` and the current state in `AUDIT_REPORT.md`.
 
-## 29 November 2026
+## 2 December 2026: security hardening (from the external review)
+
+- **Public trip links use 128-bit codes.**
+  - **New links:** codes are 32 hex characters from Postgres's cryptographically secure generator (were 16, 64 bits).
+  - **Older links:** links made before this keep working for 30 days after the update, then stop. The share screen shows when an older link stops and offers a new one.
+  - **Nothing to learn by guessing:** expired, turned-off and unknown links all look the same.
+  - **Booking-email addresses:** new addresses get 32-character tokens too, and existing ones keep working. (`20261222000000_token_hardening.sql`)
+- **Shared photos are served by the website, never as storage links.** Each photo on a public page is at `/s/<code>/photo/<n>`, and every request checks the link is still live. So turning a link off stops its photos at once, even a copied photo address. Before, they were 1-hour signed links. The Privacy Policy is updated (2 December 2026).
+- **Request limits are counted in the database.**
+  - **Shared limits:** the limits on public trip pages, their photos and cards, and calendar feeds now hold across restarts, deploys and several servers.
+  - **Hashed addresses:** visitor addresses are stored only as hashes, and deleted within a day.
+  - **Guessing:** an address that keeps asking for links that don't exist is cut off for an hour.
+  - **Trusted address:** the visitor address comes from Railway's edge (`X-Real-IP`), which was checked to replace anything a client sends. Elsewhere, forwarding headers are ignored. (`20261222000100_rate_limits.sql`, `scripts/rate-limit.cjs`)
+- **Secret scanning covers the whole Git history.** CI scans every pushed branch's history, not just the latest files. A weekly "Security" workflow scans every branch and tag. A local search of all 125 commits found only the test placeholders already allowed (AWS's documented example key and a dummy database password).
 
 - **Log in you can't miss.** Log in on the home page was a thin text link in dark mode. It's now an outlined button, and both the log-in and sign-up forms start with a "Log in | Sign up" switch.
 - **How friends can pay you is a dropdown.** The Profile no longer lists all 13 payment fields from every country. It shows the methods you use, each with a ✕ to remove it, and "Add a way to get paid" opens a list grouped by country, your usual currency's country first (`src/lib/payment-methods.ts`, `src/components/PaymentMethods.tsx`).

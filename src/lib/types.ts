@@ -611,6 +611,8 @@ export type TripShare = {
   photo_paths: string[];
   created_at: string;
   revoked_at: string | null;
+  /** Links made before the longer codes (16 characters) stop working on this date; newer links have none. */
+  expires_at: string | null;
 };
 
 export type CheckinStatus = 'safe' | 'need_help';

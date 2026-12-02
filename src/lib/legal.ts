@@ -15,7 +15,7 @@ import { parseDsn } from './crash';
 import { FLIGHT_STATUS_ON } from './features';
 import { inboxConfigured } from './inbox';
 
-export const LEGAL_UPDATED = '29 November 2026';
+export const LEGAL_UPDATED = '2 December 2026';
 
 // Crash reports and usage analytics are described only in builds that have
 // them switched on (src/lib/crash-reporting.ts, src/lib/analytics.ts).
@@ -373,7 +373,7 @@ export const PRIVACY: LegalDoc = {
       heading: 'Security',
       blocks: [
         {
-          text: 'Data is encrypted in transit (HTTPS). Database rules check on every request that you’re on a trip before showing you anything from it. Trip photos and receipts are stored privately and shown through links that expire after 10 minutes (1 hour for a photo you put on a public link, which stops working when you turn the link off). No system is perfectly secure; if a breach affects your data, we’ll tell you and the authorities where the law requires.',
+          text: 'Data is encrypted in transit (HTTPS). Database rules check on every request that you’re on a trip before showing you anything from it. Trip photos and receipts are stored privately and shown through links that expire after 10 minutes. A photo you put on a public link is shown by our own website, which checks the link each time the photo is viewed, so it stops the moment you turn the link off. No system is perfectly secure; if a breach affects your data, we’ll tell you and the authorities where the law requires.',
         },
       ],
     },

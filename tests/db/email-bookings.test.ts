@@ -41,9 +41,16 @@ afterAll(async () => {
 describe('addresses', () => {
   it('one per person per trip, made on first use and the same after', async () => {
     const a = await inbox(ana, lisbon);
-    expect(a).toMatch(/^[0-9a-f]{24}$/);
+    expect(a).toMatch(/^[0-9a-f]{32}$/);
     expect(await inbox(ana, lisbon)).toBe(a);
     expect(await inbox(ben, lisbon)).not.toBe(a);
+  });
+
+  it('an address made before the longer tokens still receives', async () => {
+    const old = 'abcdef0123456789abcdef01';
+    await db.query(`insert into public.trip_inboxes (trip_id, user_id, token) values ($1, $2, $3)`, [rome, cleo, old]);
+    expect((await claim(old, 'old-format-1')).status).toBe('ok');
+    expect((await claim('0'.repeat(31), 'bad-length')).status).toBe('unknown');
   });
 
   it('only for trips you are on; nobody reads the table', async () => {

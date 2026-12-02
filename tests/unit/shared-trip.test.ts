@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { publicLink, sharedTrip, type SharedTripDeps } from '../../supabase/functions/_shared/shared-trip.ts';
+import { sharedPhoto, sharedTrip, type SharedTripDeps } from '../../supabase/functions/_shared/shared-trip.ts';
 
 const CODE = '0123456789abcdef';
 // What shared_trip() returns for a link with the plan and two photos.
@@ -21,44 +21,32 @@ const ROW = {
 
 function deps(over: Partial<SharedTripDeps> = {}) {
   const looked: string[] = [];
-  const signed: string[][] = [];
+  const read: string[] = [];
   const d: SharedTripDeps = {
     lookup: async (code) => {
       looked.push(code);
       return code === CODE ? ROW : null;
     },
-    signPhotos: async (paths) => {
-      signed.push(paths);
-      return paths.map((p) => `https://api.example.com/storage/v1/object/sign/trip-photos/${p}?token=t`);
+    download: async (path) => {
+      read.push(path);
+      return { bytes: new Uint8Array([1, 2, 3]), type: 'image/jpeg' };
     },
     allow: () => true,
     ...over,
   };
-  return { d, looked, signed };
+  return { d, looked, read };
 }
 
 describe('the shared-trip function', () => {
-  it('a live link: what was chosen, with signed links for the chosen photos only', async () => {
-    const { d, signed } = deps();
+  it('a live link: what was chosen, and how many photos, never their storage paths or links', async () => {
+    const { d, read } = deps();
     const answer = await sharedTrip({ code: CODE.toUpperCase() }, '1.2.3.4', d);
     expect(answer.status).toBe(200);
     const trip = (answer.body as { trip: Record<string, unknown> }).trip;
-    expect(trip).toMatchObject({ code: CODE, name: 'Lisbon with friends', days: 5, stops: 3, plan: ROW.plan });
-    expect(signed).toEqual([['trip/a.jpg', 'trip/b.jpg']]);
-    expect(trip.photos).toEqual([
-      'https://api.example.com/storage/v1/object/sign/trip-photos/trip/a.jpg?token=t',
-      'https://api.example.com/storage/v1/object/sign/trip-photos/trip/b.jpg?token=t',
-    ]);
-    // The storage paths themselves aren't handed out.
-    expect(JSON.stringify(trip)).not.toContain('"trip/a.jpg"');
-  });
-
-  it('a photo that can’t be signed is left out; no photos, no signing', async () => {
-    const some = deps({ signPhotos: async (paths) => paths.map((p, i) => (i === 0 ? null : `https://x/${p}`)) });
-    expect(((await sharedTrip({ code: CODE }, 'ip', some.d)).body as { trip: { photos: string[] } }).trip.photos).toEqual(['https://x/trip/b.jpg']);
-    const none = deps({ lookup: async () => ({ ...ROW, photos: [] }) });
-    await sharedTrip({ code: CODE }, 'ip', none.d);
-    expect(none.signed).toEqual([]);
+    expect(trip).toMatchObject({ code: CODE, name: 'Lisbon with friends', days: 5, stops: 3, plan: ROW.plan, photos: 2 });
+    expect(read).toEqual([]);
+    expect(JSON.stringify(trip)).not.toContain('trip/a.jpg');
+    expect(JSON.stringify(trip)).not.toContain('token=');
   });
 
   it('only a Wikimedia destination photo', async () => {
@@ -79,10 +67,45 @@ describe('the shared-trip function', () => {
     expect((await sharedTrip({ code: CODE }, 'ip', deps({ lookup: async () => Promise.reject(new Error('down')) }).d)).status).toBe(502);
   });
 
-  it('signed links point at the public API address', () => {
-    expect(publicLink('http://kong:8000/storage/v1/object/sign/trip-photos/a.jpg?token=t', 'https://api.example.com')).toBe(
-      'https://api.example.com/storage/v1/object/sign/trip-photos/a.jpg?token=t',
-    );
-    expect(publicLink('http://kong:8000/x?token=t', null)).toBe('http://kong:8000/x?token=t');
+});
+
+describe('a shared photo', () => {
+  it('photo n of a live link, read from the private bucket each time', async () => {
+    const { d, read, looked } = deps();
+    const answer = await sharedPhoto({ code: CODE, photo: 1 }, 'ip', d);
+    expect(answer).toMatchObject({ status: 200, photo: { type: 'image/jpeg' } });
+    expect(read).toEqual(['trip/b.jpg']);
+    expect(looked).toEqual([CODE]);
+  });
+
+  it('a link that’s turned off or expired serves no photos (the database says so on every request)', async () => {
+    const off = deps({ lookup: async () => null });
+    expect((await sharedPhoto({ code: CODE, photo: 0 }, 'ip', off.d)).status).toBe(404);
+    expect(off.read).toEqual([]);
+  });
+
+  it('only the chosen photos, by number: nothing else can be named', async () => {
+    const { d, read } = deps();
+    expect((await sharedPhoto({ code: CODE, photo: 2 }, 'ip', d)).status).toBe(404);
+    expect((await sharedPhoto({ code: CODE, photo: 12 }, 'ip', d)).status).toBe(400);
+    expect((await sharedPhoto({ code: CODE, photo: -1 }, 'ip', d)).status).toBe(400);
+    expect((await sharedPhoto({ code: CODE, photo: 'trip/a.jpg' }, 'ip', d)).status).toBe(400);
+    expect((await sharedPhoto({ code: CODE, photo: 0.5 }, 'ip', d)).status).toBe(400);
+    expect(read).toEqual([]);
+  });
+
+  it('only images; a missing file is a 404 and a storage failure a 502', async () => {
+    const html = deps({ download: async () => ({ bytes: new Uint8Array([60]), type: 'text/html' }) });
+    expect((await sharedPhoto({ code: CODE, photo: 0 }, 'ip', html.d)).status).toBe(404);
+    const svg = deps({ download: async () => ({ bytes: new Uint8Array([60]), type: 'image/svg+xml' }) });
+    expect((await sharedPhoto({ code: CODE, photo: 0 }, 'ip', svg.d)).status).toBe(404);
+    const missing = deps({ download: async () => null });
+    expect((await sharedPhoto({ code: CODE, photo: 0 }, 'ip', missing.d)).status).toBe(404);
+    const broken = deps({ download: async () => Promise.reject(new Error('down')) });
+    expect((await sharedPhoto({ code: CODE, photo: 0 }, 'ip', broken.d)).status).toBe(502);
+  });
+
+  it('rate limited like the page', async () => {
+    expect((await sharedPhoto({ code: CODE, photo: 0 }, 'ip', deps({ allow: () => false }).d)).status).toBe(429);
   });
 });

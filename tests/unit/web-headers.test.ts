@@ -117,9 +117,9 @@ describe('app links (/.well-known)', () => {
 });
 
 describe('calendar links (/cal/<token>.ics)', () => {
-  const { calendarResponse, calendarAllowed, robotsTxt } = createRequire(import.meta.url)('../../scripts/serve-web.cjs') as {
+  const { calendarResponse, LIMITS, robotsTxt } = createRequire(import.meta.url)('../../scripts/serve-web.cjs') as {
     calendarResponse: (token: string, trip: string | null, origin: string, env: Record<string, string | undefined>, fetchImpl: typeof fetch) => Promise<{ status: number; body: string }>;
-    calendarAllowed: (ip: string, now?: number, limit?: number) => boolean;
+    LIMITS: Record<string, [number, number]>;
     robotsTxt: (origin: string) => string;
   };
   const token = 'a'.repeat(64);
@@ -152,11 +152,8 @@ describe('calendar links (/cal/<token>.ics)', () => {
     expect((await calendarResponse(token, null, 'https://tripley.app', {}, down)).status).toBe(503);
   });
 
-  it('a limit per address, and search engines stay out', () => {
-    const now = 1_000_000;
-    for (let i = 0; i < 3; i += 1) expect(calendarAllowed('203.0.113.9', now, 3)).toBe(true);
-    expect(calendarAllowed('203.0.113.9', now, 3)).toBe(false);
-    expect(calendarAllowed('203.0.113.9', now + 11 * 60_000, 3)).toBe(true);
+  it('a limit per address (counted in the database: tests/db/rate-limits.test.ts), and search engines stay out', () => {
+    expect(LIMITS.calendar).toEqual([60, 600]);
     expect(robotsTxt('https://tripley.app')).toContain('Disallow: /cal/');
   });
 });

@@ -108,7 +108,7 @@ Before and after screenshots are in `docs/redesign/`:
 ## 4. Partially implemented
 
 - **Shared files** in the trip detail: not built. Photos live in the feed and memories; documents such as tickets or PDFs need their own bucket and viewer.
-- **Recap sharing:** text only. Sharing selected photos would need a public copy of private images, which I didn't want to create without your decision. *Since 28 November 2026:* "Share this trip" makes a public link and card with up to 12 photos you added yourself. No public copies are made: the link hands out short-lived signed links to the photos, which stop when the link is turned off.
+- **Recap sharing:** text only. Sharing selected photos would need a public copy of private images, which I didn't want to create without your decision. *Since 28 November 2026:* "Share this trip" makes a public link and card with up to 12 photos you added yourself. No public copies are made: the website serves each photo itself, checking the link every time, so photos stop the moment the link is turned off (since 2 December 2026; before that, 1-hour signed links).
 - **Expense categories:** the money chart shows who paid and whose share, but not categories, because bills have no category yet. Adding one means changing `save_bill`.
 - **Navigation:** the brief's app-wide tabs (Home, Trips, Explore, Activity, Profile) were adapted rather than copied, to avoid duplicating screens. The home dashboard is the hub, and each trip has five tabs (Overview, Plan, Map, Feed, Money).
 - **Haptics:** not added, because it would mean a new native module and a new build.

@@ -50,3 +50,13 @@ export function shareText(name: string, destination: string | null, past: boolea
   const where = destination && !name.toLowerCase().includes(destination.split(',')[0].trim().toLowerCase()) ? ` (${destination.split(',')[0].trim()})` : '';
   return `${past ? 'Our trip' : 'Our next trip'}: ${name}${where}`;
 }
+
+/** A public link's state on the share screen. */
+export type ShareLinkState = { kind: 'off' } | { kind: 'expired' } | { kind: 'live'; expiresAt: string | null };
+
+export function shareLinkState(link: { revoked_at: string | null; expires_at?: string | null }, now: Date = new Date()): ShareLinkState {
+  if (link.revoked_at) return { kind: 'off' };
+  const ends = link.expires_at ? new Date(link.expires_at) : null;
+  if (ends && !Number.isNaN(ends.getTime()) && ends <= now) return { kind: 'expired' };
+  return { kind: 'live', expiresAt: ends && !Number.isNaN(ends.getTime()) ? link.expires_at! : null };
+}

@@ -26,6 +26,7 @@ const path = require('path');
 const brand = require('../brand.json');
 const { buildCalendar } = require('./ics.cjs');
 const { renderSharePage, renderShareMissing } = require('./share-page.cjs');
+const { clientAddress, makeLimiter } = require('./rate-limit.cjs');
 
 function originOf(u) {
   try {
@@ -123,19 +124,6 @@ function appleAppSiteAssociation(env) {
   };
 }
 
-/** Requests per IP for calendar links: plenty for calendar apps, which refresh every few hours. */
-const calendarHits = new Map();
-function calendarAllowed(ip, now = Date.now(), limit = 60, windowMs = 10 * 60_000) {
-  const hit = calendarHits.get(ip);
-  if (!hit || hit.reset <= now) {
-    if (calendarHits.size > 10_000) calendarHits.clear();
-    calendarHits.set(ip, { count: 1, reset: now + windowMs });
-    return true;
-  }
-  hit.count += 1;
-  return hit.count <= limit;
-}
-
 /**
  * /cal/<64 hex>.ics, optionally ?trip=<uuid>: the token's trips as a calendar.
  * An unknown token gets an empty calendar (nothing tells it apart).
@@ -157,20 +145,20 @@ async function calendarResponse(token, trip, origin, env = process.env, fetchImp
   return { status: 200, body: buildCalendar(list, { name, domain: brand.domain, origin }) };
 }
 
-/** Requests per IP for public trip links (a page, its card and its photos come in a few at a time). */
-const shareHits = new Map();
-function shareAllowed(ip, now = Date.now(), limit = 120, windowMs = 10 * 60_000) {
-  const hit = shareHits.get(ip);
-  if (!hit || hit.reset <= now) {
-    if (shareHits.size > 10_000) shareHits.clear();
-    shareHits.set(ip, { count: 1, reset: now + windowMs });
-    return true;
-  }
-  hit.count += 1;
-  return hit.count <= limit;
-}
+/**
+ * Request limits per visitor, counted in the database (scripts/rate-limit.cjs):
+ * [requests, seconds]. Calendar apps refresh every few hours; a shared page
+ * comes with its card and up to 12 photos; and an address that keeps asking for
+ * links that don't exist is cut off for a while, so guessing codes goes nowhere.
+ */
+const LIMITS = {
+  calendar: [60, 600],
+  share: [120, 600],
+  sharePhoto: [600, 600],
+  shareMisses: [30, 3600],
+};
 
-const SHARE_CODE = /^[0-9a-f]{16}$/;
+const SHARE_CODE = /^(?:[0-9a-f]{16}|[0-9a-f]{32})$/;
 
 /**
  * A trip's public link from the shared-trip function: { status: 200, trip },
@@ -192,10 +180,54 @@ async function fetchSharedTrip(code, env = process.env, fetchImpl = fetch) {
     if (res.status === 404) return { status: 404 };
     if (!res.ok) return { status: 502 };
     const body = await res.json();
-    return body && body.trip && body.trip.code === code ? { status: 200, trip: body.trip } : { status: 502 };
+    return body && body.trip && body.trip.code === code ? { status: 200, trip: { ...body.trip, photos: photoCount(body.trip.photos) } } : { status: 502 };
   } catch {
     return { status: 502 };
   }
+}
+
+/** How many photos a link has (0–12; anything else counts as none). */
+function photoCount(n) {
+  return Number.isInteger(n) && n > 0 ? Math.min(n, 12) : 0;
+}
+
+const SHARED_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+const MAX_SHARED_PHOTO_BYTES = 15 * 1024 * 1024;
+
+/**
+ * Photo number `n` of a public link, from the shared-trip function, which
+ * checks the link is still live each time (so a link that's turned off or
+ * expired stops showing its photos at once): { status: 200, type, bytes },
+ * { status: 404 }, or 502/503.
+ */
+async function fetchSharedPhoto(code, n, env = process.env, fetchImpl = fetch) {
+  if (!SHARE_CODE.test(code) || !Number.isInteger(n) || n < 0 || n > 11) return { status: 404 };
+  const supabase = String(env.EXPO_PUBLIC_SUPABASE_URL || '').replace(/\/+$/, '');
+  const url = env.SHARED_TRIP_URL || (supabase ? `${supabase}/functions/v1/shared-trip` : '');
+  if (!url) return { status: 503 };
+  const key = env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+  try {
+    const res = await fetchImpl(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(key ? { apikey: key } : {}) },
+      body: JSON.stringify({ code, photo: n }),
+      signal: AbortSignal.timeout(15000),
+    });
+    if (res.status === 404) return { status: 404 };
+    if (!res.ok) return { status: 502 };
+    const type = String(res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    if (!SHARED_PHOTO_TYPES.includes(type)) return { status: 502 };
+    const bytes = Buffer.from(await res.arrayBuffer());
+    if (!bytes.length || bytes.length > MAX_SHARED_PHOTO_BYTES) return { status: 502 };
+    return { status: 200, type, bytes };
+  } catch {
+    return { status: 502 };
+  }
+}
+
+/** The page's view of a link: its photos as this site's own /s/<code>/photo/<n> addresses. */
+function pageTrip(trip, origin) {
+  return { ...trip, photos: Array.from({ length: trip.photos }, (_, i) => `${origin}/s/${trip.code}/photo/${i}`) };
 }
 
 /**
@@ -212,12 +244,6 @@ function recall(map, key, ms) {
   return hit && Date.now() - hit.at < ms ? hit.value : undefined;
 }
 
-/** Where the card may fetch photos from: Wikimedia (in share-card.cjs) and our own API. */
-function cardPhotoOrigins(env = process.env) {
-  const supabase = originOf(env.EXPO_PUBLIC_SUPABASE_URL);
-  return supabase ? [supabase] : [];
-}
-
 module.exports = {
   securityHeaders,
   robotsTxt,
@@ -226,10 +252,10 @@ module.exports = {
   assetLinks,
   appleAppSiteAssociation,
   calendarResponse,
-  calendarAllowed,
-  shareAllowed,
+  LIMITS,
   fetchSharedTrip,
-  cardPhotoOrigins,
+  fetchSharedPhoto,
+  pageTrip,
 };
 
 const root = path.resolve(process.argv[2] || 'dist');
@@ -279,6 +305,78 @@ if (!fs.existsSync(index)) {
   process.exit(1);
 }
 
+const allow = makeLimiter();
+
+/** A trip's public link: its page, its card image, or one of its photos. */
+async function serveShared(req, res, [, code, isCard, photoNumber], security) {
+  const noindex = { 'X-Robots-Tag': 'noindex, nofollow' };
+  const ip = clientAddress(req);
+  const tooMany = () => res.writeHead(429, { ...security, ...noindex, 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': '600' }).end('Too many requests. Try again later.');
+  // An address that keeps asking for links that don't exist is cut off for a while.
+  if (!(await allow('share-miss', ip, ...LIMITS.shareMisses, false))) return tooMany();
+  const missed = () => allow('share-miss', ip, ...LIMITS.shareMisses).catch(() => undefined);
+
+  if (photoNumber !== undefined) {
+    if (!(await allow('share-photo', ip, ...LIMITS.sharePhoto))) return tooMany();
+    // One chosen photo, checked against the link on every request; never cached.
+    const photo = await fetchSharedPhoto(code, Number(photoNumber));
+    if (photo.status !== 200) {
+      if (photo.status === 404) await missed();
+      res.writeHead(photo.status === 404 ? 404 : 502, { ...security, ...noindex, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }).end('Not found');
+      return;
+    }
+    res
+      .writeHead(200, { ...security, ...noindex, 'Content-Type': photo.type, 'Cache-Control': 'no-store', 'Content-Length': String(photo.bytes.length) })
+      .end(req.method === 'HEAD' ? undefined : photo.bytes);
+    return;
+  }
+
+  if (!(await allow('share', ip, ...LIMITS.share))) return tooMany();
+  const params = new URL(req.url || '/', 'http://x').searchParams;
+  const format = ['og', 'square', 'story'].includes(params.get('format')) ? params.get('format') : 'og';
+  const answer = await fetchSharedTrip(code);
+  if (answer.status !== 200) {
+    const status = answer.status === 404 ? 404 : 502;
+    if (status === 404) await missed();
+    if (isCard) {
+      res.writeHead(status, { ...security, ...noindex, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }).end(status === 404 ? 'Not found' : 'Not available right now');
+      return;
+    }
+    res
+      .writeHead(status, { ...security, ...noindex, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' })
+      .end(req.method === 'HEAD' ? undefined : renderShareMissing());
+    return;
+  }
+  const trip = answer.trip;
+  if (!isCard) {
+    const origin = publicOrigin(req);
+    res
+      .writeHead(200, { ...security, ...noindex, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' })
+      .end(req.method === 'HEAD' ? undefined : renderSharePage(pageTrip(trip, origin), origin));
+    return;
+  }
+  // The same link with the same content keeps its card for 10 minutes.
+  const version = JSON.stringify([trip.name, trip.destination, trip.theme, trip.starts_on, trip.ends_on, trip.days, trip.stops, trip.place_photo && trip.place_photo.url, trip.photos]);
+  const key = `${code}:${format}`;
+  let card = recall(cardCache, key, 10 * 60_000);
+  if (!card || card.version !== version) {
+    const { renderCard } = require('./share-card.cjs');
+    card = { version, bytes: await renderCard(trip, format, { loadPhoto: (n) => fetchSharedPhoto(code, n) }) };
+    remember(cardCache, key, card, 200);
+  }
+  const download = params.get('download') === '1';
+  res
+    .writeHead(200, {
+      ...security,
+      ...noindex,
+      'Content-Type': 'image/jpeg',
+      // Asked again each time, so a card stops with its link.
+      'Cache-Control': 'no-cache',
+      'Content-Disposition': `${download ? 'attachment' : 'inline'}; filename="${brand.slug}-trip-${format}.jpg"`,
+    })
+    .end(req.method === 'HEAD' ? undefined : card.bytes);
+}
+
 const server = http.createServer((req, res) => {
     const https = req.headers['x-forwarded-proto'] === 'https';
     const security = securityHeaders(process.env, https);
@@ -300,15 +398,15 @@ const server = http.createServer((req, res) => {
     }
     const cal = /^\/cal\/([0-9a-f]{64})\.ics$/.exec(urlPath);
     if (cal) {
-      const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
-      if (!calendarAllowed(ip)) {
-        res.writeHead(429, { ...security, 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': '600' }).end('Too many requests. Try again later.');
-        return;
-      }
       const tripParam = new URL(req.url || '/', 'http://x').searchParams.get('trip');
       const trip = tripParam && /^[0-9a-f-]{36}$/i.test(tripParam) ? tripParam.toLowerCase() : null;
-      calendarResponse(cal[1], trip, publicOrigin(req))
-        .then(({ status, body }) => {
+      allow('cal', clientAddress(req), ...LIMITS.calendar)
+        .then((ok) => (ok ? calendarResponse(cal[1], trip, publicOrigin(req)) : { status: 429, body: 'Too many requests. Try again later.', retry: true }))
+        .then(({ status, body, retry }) => {
+          if (retry) {
+            res.writeHead(429, { ...security, 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': '600' }).end(body);
+            return;
+          }
           const type = status === 200 ? 'text/calendar; charset=utf-8' : 'text/plain; charset=utf-8';
           res
             .writeHead(status, { ...security, 'Content-Type': type, 'Cache-Control': 'private, max-age=900', 'X-Robots-Tag': 'noindex', 'Content-Disposition': `inline; filename="${brand.slug}.ics"` })
@@ -320,7 +418,7 @@ const server = http.createServer((req, res) => {
       return;
     }
     // A trip's public link: its page, or its card image.
-    const shared = /^\/s\/([0-9a-f]{16})(\/card\.jpg)?\/?$/.exec(urlPath);
+    const shared = /^\/s\/([0-9a-f]{32}|[0-9a-f]{16})(?:(\/card\.jpg)|\/photo\/(\d{1,2}))?\/?$/.exec(urlPath);
     if (!shared && (urlPath === '/s' || urlPath.startsWith('/s/'))) {
       res
         .writeHead(404, { ...security, 'X-Robots-Tag': 'noindex, nofollow', 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' })
@@ -328,60 +426,10 @@ const server = http.createServer((req, res) => {
       return;
     }
     if (shared) {
-      const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
-      const noindex = { 'X-Robots-Tag': 'noindex, nofollow' };
-      if (!shareAllowed(ip)) {
-        res.writeHead(429, { ...security, ...noindex, 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': '600' }).end('Too many requests. Try again later.');
-        return;
-      }
-      const [, code, isCard] = shared;
-      const params = new URL(req.url || '/', 'http://x').searchParams;
-      const format = ['og', 'square', 'story'].includes(params.get('format')) ? params.get('format') : 'og';
-      fetchSharedTrip(code)
-        .then(async (answer) => {
-          if (answer.status !== 200) {
-            const status = answer.status === 404 ? 404 : 502;
-            if (isCard) {
-              res.writeHead(status, { ...security, ...noindex, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }).end(status === 404 ? 'Not found' : 'Not available right now');
-              return;
-            }
-            res
-              .writeHead(status, { ...security, ...noindex, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' })
-              .end(req.method === 'HEAD' ? undefined : renderShareMissing());
-            return;
-          }
-          const trip = answer.trip;
-          if (!isCard) {
-            res
-              .writeHead(200, { ...security, ...noindex, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' })
-              .end(req.method === 'HEAD' ? undefined : renderSharePage(trip, publicOrigin(req)));
-            return;
-          }
-          // The same link with the same content keeps its card for 10 minutes.
-          const version = JSON.stringify([trip.name, trip.destination, trip.theme, trip.starts_on, trip.ends_on, trip.days, trip.stops, trip.place_photo && trip.place_photo.url, trip.photos.length]);
-          const key = `${code}:${format}`;
-          let card = recall(cardCache, key, 10 * 60_000);
-          if (!card || card.version !== version) {
-            const { renderCard } = require('./share-card.cjs');
-            card = { version, bytes: await renderCard(trip, format, { allowedOrigins: cardPhotoOrigins() }) };
-            remember(cardCache, key, card, 200);
-          }
-          const download = params.get('download') === '1';
-          res
-            .writeHead(200, {
-              ...security,
-              ...noindex,
-              'Content-Type': 'image/jpeg',
-              // Asked again each time, so a card stops with its link.
-              'Cache-Control': 'no-cache',
-              'Content-Disposition': `${download ? 'attachment' : 'inline'}; filename="${brand.slug}-trip-${format}.jpg"`,
-            })
-            .end(req.method === 'HEAD' ? undefined : card.bytes);
-        })
-        .catch(() => {
-          if (!res.headersSent) res.writeHead(502, { ...security, ...noindex, 'Content-Type': 'text/plain; charset=utf-8' });
-          res.end('Not available right now.');
-        });
+      serveShared(req, res, shared, security).catch(() => {
+        if (!res.headersSent) res.writeHead(502, { ...security, 'X-Robots-Tag': 'noindex, nofollow', 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('Not available right now.');
+      });
       return;
     }
     if (urlPath === '/.well-known/assetlinks.json' || urlPath === '/.well-known/apple-app-site-association') {

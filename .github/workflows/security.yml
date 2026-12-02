@@ -1,0 +1,32 @@
+# Deeper security scans, weekly and on demand (Actions → Security → Run workflow):
+#  - secrets: gitleaks over the history of every branch and tag, not just the
+#    one being pushed (ci.yml scans each push's own history).
+# Findings are redacted in the log. A real one must be revoked and rotated at
+# its provider first; removing it from the code alone isn't enough.
+name: Security
+
+on:
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  secrets-all-refs:
+    name: Secret scan, all branches and tags
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Fetch every branch and tag
+        run: git fetch --force --tags origin '+refs/heads/*:refs/remotes/origin/*'
+      - name: gitleaks (rules in .gitleaks.toml)
+        run: >-
+          docker run --rm -v "$PWD:/repo"
+          -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo
+          ghcr.io/gitleaks/gitleaks:v8.21.2 detect --source /repo --config /repo/.gitleaks.toml
+          --log-opts=--all --redact --verbose

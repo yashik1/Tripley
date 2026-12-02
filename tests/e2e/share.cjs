@@ -7,7 +7,9 @@
  * Needs the web app built against a local Supabase with every migration
  * applied, the shared-trip function running (SHARED_TRIP_URL for the web
  * server), DATABASE_URL, and SUPABASE_URL with SERVICE_ROLE_KEY (to put a
- * photo in storage as the app would).
+ * photo in storage as the app would). Photos are served by the site by number
+ * and stop the moment a link is turned off; older 16-character links last 30
+ * days; repeated misses from one address are refused.
  *
  *   BASE_URL=http://localhost:8081 DATABASE_URL=... SUPABASE_URL=http://127.0.0.1:54321 SERVICE_ROLE_KEY=... node tests/e2e/share.cjs
  */
@@ -62,7 +64,7 @@ async function person(browser, name, email) {
   await page.getByTestId('home-profile').waitFor({ timeout: 20000 });
   return page;
 }
-const codeFrom = async (page) => /\/s\/([0-9a-f]{16})$/.exec((await page.getByTestId('share-url').innerText()).trim())[1];
+const codeFrom = async (page) => /\/s\/([0-9a-f]{32})$/.exec((await page.getByTestId('share-url').innerText()).trim())[1];
 
 (async () => {
   if (!process.env.DATABASE_URL) throw new Error('Set DATABASE_URL for the local database.');
@@ -111,7 +113,7 @@ const codeFrom = async (page) => /\/s\/([0-9a-f]{16})$/.exec((await page.getByTe
     await ana.getByTestId('share-create').click();
     await ana.getByTestId('share-ready').waitFor({ timeout: 15000 });
     const anaCode = await codeFrom(ana);
-    expect(/^[0-9a-f]{16}$/.test(anaCode), `a link was made (/s/${anaCode})`);
+    expect(/^[0-9a-f]{32}$/.test(anaCode), `a 128-bit link was made (/s/${anaCode})`);
     const row = (await db.query('select show_plan, show_dates, photo_paths from public.trip_shares where code = $1', [anaCode])).rows[0];
     expect(row.show_plan === true && row.show_dates === true && row.photo_paths.length === 1, 'with the plan, the dates (the trip is over) and one photo');
     await ana.getByTestId('share-card-preview').waitFor({ timeout: 15000 });
@@ -166,9 +168,11 @@ const codeFrom = async (page) => /\/s\/([0-9a-f]{16})$/.exec((await page.getByTe
     const img = visitor.getByTestId('share-photos').locator('img');
     expect((await img.count()) === 1, 'her one photo');
     const src = await img.first().getAttribute('src');
-    expect(src.includes('/storage/v1/object/sign/trip-photos/'), 'through a short-lived signed link');
+    expect(src.endsWith(`/s/${anaCode}/photo/0`) && !src.includes('storage'), 'served by this site by number, never as a storage link');
     const photoRes = await fetch(src);
     expect(photoRes.ok && (photoRes.headers.get('content-type') || '').startsWith('image/'), 'which loads');
+    expect(photoRes.headers.get('cache-control') === 'no-store', 'and isn’t kept by browsers');
+    expect((await fetch(`${BASE}/s/${anaCode}/photo/1`)).status === 404, 'only the photos she chose');
     await visitor.screenshot({ path: `${SHOTS}/02-public-page.png`, fullPage: true });
 
     console.log('4. The card, in each size');
@@ -206,6 +210,39 @@ const codeFrom = async (page) => /\/s\/([0-9a-f]{16})$/.exec((await page.getByTe
     expect(gone.status === 404 && (await gone.text()).includes('This link isn’t available'), 'his page is gone');
     expect((await fetch(`${BASE}/s/${benCode}/card.jpg`)).status === 404, 'and so is its card');
     await ana.screenshot({ path: `${SHOTS}/04-links.png`, fullPage: true });
+
+    console.log('6. Turning a link off stops its photos at once, even a copied photo address');
+    const photoUrl = `${BASE}/s/${anaCode}/photo/0`;
+    expect((await fetch(photoUrl)).status === 200, 'the photo loads while the link is on');
+    await ana.getByTestId(`share-revoke-${anaCode}`).click();
+    await ana.getByTestId(`share-link-${anaCode}`).getByText('Turned off').waitFor({ timeout: 10000 });
+    expect((await fetch(photoUrl)).status === 404, 'and not a moment after it’s turned off');
+
+    console.log('7. Older, shorter links: a last month, then gone');
+    const legacyLive = 'aaaaaaaaaaaaaaa1';
+    const legacyGone = 'aaaaaaaaaaaaaaa2';
+    await db.query(
+      `insert into public.trip_shares (trip_id, created_by, code, show_plan, expires_at) values ($1, $2, $3, true, now() + interval '20 days'), ($1, $2, $4, true, now() - interval '1 day')`,
+      [tripId, anaId, legacyLive, legacyGone],
+    );
+    expect((await fetch(`${BASE}/s/${legacyLive}`)).status === 200, 'an older link still works within its 30 days');
+    const expired = await fetch(`${BASE}/s/${legacyGone}`);
+    expect(expired.status === 404 && (await expired.text()).includes('This link isn’t available'), 'an expired one looks like it never existed');
+    await ana.reload();
+    await ana.getByTestId(`share-expiry-${legacyLive}`).waitFor({ timeout: 15000 });
+    expect((await ana.getByTestId(`share-expiry-${legacyLive}`).innerText()).includes('stops working on'), 'the app says when an older link stops, and offers a new one');
+    expect((await ana.getByTestId(`share-link-${legacyGone}`).innerText()).includes('Expired'), 'and marks the expired one');
+
+    console.log('8. Guessing codes goes nowhere: an address that keeps missing is cut off');
+    let lastStatus = 0;
+    for (let i = 0; i < 31; i += 1) lastStatus = (await fetch(`${BASE}/s/${String(i).padStart(32, 'f')}`)).status;
+    expect(lastStatus === 429, `after 30 misses, the next request is refused (${lastStatus})`);
+    expect((await fetch(`${BASE}/s/${legacyLive}`)).status === 429, 'even for a real link, for a while');
+    const counted = (await db.query(`select count(*)::int as n from public.rate_hits where bucket like 'share-miss:%'`)).rows[0].n;
+    expect(counted >= 1, 'counted in the database, so it holds across servers and restarts');
+    const raw = (await db.query(`select count(*)::int as n from public.rate_hits where bucket like '%127.0.0.1%' or bucket like '%::1%'`)).rows[0].n;
+    expect(raw === 0, 'visitor addresses are stored only as hashes');
+    await db.query(`delete from public.rate_hits where bucket like 'share%'`);
 
     expect(errors.length === 0, `no page errors${errors.length ? `: ${errors.join('; ')}` : ''}`);
     csp.assertNone();

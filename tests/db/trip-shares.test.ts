@@ -71,7 +71,7 @@ afterAll(async () => {
 describe('making a link', () => {
   it('anyone on the trip can; others can’t', async () => {
     const link = await share(ben);
-    expect(link.code).toMatch(/^[0-9a-f]{16}$/);
+    expect(link.code).toMatch(/^[0-9a-f]{32}$/);
     await expect(share(outsider)).rejects.toThrow(/Trip not found/);
     await expect(as(db, null, (q) => q('select public.create_trip_share($1, false, false, $2)', [trip, []]))).rejects.toThrow(/permission denied/);
   });
@@ -141,10 +141,40 @@ describe('what the public page shows', () => {
 
   it('nothing for an unknown, malformed or turned-off link', async () => {
     expect(await publicView('0000000000000000')).toBeNull();
+    expect(await publicView('0'.repeat(32))).toBeNull();
+    expect(await publicView('0'.repeat(24))).toBeNull();
     expect(await publicView("x' or 1=1 --")).toBeNull();
     const link = await share(ana);
     await as(db, ana, (q) => q('select public.revoke_trip_share($1)', [link.id]));
     expect(await publicView(link.code)).toBeNull();
+  });
+
+  it('codes are 128 random bits: 32 hex, all different, none repeated from the UUID layout', async () => {
+    const codes = (await db.query('select public.random_hex32() as c from generate_series(1, 400)')).rows.map((r) => r.c as string);
+    expect(codes.every((c) => /^[0-9a-f]{32}$/.test(c))).toBe(true);
+    expect(new Set(codes).size).toBe(codes.length);
+    // No fixed version or variant digits leak in: every position takes many values.
+    for (let i = 0; i < 32; i++) expect(new Set(codes.map((c) => c[i])).size).toBeGreaterThan(8);
+    await expect(as(db, ana, (q) => q('select public.random_hex32()'))).rejects.toThrow(/permission denied/);
+    await expect(as(db, null, (q) => q('select public.random_hex32()'))).rejects.toThrow(/permission denied/);
+  });
+
+  it('an old 16-character link works until it expires, then looks like it never existed', async () => {
+    const link = await share(ana);
+    const old = '0123456789abcdef';
+    await db.query(`update public.trip_shares set code = $2, expires_at = now() + interval '30 days' where id = $1`, [link.id, old]);
+    expect((await publicView(old)).name).toBeTruthy();
+    await db.query(`update public.trip_shares set expires_at = now() - interval '1 second' where id = $1`, [link.id]);
+    expect(await publicView(old)).toBeNull();
+    // Same answer as a code that was never made.
+    expect(await publicView('fedcba9876543210')).toBeNull();
+  });
+
+  it('a new link has no end date until it is turned off', async () => {
+    const link = await share(ana);
+    const row = (await db.query('select expires_at from public.trip_shares where id = $1', [link.id])).rows[0];
+    expect(row.expires_at).toBeNull();
+    expect(await publicView(link.code)).not.toBeNull();
   });
 
   it('only the service role can read it', async () => {

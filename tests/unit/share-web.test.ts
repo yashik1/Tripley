@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 const req = createRequire(import.meta.url);
 const { renderSharePage, renderShareMissing } = req('../../scripts/share-page.cjs');
 const { cardSvg, renderCard, wrapText, dateRange, summaryLine, fetchImage, FORMATS } = req('../../scripts/share-card.cjs');
-const { fetchSharedTrip, robotsTxt, shareAllowed, cardPhotoOrigins } = req('../../scripts/serve-web.cjs');
+const { fetchSharedTrip, fetchSharedPhoto, pageTrip, robotsTxt, LIMITS } = req('../../scripts/serve-web.cjs');
+const { clientAddress, bucketFor, memoryCounter, makeLimiter } = req('../../scripts/rate-limit.cjs');
 const jpeg = req('jpeg-js');
 
 const CODE = '0123456789abcdef';
@@ -23,9 +24,10 @@ const TRIP = {
     { day: 1, date: '2026-12-10', stops: ['Sunset at <Miradouro>'] },
     { day: 2, date: null, stops: [] },
   ],
-  photos: [] as string[],
+  photos: 0,
   shared_at: '2026-11-28T10:00:00Z',
 };
+const CODE32 = '0123456789abcdef0123456789abcdef';
 
 describe('the public page', () => {
   const html = renderSharePage(TRIP, 'https://tripley.app');
@@ -51,11 +53,16 @@ describe('the public page', () => {
     expect(html).toContain('<a href="https://commons.wikimedia.org/wiki/File:Lisbon.jpg" rel="noopener">Wikimedia Commons</a>');
   });
 
-  it('the chosen photos, only from http(s) addresses; the first one leads (then no destination credit)', () => {
-    const withPhotos = renderSharePage({ ...TRIP, photos: ['https://api.example.com/sign/a.jpg?token=1', 'javascript:alert(1)'] }, 'https://tripley.app');
-    expect(withPhotos).toContain('<img src="https://api.example.com/sign/a.jpg?token=1" alt="">');
-    expect(withPhotos).not.toContain('javascript:');
+  it('the chosen photos come from this site, by number, never as storage links; the first one leads', () => {
+    const page = pageTrip({ ...TRIP, code: CODE32, photos: 2 }, 'https://tripley.app');
+    expect(page.photos).toEqual([`https://tripley.app/s/${CODE32}/photo/0`, `https://tripley.app/s/${CODE32}/photo/1`]);
+    const withPhotos = renderSharePage(page, 'https://tripley.app');
+    expect(withPhotos).toContain(`<img src="https://tripley.app/s/${CODE32}/photo/0" alt="">`);
+    expect(withPhotos).toContain(`<img src="https://tripley.app/s/${CODE32}/photo/1" alt="" loading="lazy">`);
+    expect(withPhotos).not.toContain('storage/v1');
     expect(withPhotos).not.toContain('Wikimedia Commons</a>');
+    // Only http(s) addresses ever reach the page.
+    expect(renderSharePage({ ...TRIP, photos: ['javascript:alert(1)'] }, 'https://tripley.app')).not.toContain('javascript:');
   });
 
   it('a page for a link that was turned off', () => {
@@ -86,6 +93,21 @@ describe('the card', () => {
     expect(dateRange(null, null)).toBeNull();
     expect(summaryLine({ ...TRIP, starts_on: null, ends_on: null })).toBe('5 days · 3 stops');
     expect(summaryLine({ ...TRIP, starts_on: null, ends_on: null, days: 1, stops: 1 })).toBe('1 day · 1 stop');
+  });
+
+  it('the card reads the link’s own photos through the link (JPEG or PNG), else does without', async () => {
+    const tiny = Buffer.from(jpeg.encode({ data: Buffer.alloc(2 * 2 * 4, 200), width: 2, height: 2 }, 80).data);
+    const asked: number[] = [];
+    const bytes = await renderCard({ ...TRIP, place_photo: null, photos: 2 }, 'og', {
+      loadPhoto: async (n: number) => {
+        asked.push(n);
+        return n === 0 ? { status: 200, type: 'image/webp', bytes: Buffer.from([1]) } : { status: 200, type: 'image/jpeg', bytes: tiny };
+      },
+    });
+    expect(asked).toEqual([0, 1]);
+    expect(jpeg.decode(bytes, { useTArray: true }).width).toBe(1200);
+    const gone = await renderCard({ ...TRIP, place_photo: null, photos: 1 }, 'og', { loadPhoto: async () => ({ status: 404 }) });
+    expect(jpeg.decode(gone, { useTArray: true }).width).toBe(1200);
   });
 
   it('a JPEG of the right size, without a photo when none can be fetched', async () => {
@@ -141,12 +163,79 @@ describe('the web server', () => {
     expect(await fetchSharedTrip(CODE, { ...env, SHARED_TRIP_URL: 'http://localhost:8000' }, async (url: string) => ({ ok: true, status: 200, json: async () => ({ trip: { ...TRIP, url } }) }))).toMatchObject({ status: 200 });
   });
 
-  it('keeps public links out of search engines, limits requests, and fetches card photos only from its own API', () => {
+  it('keeps public links out of search engines; limits per visitor', () => {
     expect(robotsTxt('https://tripley.app')).toContain('Disallow: /s/');
-    const now = 1_000_000;
-    for (let i = 0; i < 120; i += 1) expect(shareAllowed('9.9.9.9', now)).toBe(true);
-    expect(shareAllowed('9.9.9.9', now)).toBe(false);
-    expect(shareAllowed('9.9.9.9', now + 11 * 60_000)).toBe(true);
-    expect(cardPhotoOrigins(env)).toEqual(['https://api.tripley.test']);
+    expect(LIMITS).toEqual({ calendar: [60, 600], share: [120, 600], sharePhoto: [600, 600], shareMisses: [30, 3600] });
+  });
+
+  it('a photo is asked for by number and checked by the function each time', async () => {
+    const calls: { url: string; body: unknown }[] = [];
+    const photo = (status: number, type = 'image/jpeg', size = 3) => async (url: string, init: RequestInit) => {
+      calls.push({ url, body: JSON.parse(String(init.body)) });
+      return { ok: status === 200, status, headers: new Map([['content-type', type]]), arrayBuffer: async () => new ArrayBuffer(size) };
+    };
+    expect(await fetchSharedPhoto(CODE32, 1, env, photo(200))).toMatchObject({ status: 200, type: 'image/jpeg' });
+    expect(calls[0]).toEqual({ url: 'https://api.tripley.test/functions/v1/shared-trip', body: { code: CODE32, photo: 1 } });
+    expect(await fetchSharedPhoto(CODE32, 0, env, photo(404))).toEqual({ status: 404 });
+    // Nothing but images, nothing huge, nothing outside the 12 photos or with a bad code.
+    expect(await fetchSharedPhoto(CODE32, 0, env, photo(200, 'text/html'))).toEqual({ status: 502 });
+    expect(await fetchSharedPhoto(CODE32, 0, env, photo(200, 'image/png', 16 * 1024 * 1024))).toEqual({ status: 502 });
+    const before = calls.length;
+    expect(await fetchSharedPhoto(CODE32, 12, env, photo(200))).toEqual({ status: 404 });
+    expect(await fetchSharedPhoto('../../etc', 0, env, photo(200))).toEqual({ status: 404 });
+    expect(calls.length).toBe(before);
+  });
+
+  it('the trip answer carries a photo count, not links', async () => {
+    const answer = await fetchSharedTrip(CODE, env, async () => ({ ok: true, status: 200, json: async () => ({ trip: { ...TRIP, photos: 3 } }) }));
+    expect(answer.trip.photos).toBe(3);
+    const odd = await fetchSharedTrip(CODE, env, async () => ({ ok: true, status: 200, json: async () => ({ trip: { ...TRIP, photos: ['https://x/a.jpg'] } }) }));
+    expect(odd.trip.photos).toBe(0);
+  });
+});
+
+describe('request limits', () => {
+  const req = (headers: Record<string, string>, remoteAddress = '10.0.0.5') => ({ headers, socket: { remoteAddress } });
+
+  it('behind Railway’s edge, the address it saw; anywhere else, forwarding headers are ignored', () => {
+    const railway = { RAILWAY_ENVIRONMENT: 'production' };
+    expect(clientAddress(req({ 'x-real-ip': '203.0.113.7', 'x-forwarded-for': '198.51.100.1' }), railway)).toBe('203.0.113.7');
+    expect(clientAddress(req({ 'x-forwarded-for': '198.51.100.1, 10.1.1.1' }), railway)).toBe('198.51.100.1');
+    expect(clientAddress(req({ 'x-real-ip': '203.0.113.7', 'x-forwarded-for': '198.51.100.1' }), {})).toBe('10.0.0.5');
+    expect(clientAddress(req({ 'x-real-ip': '203.0.113.7' }), { RAILWAY_ENVIRONMENT: 'production', TRUST_PROXY: '0' })).toBe('10.0.0.5');
+    expect(clientAddress(req({ 'x-envoy-external-address': '1.1.1.1' }), railway)).toBe('10.0.0.5');
+  });
+
+  it('buckets hold a hash, never the address', () => {
+    const b = bucketFor('share', '203.0.113.7');
+    expect(b).toMatch(/^share:[0-9a-f]{32}$/);
+    expect(b).not.toContain('203.0.113.7');
+    expect(bucketFor('share', '203.0.113.8')).not.toBe(b);
+  });
+
+  it('counts in the database, with the visitor’s hashed bucket', async () => {
+    const asked: unknown[][] = [];
+    const allow = makeLimiter({ env: {}, query: async (_sql: string, params: unknown[]) => (asked.push(params), { rows: [{ ok: asked.length <= 2 }] }) });
+    expect(await allow('share', '203.0.113.7', 2, 600)).toBe(true);
+    expect(await allow('share', '203.0.113.7', 2, 600)).toBe(true);
+    expect(await allow('share', '203.0.113.7', 2, 600)).toBe(false);
+    expect(asked[0]).toEqual([bucketFor('share', '203.0.113.7'), 2, 600, true]);
+  });
+
+  it('if the database is out of reach, still limits (in memory), and says so once', async () => {
+    const logged: unknown[] = [];
+    const allow = makeLimiter({ env: {}, query: async () => Promise.reject(new Error('down')), log: (e: unknown) => logged.push(e) });
+    expect(await allow('share', 'x', 2, 600)).toBe(true);
+    expect(await allow('share', 'x', 2, 600)).toBe(true);
+    expect(await allow('share', 'x', 2, 600)).toBe(false);
+    expect(logged).toHaveLength(1);
+  });
+
+  it('the in-memory count: a window, then a fresh one; checking without counting', () => {
+    const count = memoryCounter();
+    expect(count('b', 1, 600, true, 1000)).toBe(true);
+    expect(count('b', 1, 600, false, 1000)).toBe(false);
+    expect(count('b', 1, 600, true, 1000)).toBe(false);
+    expect(count('b', 1, 600, true, 1000 + 601_000)).toBe(true);
   });
 });

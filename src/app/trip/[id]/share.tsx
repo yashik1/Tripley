@@ -21,7 +21,7 @@ import { errorMessage } from '@/lib/errors';
 import { formatDate, todayISO } from '@/lib/format';
 import { keys, usePhotoUrl, useTripShares } from '@/lib/queries';
 import { saveBytesFile, shareImageFile } from '@/lib/save-file';
-import { INSTAGRAM_URL, intentUrl, SHARE_NETWORKS, shareText } from '@/lib/share-links';
+import { INSTAGRAM_URL, intentUrl, SHARE_NETWORKS, shareLinkState, shareText } from '@/lib/share-links';
 import { useTripId } from '@/lib/trip-context';
 import { useTripData } from '@/lib/trip-hooks';
 import { tripStatus } from '@/lib/trip-status';
@@ -32,6 +32,7 @@ const MAX_PHOTOS = 12;
 type CardFormat = 'story' | 'square';
 
 export default function ShareTrip() {
+  const t = useTheme();
   const id = useTripId();
   const qc = useQueryClient();
   const { trip, me, nameOf, isOrganizer } = useTripData(id);
@@ -121,7 +122,9 @@ export default function ShareTrip() {
         <Stack gap={space.sm} testID="share-links">
           <SectionTitle>{isOrganizer ? 'Public links on this trip' : 'Your public links'}</SectionTitle>
           {isOrganizer ? <Text variant="caption" muted>As an organizer you see everyone’s links and can turn any of them off.</Text> : null}
-          {others.map((l) => (
+          {others.map((l) => {
+            const st = shareLinkState(l);
+            return (
             <Card key={l.id} testID={`share-link-${l.code}`}>
               <Row gap={space.sm} style={{ alignItems: 'center' }}>
                 <View style={{ flex: 1 }}>
@@ -131,9 +134,14 @@ export default function ShareTrip() {
                       .filter(Boolean)
                       .join(' · ')}
                   </Text>
+                  {st.kind === 'live' && st.expiresAt ? (
+                    <Text variant="caption" color={t.warning} testID={`share-expiry-${l.code}`}>
+                      {`An older, shorter link: it stops working on ${formatDate(st.expiresAt.slice(0, 10))}. Make a new one above to keep sharing.`}
+                    </Text>
+                  ) : null}
                 </View>
-                {l.revoked_at ? (
-                  <Text variant="caption" muted>Turned off</Text>
+                {st.kind !== 'live' ? (
+                  <Text variant="caption" muted>{st.kind === 'off' ? 'Turned off' : 'Expired'}</Text>
                 ) : (
                   <Row gap={space.xs}>
                     <Button title="Copy" icon="copy" kind="ghost" small onPress={() => void Clipboard.setStringAsync(shareUrl(l.code))} />
@@ -154,8 +162,9 @@ export default function ShareTrip() {
                 )}
               </Row>
             </Card>
-          ))}
-          <Text variant="caption" faint>A link you turn off stops working straight away. Leaving the trip turns off your links.</Text>
+            );
+          })}
+          <Text variant="caption" faint>A link you turn off stops working straight away, photos included. Leaving the trip turns off your links.</Text>
         </Stack>
       ) : null}
     </Screen>
