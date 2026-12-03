@@ -1,10 +1,11 @@
 /**
- * A trip at a glance: the destination header, who's coming, what's next,
- * planning progress (from real data), quick actions and a summary of every
- * part of the trip with a way into each.
+ * A trip at a glance: the destination header, who's coming, what the trip is
+ * waiting on from you ("Needs you"), quick actions and parts that suit where
+ * the trip is (planning, coming up, on now, over: src/lib/attention.ts), and
+ * a summary of every part of the trip with a way into each.
  */
-import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { router, type Href } from 'expo-router';
+import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, RefreshControl, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/Icon';
@@ -16,13 +17,15 @@ import { usePlacePhotoLookup } from '@/lib/place-photo-lookup';
 import { useTripTimeZoneFill } from '@/lib/use-trip-timezone';
 import { summarizeForUser, computePairBalances } from '@/lib/balances';
 import { formatMoney } from '@/lib/currency';
-import { formatDate, formatDateRange, todayISO } from '@/lib/format';
+import { firstName, formatDate, formatDateRange, todayISO } from '@/lib/format';
 import { rsvpSummary, timeRange } from '@/lib/itinerary';
 import { useAvailability, useBookings, useStays, useChallenges, useFeed, useItinerary, usePlaces, usePolls, useRsvps, useSettlements, useShareRows, useSuggestions, useTasks, useTripOverview } from '@/lib/queries';
 import { packingStep, progress as taskProgress } from '@/lib/preparation';
 import { pollIsOpen } from '@/lib/group-decisions';
 import { sortBookings } from '@/lib/documents';
 import { ActivityRow } from '@/components/ActivityRow';
+import { NeedsYou } from '@/components/NeedsYou';
+import { attentionItems, overviewLayout, type OverviewSection, type QuickActionKey } from '@/lib/attention';
 import { useTripId } from '@/lib/trip-context';
 import { useTripData } from '@/lib/trip-hooks';
 import { planningSteps, tripStatus } from '@/lib/trip-status';
@@ -89,6 +92,188 @@ export default function TripOverview() {
     cover: () => router.push(`/trip/${id}/settings`),
   };
   const dates = formatDateRange(trip.starts_on, trip.ends_on);
+  const layout = overviewLayout(status.kind, { active, pickingDates: !!trip.date_window_start && !trip.starts_on });
+  type Tone = 'primary' | 'coral' | 'yellow' | 'sky';
+  const tones: Record<Tone, { color: string; soft: string }> = {
+    primary: { color: t.primary, soft: t.primarySoft },
+    coral: { color: t.coralText, soft: t.coralSoft },
+    yellow: { color: t.yellowText, soft: t.yellowSoft },
+    sky: { color: t.sky, soft: t.skySoft },
+  };
+  // The quick actions each phase offers (overviewLayout picks which).
+  const actions: Record<QuickActionKey, { icon: IconName; label: string; tone: Tone; href: Href; testID: string }> = {
+    plan: { icon: 'calendar', label: 'Add a plan', tone: 'primary', href: `/trip/${id}/plan/new`, testID: 'overview-add-plan' },
+    bill: { icon: 'bills', label: 'Add a bill', tone: 'coral', href: `/trip/${id}/bill/new`, testID: 'overview-add-bill' },
+    pin: { icon: 'pin', label: 'Pin a place', tone: 'yellow', href: `/trip/${id}/map`, testID: 'overview-pin' },
+    invite: { icon: 'personAdd', label: 'Invite', tone: 'sky', href: `/trip/${id}/invite`, testID: 'overview-invite' },
+    dates: { icon: 'calendar', label: 'Pick dates', tone: 'primary', href: `/trip/${id}/dates`, testID: 'overview-dates' },
+    prepare: { icon: 'checklist', label: 'Packing list', tone: 'yellow', href: `/trip/${id}/prepare`, testID: 'overview-packing' },
+    post: { icon: 'camera', label: 'Post a photo', tone: 'primary', href: `/trip/${id}/post/new`, testID: 'overview-post' },
+    whos_where: { icon: 'map', label: 'Who’s where', tone: 'sky', href: `/trip/${id}/map`, testID: 'overview-whos-where' },
+    safety: { icon: 'shield', label: 'Check in', tone: 'yellow', href: `/trip/${id}/safety`, testID: 'overview-check-in' },
+    settle: { icon: 'wallet', label: 'Settle up', tone: 'primary', href: `/trip/${id}/balances`, testID: 'overview-settle' },
+    memories: { icon: 'photo', label: 'Memories', tone: 'yellow', href: `/trip/${id}/memories`, testID: 'overview-recap' },
+    share: { icon: 'share', label: 'Share the trip', tone: 'sky', href: `/trip/${id}/share`, testID: 'overview-share-action' },
+  };
+  // What the trip is waiting on from you. "Pick your dates" has its own card above, with the group's answers.
+  const needs = attentionItems({
+    tripId: id,
+    me,
+    today,
+    now: openedAt,
+    phase: status.kind,
+    active,
+    trip,
+    polls: polls.data ?? [],
+    items: itinerary.data ?? [],
+    rsvps: rsvps.data ?? [],
+    availability: availability.data ?? [],
+    bookings: bookings.data ?? [],
+    settlements: settlements.data ?? [],
+    tasks: tasks.data ?? [],
+    bedMissing: myBedMissing,
+    myNetMinor: myNet,
+    nameOf: (userId) => firstName(members.find((m) => m.user_id === userId)?.profile.display_name || 'Friend'),
+  }).filter((x) => x.kind !== 'dates');
+  // Each part of the overview, shown in the order that suits the trip's phase (overviewLayout).
+  const sections: Record<OverviewSection, ReactNode> = {
+    // What's next
+    next: (
+      <Stack gap={space.sm}>
+        <SectionTitle>What’s next</SectionTitle>
+        {upcoming.length === 0 ? (
+          <Card onPress={active ? () => router.push(`/trip/${id}/plan/new`) : undefined}>
+            <Row gap={space.md}>
+              <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.skySoft, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="idea" size={20} color={t.sky} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text variant="label">{active ? 'Nothing planned yet' : 'The trip is over'}</Text>
+                <Text variant="caption" muted>{active ? 'Add a museum slot, a dinner booking or a day trip.' : 'Have a look back at the plan and the photos.'}</Text>
+              </View>
+            </Row>
+          </Card>
+        ) : (
+          upcoming.map((item) => {
+            const r = rsvpSummary(rsvps.data ?? [], item.id, me);
+            return (
+              <Card key={item.id} onPress={() => router.push({ pathname: '/trip/[id]/plan/[itemId]', params: { id, itemId: item.id } })}>
+                <Row gap={space.md}>
+                  <View style={{ width: 56, alignItems: 'center', backgroundColor: t.primarySoft, borderRadius: radius.md, paddingVertical: 6 }}>
+                    <Text variant="caption" color={t.primary} style={{ fontWeight: '700' }}>{item.day === today ? 'Today' : formatDate(item.day)}</Text>
+                    <Text variant="caption" color={t.primary}>{timeRange(item)?.split(' – ')[0] ?? 'Any time'}</Text>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text variant="label" numberOfLines={1}>{item.title}</Text>
+                    <Text variant="caption" muted numberOfLines={1}>
+                      {[item.place_name, r.going.length ? `${r.going.length} going` : null, r.mine ? null : 'Are you in?'].filter(Boolean).join(' · ')}
+                    </Text>
+                  </View>
+                  <Icon name="chevron" size={16} color={t.textFaint} />
+                </Row>
+              </Card>
+            );
+          })
+        )}
+      </Stack>
+    ),
+    // During or after the trip: the recap
+    memories: (
+      <Card onPress={() => router.push(`/trip/${id}/memories`)} accessibilityLabel="Trip memories" testID="overview-memories" style={{ backgroundColor: t.yellowSoft, borderColor: t.yellowSoft }}>
+        <Row gap={space.md}>
+          <Text style={{ fontSize: 28 }}>📖</Text>
+          <View style={{ flex: 1 }}>
+            <Text variant="label" color={t.yellowText}>{status.kind === 'completed' ? 'Trip memories' : 'The trip so far'}</Text>
+            <Text variant="caption" muted>Photos, highlights and what the group decided, ready to share.</Text>
+          </View>
+          <Icon name="chevron" size={16} color={t.textFaint} />
+        </Row>
+      </Card>
+
+    ),
+    // Countdown and preparation
+    prepare: (
+      <Card onPress={() => router.push(`/trip/${id}/prepare`)} accessibilityLabel="Get ready: packing list and group tasks" testID="overview-prepare">
+        <Row gap={space.md}>
+          <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.coralSoft, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="checklist" size={22} color={t.coralText} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text variant="label">
+              {status.kind === 'upcoming' && status.daysToGo ? `${status.daysToGo} ${status.daysToGo === 1 ? 'day' : 'days'} to go: get ready` : 'Get ready'}
+            </Text>
+            <Text variant="caption" muted>
+              {packing.total ? `Packing ${packing.done}/${packing.total}` : 'Start your packing list'}
+              {groupTasks.total ? ` · Group tasks ${groupTasks.done}/${groupTasks.total}` : ''}
+            </Text>
+          </View>
+          <Icon name="chevron" size={16} color={t.textFaint} />
+        </Row>
+      </Card>
+
+    ),
+    // Safety: emergency numbers, check-ins, your safety card
+    safety: (
+      <Card onPress={() => router.push(`/trip/${id}/safety`)} accessibilityLabel="Safety: emergency numbers and check-ins" testID="overview-safety">
+        <Row gap={space.md}>
+          <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.skySoft, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="shield" size={22} color={t.sky} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text variant="label">Safety</Text>
+            <Text variant="caption" muted>Emergency numbers, “Everyone OK?” check-ins, your insurance and contact</Text>
+          </View>
+          <Icon name="chevron" size={16} color={t.textFaint} />
+        </Row>
+      </Card>
+
+    ),
+    // Share on social media: a public link and a card, showing only what you pick
+    share: (
+      <Card onPress={() => router.push(`/trip/${id}/share`)} accessibilityLabel="Share this trip on social media" testID="overview-share">
+        <Row gap={space.md}>
+          <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.coralSoft, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="share" size={22} color={t.coralText} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text variant="label">Share this trip</Text>
+            <Text variant="caption" muted>Post it to Instagram, or share it anywhere. You pick what’s shown.</Text>
+          </View>
+          <Icon name="chevron" size={16} color={t.textFaint} />
+        </Row>
+      </Card>
+    ),
+    // Planning progress
+    progress: (
+      <Card testID="planning-progress">
+        <Row style={{ justifyContent: 'space-between' }}>
+          <Text variant="heading">Getting ready</Text>
+          <Text variant="heading" color={t.primary}>{progress.percent}%</Text>
+        </Row>
+        <ProgressBar value={progress.percent} label={`Planning ${progress.done} of ${progress.steps.length} done`} />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
+          {progress.steps.map((s) => (
+            <Pressable
+              key={s.key}
+              disabled={s.done || !fixStep[s.key] || (!isOrganizer && (s.key === 'dates' || s.key === 'cover'))}
+              onPress={fixStep[s.key]}
+              accessibilityRole="button"
+              accessibilityState={{ checked: s.done }}
+              style={{
+                flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill,
+                backgroundColor: s.done ? t.primarySoft : t.surface, borderWidth: 1, borderColor: s.done ? t.primarySoft : t.border,
+              }}>
+              <Text variant="caption" color={s.done ? t.primary : t.textMuted} style={{ fontWeight: '600' }}>
+                {s.done ? '✓ ' : '○ '}
+                {s.label}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      </Card>
+
+    ),
+  };
 
   return (
     <Screen
@@ -184,151 +369,23 @@ export default function TripOverview() {
         </Row>
       </Card>
 
-      {/* What's next */}
-      <Stack gap={space.sm}>
-        <SectionTitle>What’s next</SectionTitle>
-        {upcoming.length === 0 ? (
-          <Card onPress={active ? () => router.push(`/trip/${id}/plan/new`) : undefined}>
-            <Row gap={space.md}>
-              <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.skySoft, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name="idea" size={20} color={t.sky} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text variant="label">{active ? 'Nothing planned yet' : 'The trip is over'}</Text>
-                <Text variant="caption" muted>{active ? 'Add a museum slot, a dinner booking or a day trip.' : 'Have a look back at the plan and the photos.'}</Text>
-              </View>
-            </Row>
-          </Card>
-        ) : (
-          upcoming.map((item) => {
-            const r = rsvpSummary(rsvps.data ?? [], item.id, me);
-            return (
-              <Card key={item.id} onPress={() => router.push({ pathname: '/trip/[id]/plan/[itemId]', params: { id, itemId: item.id } })}>
-                <Row gap={space.md}>
-                  <View style={{ width: 56, alignItems: 'center', backgroundColor: t.primarySoft, borderRadius: radius.md, paddingVertical: 6 }}>
-                    <Text variant="caption" color={t.primary} style={{ fontWeight: '700' }}>{item.day === today ? 'Today' : formatDate(item.day)}</Text>
-                    <Text variant="caption" color={t.primary}>{timeRange(item)?.split(' – ')[0] ?? 'Any time'}</Text>
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text variant="label" numberOfLines={1}>{item.title}</Text>
-                    <Text variant="caption" muted numberOfLines={1}>
-                      {[item.place_name, r.going.length ? `${r.going.length} going` : null, r.mine ? null : 'Are you in?'].filter(Boolean).join(' · ')}
-                    </Text>
-                  </View>
-                  <Icon name="chevron" size={16} color={t.textFaint} />
-                </Row>
-              </Card>
-            );
-          })
-        )}
-      </Stack>
+      {/* What the trip is waiting on from you */}
+      <NeedsYou items={needs} />
 
-      {/* After (or during) the trip: the recap */}
-      {status.kind === 'completed' || status.kind === 'ongoing' ? (
-        <Card onPress={() => router.push(`/trip/${id}/memories`)} accessibilityLabel="Trip memories" testID="overview-memories" style={{ backgroundColor: t.yellowSoft, borderColor: t.yellowSoft }}>
-          <Row gap={space.md}>
-            <Text style={{ fontSize: 28 }}>📖</Text>
-            <View style={{ flex: 1 }}>
-              <Text variant="label" color={t.yellowText}>{status.kind === 'completed' ? 'Trip memories' : 'The trip so far'}</Text>
-              <Text variant="caption" muted>Photos, highlights and what the group decided, ready to share.</Text>
-            </View>
-            <Icon name="chevron" size={16} color={t.textFaint} />
-          </Row>
-        </Card>
-      ) : null}
-
-      {/* Countdown and preparation */}
-      {status.kind === 'upcoming' || status.kind === 'planning' || status.kind === 'ongoing' ? (
-        <Card onPress={() => router.push(`/trip/${id}/prepare`)} accessibilityLabel="Get ready: packing list and group tasks" testID="overview-prepare">
-          <Row gap={space.md}>
-            <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.coralSoft, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="checklist" size={22} color={t.coralText} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text variant="label">
-                {status.kind === 'upcoming' && status.daysToGo ? `${status.daysToGo} ${status.daysToGo === 1 ? 'day' : 'days'} to go: get ready` : 'Get ready'}
-              </Text>
-              <Text variant="caption" muted>
-                {packing.total ? `Packing ${packing.done}/${packing.total}` : 'Start your packing list'}
-                {groupTasks.total ? ` · Group tasks ${groupTasks.done}/${groupTasks.total}` : ''}
-              </Text>
-            </View>
-            <Icon name="chevron" size={16} color={t.textFaint} />
-          </Row>
-        </Card>
-      ) : null}
-
-      {/* Safety: emergency numbers, check-ins, your safety card */}
-      {status.kind !== 'completed' ? (
-        <Card onPress={() => router.push(`/trip/${id}/safety`)} accessibilityLabel="Safety: emergency numbers and check-ins" testID="overview-safety">
-          <Row gap={space.md}>
-            <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.skySoft, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="shield" size={22} color={t.sky} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text variant="label">Safety</Text>
-              <Text variant="caption" muted>Emergency numbers, “Everyone OK?” check-ins, your insurance and contact</Text>
-            </View>
-            <Icon name="chevron" size={16} color={t.textFaint} />
-          </Row>
-        </Card>
-      ) : null}
-
-      {/* Share on social media: a public link and a card, showing only what you pick */}
-      <Card onPress={() => router.push(`/trip/${id}/share`)} accessibilityLabel="Share this trip on social media" testID="overview-share">
-        <Row gap={space.md}>
-          <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.coralSoft, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="share" size={22} color={t.coralText} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text variant="label">Share this trip</Text>
-            <Text variant="caption" muted>Post it to Instagram, or share it anywhere. You pick what’s shown.</Text>
-          </View>
-          <Icon name="chevron" size={16} color={t.textFaint} />
-        </Row>
-      </Card>
-
-      {/* Planning progress */}
-      {status.kind !== 'completed' ? (
-        <Card testID="planning-progress">
-          <Row style={{ justifyContent: 'space-between' }}>
-            <Text variant="heading">Getting ready</Text>
-            <Text variant="heading" color={t.primary}>{progress.percent}%</Text>
-          </Row>
-          <ProgressBar value={progress.percent} label={`Planning ${progress.done} of ${progress.steps.length} done`} />
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
-            {progress.steps.map((s) => (
-              <Pressable
-                key={s.key}
-                disabled={s.done || !fixStep[s.key] || (!isOrganizer && (s.key === 'dates' || s.key === 'cover'))}
-                onPress={fixStep[s.key]}
-                accessibilityRole="button"
-                accessibilityState={{ checked: s.done }}
-                style={{
-                  flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill,
-                  backgroundColor: s.done ? t.primarySoft : t.surface, borderWidth: 1, borderColor: s.done ? t.primarySoft : t.border,
-                }}>
-                <Text variant="caption" color={s.done ? t.primary : t.textMuted} style={{ fontWeight: '600' }}>
-                  {s.done ? '✓ ' : '○ '}
-                  {s.label}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        </Card>
-      ) : null}
-
-      {/* Quick actions */}
-      {active ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-          <QuickAction icon="calendar" label="Add a plan" color={t.primary} soft={t.primarySoft} onPress={() => router.push(`/trip/${id}/plan/new`)} testID="overview-add-plan" />
-          <QuickAction icon="bills" label="Add a bill" color={t.coralText} soft={t.coralSoft} onPress={() => router.push(`/trip/${id}/bill/new`)} testID="overview-add-bill" />
-          <QuickAction icon="pin" label="Pin a place" color={t.yellowText} soft={t.yellowSoft} onPress={() => router.push(`/trip/${id}/map`)} />
-          <QuickAction icon="personAdd" label="Invite" color={t.sky} soft={t.skySoft} onPress={() => router.push(`/trip/${id}/invite`)} />
+      {/* Quick actions for this part of the trip */}
+      {!active ? <Banner tone="info" icon="calendar">This trip has ended. Everything is still here to look back on and settle up.</Banner> : null}
+      {layout.actions.length ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }} testID={`overview-actions-${status.kind}`}>
+          {layout.actions.map((key) => {
+            const a = actions[key];
+            return <QuickAction key={key} icon={a.icon} label={a.label} color={tones[a.tone].color} soft={tones[a.tone].soft} onPress={() => router.push(a.href)} testID={a.testID} />;
+          })}
         </View>
-      ) : (
-        <Banner tone="info" icon="calendar">This trip has ended. Everything is still here to look back on and settle up.</Banner>
-      )}
+      ) : null}
+
+      {layout.sections.map((key) => (
+        <Fragment key={key}>{sections[key]}</Fragment>
+      ))}
 
       {/* Latest from the group */}
       {latest.length > 0 ? (

@@ -90,8 +90,9 @@ const roomText = (page, room) => page.getByTestId(`room-${room}`).innerText();
 
     console.log('3. Friends pick their beds; the overview nudges whoever has none');
     await ben.goto(`${BASE}/trip/${tripId}/overview`);
-    await ben.getByText('Pick your bed').waitFor({ timeout: 15000 });
-    ok('Ben’s overview says to pick a bed');
+    await ben.getByTestId('needs-pick_bed').waitFor({ timeout: 15000 });
+    expect((await ben.getByTestId('needs-pick_bed').innerText()).includes('Pick your bed'), 'Ben’s “Needs you” says to pick a bed');
+    expect((await ben.getByRole('button', { name: /^Rooms: .*Pick your bed/ }).count()) === 1, 'and so does the Rooms tile');
     await ben.goto(`${BASE}/trip/${tripId}/stays`);
     await ben.getByTestId('room-pick-Big room').click();
     await ben.getByTestId('room-leave-Big room').waitFor({ timeout: 10000 });

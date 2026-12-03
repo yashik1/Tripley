@@ -1,10 +1,11 @@
 /**
  * The shared plan: Today / Day 1 / Day 2…, each day's stops in order, who's
- * going, and a warning when two stops overlap.
+ * going, and a warning when two stops overlap. Today's stops show as done,
+ * on now or next (in the trip's time zone), with free time between stops.
  */
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
 import { TripCalendarButton } from '@/components/CalendarLink';
@@ -19,6 +20,7 @@ import { formatDate, todayISO } from '@/lib/format';
 import { defaultDay, findConflicts, planDays, RSVP_OPTIONS, rsvpSummary, stopKindInfo, timeRange } from '@/lib/itinerary';
 import { discardQueuedStop, usePlanOutbox } from '@/lib/plan-outbox';
 import { keys, useItinerary, usePlaces, useRsvps } from '@/lib/queries';
+import { dayTimeline, formatMinutes, localNow, type TimelineEntry } from '@/lib/timeline';
 import { useTripId } from '@/lib/trip-context';
 import { useTripData } from '@/lib/trip-hooks';
 import type { ItineraryItem, RsvpStatus } from '@/lib/types';
@@ -43,6 +45,13 @@ export default function PlanTab() {
   const waiting = usePlanOutbox(me, id).filter((q) => q.input.day === selected);
   const conflicts = useMemo(() => findConflicts(items), [items]);
   const label = days.find((d) => d.day === selected)?.label ?? '';
+  // The clock, for done / now / next: checked every minute.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+  const timeline = dayTimeline(dayItems, selected, localNow(trip?.timezone, now));
 
   const answer = async (item: ItineraryItem, status: RsvpStatus, current: RsvpStatus | null) => {
     setError(null);
@@ -173,84 +182,112 @@ export default function PlanTab() {
             const r = rsvpSummary(rsvps.data ?? [], item.id, me);
             const clash = conflicts.get(item.id);
             const time = timeRange(item);
+            const tl = timeline.get(item.id);
             return (
-              <Card key={item.id} onPress={() => router.push({ pathname: '/trip/[id]/plan/[itemId]', params: { id, itemId: item.id } })}>
-                <View testID={`stop-${item.title}`} style={{ gap: space.xs }}>
-                  <Row gap={space.md} align="flex-start">
-                    <View style={{ width: 58 }}>
-                      <Text variant="label" color={time ? t.primary : t.textFaint}>{time ? time.split(' – ')[0] : 'Any time'}</Text>
-                      {item.ends_at ? <Text variant="caption" faint>to {time!.split(' – ')[1]}</Text> : null}
-                    </View>
-                    <View style={{ flex: 1, gap: 2 }}>
-                      <Text variant="heading" numberOfLines={2}>
-                        {stopKindInfo(item.kind) ? `${stopKindInfo(item.kind)!.emoji} ` : ''}
-                        {item.title}
-                      </Text>
-                      {item.place_name || item.address ? (
-                        <Row gap={4} align="center">
-                          <Icon name="location" size={14} color={t.textMuted} />
-                          <Text variant="caption" muted numberOfLines={1} style={{ flex: 1 }}>
-                            {item.place_name ?? item.address}
-                          </Text>
-                        </Row>
-                      ) : null}
-                      {item.cost_minor != null && item.cost_currency ? (
-                        <Text variant="caption" muted testID={`plan-cost-${item.title}`}>
-                          {formatMoney(item.cost_minor, item.cost_currency)} each{item.url ? ' · 🔗 link' : ''}
+              <Fragment key={item.id}>
+                {tl?.freeBefore ? (
+                  <View testID={`free-before-${item.title}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space.sm }}>
+                    <Icon name="clock" size={14} color={t.textFaint} />
+                    <Text variant="caption" faint>{`${formatMinutes(tl.freeBefore)} free`}</Text>
+                  </View>
+                ) : null}
+                <Card
+                  onPress={() => router.push({ pathname: '/trip/[id]/plan/[itemId]', params: { id, itemId: item.id } })}
+                  style={tl?.state === 'done' ? { opacity: 0.6 } : tl?.state === 'now' ? { borderColor: t.primary } : undefined}>
+                  <View testID={`stop-${item.title}`} style={{ gap: space.xs }}>
+                    {tl?.state ? <StopStateBadge entry={tl} testID={`stop-state-${item.title}`} /> : null}
+                    <Row gap={space.md} align="flex-start">
+                      <View style={{ width: 58 }}>
+                        <Text variant="label" color={time ? t.primary : t.textFaint}>{time ? time.split(' – ')[0] : 'Any time'}</Text>
+                        {item.ends_at ? <Text variant="caption" faint>to {time!.split(' – ')[1]}</Text> : null}
+                      </View>
+                      <View style={{ flex: 1, gap: 2 }}>
+                        <Text variant="heading" numberOfLines={2}>
+                          {stopKindInfo(item.kind) ? `${stopKindInfo(item.kind)!.emoji} ` : ''}
+                          {item.title}
                         </Text>
-                      ) : item.url ? (
-                        <Text variant="caption" muted>🔗 link</Text>
-                      ) : null}
-                      <Text variant="caption" faint>
-                        {r.going.length ? `${r.going.length} going` : 'No one’s said yet'}
-                        {r.maybe.length ? ` · ${r.maybe.length} maybe` : ''}
-                      </Text>
-                    </View>
-                  </Row>
-                  {clash ? (
-                    <Row gap={6} align="center" style={{ backgroundColor: t.warningSoft, borderRadius: radius.sm, padding: space.xs }}>
-                      <Icon name="calendar" size={14} color={t.warning} />
-                      <Text variant="caption" color={t.warning} style={{ flex: 1 }} testID="stop-clash">
-                        Overlaps with {clash.join(', ')}
-                      </Text>
-                    </Row>
-                  ) : null}
-                  {active ? (
-                    <Row gap={space.xs}>
-                      {RSVP_OPTIONS.map((o) => {
-                        const on = r.mine === o.value;
-                        return (
-                          <Pressable
-                            key={o.value}
-                            testID={`rsvp-${o.value}`}
-                            accessibilityRole="button"
-                            accessibilityState={{ selected: on }}
-                            accessibilityLabel={`${o.label} to ${item.title}`}
-                            onPress={() => answer(item, o.value, r.mine)}
-                            style={{
-                              flex: 1,
-                              minHeight: 36,
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              borderRadius: radius.sm,
-                              borderWidth: 1,
-                              borderColor: on ? t.primary : t.border,
-                              backgroundColor: on ? t.primarySoft : t.surface,
-                            }}>
-                            <Text variant="caption" color={on ? t.primary : t.textMuted} style={{ fontWeight: on ? '700' : '500' }}>
-                              {o.label}
+                        {item.place_name || item.address ? (
+                          <Row gap={4} align="center">
+                            <Icon name="location" size={14} color={t.textMuted} />
+                            <Text variant="caption" muted numberOfLines={1} style={{ flex: 1 }}>
+                              {item.place_name ?? item.address}
                             </Text>
-                          </Pressable>
-                        );
-                      })}
+                          </Row>
+                        ) : null}
+                        {item.cost_minor != null && item.cost_currency ? (
+                          <Text variant="caption" muted testID={`plan-cost-${item.title}`}>
+                            {formatMoney(item.cost_minor, item.cost_currency)} each{item.url ? ' · 🔗 link' : ''}
+                          </Text>
+                        ) : item.url ? (
+                          <Text variant="caption" muted>🔗 link</Text>
+                        ) : null}
+                        <Text variant="caption" faint>
+                          {r.going.length ? `${r.going.length} going` : 'No one’s said yet'}
+                          {r.maybe.length ? ` · ${r.maybe.length} maybe` : ''}
+                        </Text>
+                      </View>
                     </Row>
-                  ) : null}
-                </View>
-              </Card>
+                    {clash ? (
+                      <Row gap={6} align="center" style={{ backgroundColor: t.warningSoft, borderRadius: radius.sm, padding: space.xs }}>
+                        <Icon name="calendar" size={14} color={t.warning} />
+                        <Text variant="caption" color={t.warning} style={{ flex: 1 }} testID="stop-clash">
+                          Overlaps with {clash.join(', ')}
+                        </Text>
+                      </Row>
+                    ) : null}
+                    {active ? (
+                      <Row gap={space.xs}>
+                        {RSVP_OPTIONS.map((o) => {
+                          const on = r.mine === o.value;
+                          return (
+                            <Pressable
+                              key={o.value}
+                              testID={`rsvp-${o.value}`}
+                              accessibilityRole="button"
+                              accessibilityState={{ selected: on }}
+                              accessibilityLabel={`${o.label} to ${item.title}`}
+                              onPress={() => answer(item, o.value, r.mine)}
+                              style={{
+                                flex: 1,
+                                minHeight: 36,
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                borderRadius: radius.sm,
+                                borderWidth: 1,
+                                borderColor: on ? t.primary : t.border,
+                                backgroundColor: on ? t.primarySoft : t.surface,
+                              }}>
+                              <Text variant="caption" color={on ? t.primary : t.textMuted} style={{ fontWeight: on ? '700' : '500' }}>
+                                {o.label}
+                              </Text>
+                            </Pressable>
+                          );
+                        })}
+                      </Row>
+                    ) : null}
+                  </View>
+                </Card>
+              </Fragment>
             );
           })}
         </Stack>
       )}
     </Screen>
+  );
+}
+
+/** "On now", "Next · in 40 min" or "Done", above a stop on today's plan. */
+function StopStateBadge({ entry, testID }: { entry: TimelineEntry; testID: string }) {
+  const t = useTheme();
+  const look =
+    entry.state === 'now'
+      ? { text: 'On now', color: t.primaryText, bg: t.primary }
+      : entry.state === 'next'
+        ? { text: `Next · in ${formatMinutes(entry.startsIn ?? 0)}`, color: t.primary, bg: t.primarySoft }
+        : { text: '✓ Done', color: t.textMuted, bg: t.surfaceAlt };
+  return (
+    <View testID={testID} style={{ alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: look.bg }}>
+      <Text variant="caption" color={look.color} style={{ fontWeight: '700' }}>{look.text}</Text>
+    </View>
   );
 }

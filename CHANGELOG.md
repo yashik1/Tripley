@@ -2,6 +2,20 @@
 
 What changed, newest first. Details are in each commit; the plan is in `IMPLEMENTATION_PLAN.md` and the current state in `AUDIT_REPORT.md`.
 
+## 3 December 2026: trip dashboard
+
+- **"Needs you" on every trip.** The trip overview lists what the trip is waiting on from you, each opening the screen where it's done:
+  - payments someone says they sent you, to confirm (marked "Soon");
+  - a payment you sent that was marked not received (for a week);
+  - free cancellation ending within 3 days, on bookings that are yours or you're on;
+  - polls you haven't voted in (closing within 2 days: "Soon");
+  - plans in the next 2 weeks you haven't answered, not your own (tomorrow's: "Soon");
+  - bookings read from your emails to check, group tasks given to you, a bed to pick, and after the trip, settling up if you owe.
+  It's worked out from data the screen already loads, one line per kind with a count, and goes away when there's nothing (`src/lib/attention.ts`, `src/components/NeedsYou.tsx`).
+- **The overview changes with the trip.** Quick actions now sit near the top and suit where the trip is: picking dates and planning before it; packing next as it gets close; bills, photos, who's where and check-ins during it; settling up, memories and sharing after it. The parts below come in the order that matters then (planning progress first while planning, what's next first once dates are set, memories first afterwards).
+- **Today's plan as a timeline.** On the day, each stop shows "✓ Done", "On now" or "Next · in 40 min" in the trip's own time zone (checked every minute), and the plan shows free time of an hour or more between stops (`src/lib/timeline.ts`).
+- **Production file backups confirmed.** The first run by hand found Storage checks S3 signatures against its public address; fixed, then 7 files were copied and checked byte for byte, and a dry-run restore from the real backup matched all 7. The first full-history secret scan's 3 matches were made-up test values, now acknowledged one by one in `.gitleaksignore`.
+
 ## 2 December 2026: security hardening (from the external review)
 
 - **Public trip links use 128-bit codes.**
