@@ -305,7 +305,7 @@ Every night at 03:17 UTC the `backup` service (a Railway cron job, `scripts/back
   - **Why not Railway's volume backups:** they need a Pro workspace.
 - **Settings:**
   - **Database dump:** `DATABASE_URL` (as on `web`), plus `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `BACKUP_S3_REGION`, `BACKUP_S3_ACCESS_KEY_ID` and `BACKUP_S3_SECRET_ACCESS_KEY`. These are references to the bucket's own variables, such as `${{backups.ACCESS_KEY_ID}}`, so they follow a key reset.
-  - **Files:** `STORAGE_S3_ENDPOINT` (`http://${{storage.RAILWAY_PRIVATE_DOMAIN}}:${{storage.PORT}}/s3`), `STORAGE_S3_REGION` (`${{storage.REGION}}`), `STORAGE_S3_ACCESS_KEY_ID` (`${{storage.S3_PROTOCOL_ACCESS_KEY_ID}}`) and `STORAGE_S3_SECRET_ACCESS_KEY` (`${{storage.S3_PROTOCOL_ACCESS_KEY_SECRET}}`). Without them, the run backs up the database only and logs `files_skipped`.
+  - **Files:** `STORAGE_S3_ENDPOINT` (`http://${{storage.RAILWAY_PRIVATE_DOMAIN}}:${{storage.PORT}}/s3`), `STORAGE_S3_REGION` (`${{storage.REGION}}`), `STORAGE_S3_ACCESS_KEY_ID` (`${{storage.S3_PROTOCOL_ACCESS_KEY_ID}}`) `STORAGE_S3_SECRET_ACCESS_KEY` (`${{storage.S3_PROTOCOL_ACCESS_KEY_SECRET}}`) and `STORAGE_S3_PUBLIC_URL` (`${{storage.STORAGE_PUBLIC_URL}}`: Storage checks S3 signatures against its public address's host when it has one, even for requests on the private network). Without them, the run backs up the database only and logs `files_skipped`.
   - **Retention:** `BACKUP_KEEP_DAYS` (14).
   - **The service:** cron `17 3 * * *`, restart policy never, watch patterns `backup/**`, `scripts/backup.cjs`, `scripts/backup-files.cjs`, `scripts/s3.cjs`.
 - **Tested:**

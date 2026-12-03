@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 
 const req = createRequire(import.meta.url);
-const { mirrorFiles, restoreFiles, MANIFEST } = req('../../scripts/backup-files.cjs');
+const { mirrorFiles, restoreFiles, storageConfig, MANIFEST } = req('../../scripts/backup-files.cjs');
 const s3 = req('../../scripts/s3.cjs');
 
 type Obj = { bytes: Buffer; type: string; etag: string };
@@ -116,5 +116,37 @@ describe('the S3 client against Storage’s S3 endpoint', () => {
       'GET http://storage.railway.internal:5000/s3/trip-photos/trip1/a.jpg',
       'PUT http://storage.railway.internal:5000/s3/trip-photos/trip1/b.jpg',
     ]);
+  });
+});
+
+describe('signing for Storage’s public host', () => {
+  it('connects on the private network but signs for STORAGE_S3_PUBLIC_URL’s host', async () => {
+    const config = storageConfig({
+      STORAGE_S3_ENDPOINT: 'http://storage.railway.internal:5000/s3',
+      STORAGE_S3_PUBLIC_URL: 'https://api.example.test/storage/v1',
+      STORAGE_S3_REGION: 'local',
+      STORAGE_S3_ACCESS_KEY_ID: 'k',
+      STORAGE_S3_SECRET_ACCESS_KEY: 's',
+    });
+    expect(config).toMatchObject({ signingHost: 'api.example.test' });
+    let sent: { url: string; headers: Record<string, string> } | null = null;
+    const fetchImpl = async (url: string, init: { headers: Record<string, string> }) => {
+      sent = { url, headers: init.headers };
+      return new Response('<ListAllMyBucketsResult><Buckets></Buckets></ListAllMyBucketsResult>');
+    };
+    const c = s3.client({ ...config, bucket: '', urlStyle: 'path', fetchImpl });
+    await c.buckets();
+    expect(sent!.url).toBe('http://storage.railway.internal:5000/s3/');
+    // The signature a server checking against the public host works out.
+    const date = new Date(sent!.headers['x-amz-date'].replace(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z$/, '$1-$2-$3T$4:$5:$6Z'));
+    const expected = s3.signV4({ method: 'GET', host: 'api.example.test', path: '/s3/', region: 'local', accessKeyId: 'k', secretAccessKey: 's', date });
+    expect(sent!.headers.authorization).toBe(expected.authorization);
+    const privateHost = s3.signV4({ method: 'GET', host: 'storage.railway.internal:5000', path: '/s3/', region: 'local', accessKeyId: 'k', secretAccessKey: 's', date });
+    expect(sent!.headers.authorization).not.toBe(privateHost.authorization);
+  });
+
+  it('without a public URL it signs for the address it connects to; a bad URL is refused', () => {
+    expect(storageConfig({ STORAGE_S3_ENDPOINT: 'http://storage:5000/s3' })?.signingHost).toBeUndefined();
+    expect(() => storageConfig({ STORAGE_S3_ENDPOINT: 'http://storage:5000/s3', STORAGE_S3_PUBLIC_URL: 'not a url' })).toThrow(/not a URL/);
   });
 });

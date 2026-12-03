@@ -18,6 +18,8 @@
  *
  * Env: STORAGE_S3_ENDPOINT (e.g. http://storage.railway.internal:5000/s3),
  *      STORAGE_S3_REGION, STORAGE_S3_ACCESS_KEY_ID, STORAGE_S3_SECRET_ACCESS_KEY,
+ *      STORAGE_S3_PUBLIC_URL (Storage's own STORAGE_PUBLIC_URL, when it has one:
+ *      Storage then checks signatures against that host, not the private one),
  *      and the BACKUP_S3_* settings of the backup bucket.
  * Logs never include keys, and name files only by count.
  */
@@ -32,8 +34,8 @@ const backupKeyFor = (bucket, key) => `${PREFIX}objects/${bucket}/${key}`;
 const sha256 = (b) => crypto.createHash('sha256').update(b).digest('hex');
 
 /** The source side: Storage's buckets, as S3 clients (path style). */
-function storageSource({ endpoint, region, accessKeyId, secretAccessKey, fetchImpl = fetch }) {
-  const make = (bucket) => s3.client({ endpoint, bucket, region, accessKeyId, secretAccessKey, urlStyle: 'path', fetchImpl });
+function storageSource({ endpoint, region, accessKeyId, secretAccessKey, signingHost, fetchImpl = fetch }) {
+  const make = (bucket) => s3.client({ endpoint, bucket, region, accessKeyId, secretAccessKey, urlStyle: 'path', signingHost, fetchImpl });
   return { buckets: () => make('').buckets(), bucket: make };
 }
 
@@ -134,11 +136,22 @@ async function restoreFiles({ source, target, bucket = null, dryRun = false }) {
 function storageConfig(env = process.env) {
   const endpoint = (env.STORAGE_S3_ENDPOINT || '').trim();
   if (!endpoint) return null;
+  // Storage with STORAGE_PUBLIC_URL set checks signatures against that URL's host.
+  const publicUrl = (env.STORAGE_S3_PUBLIC_URL || '').trim();
+  let signingHost;
+  if (publicUrl) {
+    try {
+      signingHost = new URL(publicUrl).host;
+    } catch {
+      throw new Error('STORAGE_S3_PUBLIC_URL is not a URL.');
+    }
+  }
   return {
     endpoint,
     region: (env.STORAGE_S3_REGION || 'local').trim(),
     accessKeyId: (env.STORAGE_S3_ACCESS_KEY_ID || '').trim(),
     secretAccessKey: (env.STORAGE_S3_SECRET_ACCESS_KEY || '').trim(),
+    signingHost,
   };
 }
 

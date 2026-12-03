@@ -66,16 +66,21 @@ function parseBuckets(xml) {
  * urlStyle "virtual" (Railway's): https://<bucket>.<endpoint host>/<key>;
  * "path": <endpoint>/<bucket>/<key> (local test servers, and Supabase
  * Storage's S3 endpoint, whose address has a path: http://storage:5000/s3).
+ * `signingHost`: sign for this host instead of the endpoint's (see below).
  */
-function client({ endpoint, bucket, region, accessKeyId, secretAccessKey, urlStyle = 'virtual', fetchImpl = fetch }) {
+function client({ endpoint, bucket, region, accessKeyId, secretAccessKey, urlStyle = 'virtual', signingHost, fetchImpl = fetch }) {
   const base = new URL(endpoint);
   const virtual = urlStyle !== 'path';
   const host = virtual ? `${bucket}.${base.host}` : base.host;
+  // The host the server checks signatures against, when it isn't the one we connect to:
+  // Supabase Storage with STORAGE_PUBLIC_URL set uses that URL's host, even for
+  // requests that reach it on the private network.
+  const signAs = signingHost || host;
   const root = virtual ? '' : base.pathname.replace(/\/+$/, '');
   // `unsigned` headers (Content-Length) are sent but not signed: fetch may set them itself.
   const send = async (method, key, { query = {}, headers = {}, unsigned = {}, payloadHash, body, noBucket = false } = {}) => {
     const path = noBucket ? `${root}/` : virtual ? `/${key}` : `${root}/${bucket}${key ? `/${key}` : ''}`;
-    const signed = signV4({ method, host, path, query, headers, payloadHash, region, accessKeyId, secretAccessKey });
+    const signed = signV4({ method, host: signAs, path, query, headers, payloadHash, region, accessKeyId, secretAccessKey });
     const qs = Object.keys(query).length ? `?${Object.keys(query).sort().map((k) => `${encode(k)}=${encode(String(query[k]))}`).join('&')}` : '';
     const res = await fetchImpl(`${base.protocol}//${host}${encode(path, true)}${qs}`, {
       method,

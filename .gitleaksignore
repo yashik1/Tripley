@@ -1,0 +1,12 @@
+# Findings gitleaks reports in this repository's history that are not secrets.
+# Each is listed by its exact fingerprint (commit:file:rule:line), so the same
+# rule still fails CI for anything new. All three were made-up test values,
+# since rewritten in the current files so they don't match at all.
+#
+# The public example token from jwt.io (secret "your-256-bit-secret"), used to
+# check the functions' HS256 signing against the standard.
+a7f1df69ec3d10a5b7b2141d0eb3c3c69e78832b:tests/unit/ai-ollama.test.ts:jwt:61
+# A JWT-shaped string ({"alg":"HS256"}.{"sub":"1234567890"}.abc123def456) for the crash-report scrubber.
+cfffa918da9704658d6a5f1dd92b6d7e04c15ef6:tests/unit/crash.test.ts:jwt:18
+# A placeholder analytics key (phc_ plus the alphabet and digits).
+cfffa918da9704658d6a5f1dd92b6d7e04c15ef6:tests/unit/analytics.test.ts:generic-api-key:5
