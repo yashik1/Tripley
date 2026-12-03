@@ -298,15 +298,26 @@ All 23 checks passed.
 
 Every night at 03:17 UTC the `backup` service (a Railway cron job, `scripts/backup.cjs`) dumps the whole database with `pg_dump` (custom format, compressed), checks the file reads back with `pg_restore --list`, uploads it to the Railway bucket `backups` as `db/tripley-<UTC time>.dump`, checks the upload's size, and only then deletes backups older than 14 days. It never deletes the newest one. A failure exits non-zero, so the run shows as failed in Railway, and nothing is deleted.
 
-- **Settings:** `DATABASE_URL` (as on `web`), `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `BACKUP_S3_REGION`, `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY` (references to the bucket's own variables, such as `${{backups.ACCESS_KEY_ID}}`, so they follow a key reset), `BACKUP_KEEP_DAYS` (14). Cron `17 3 * * *`, restart policy never, watch patterns `backup/**`, `scripts/backup.cjs`, `scripts/s3.cjs`.
-- **Not included:** stored files (photos, receipts, documents, feedback screenshots) live on the `storage` service's volume. Turn on Railway's volume backups for `storage` (and `db`, as a second copy) in the service's Backups tab.
-- **Tested:** `tests/db/backup.test.ts` runs the job against a local database and a stand-in bucket, then restores the dump into an empty database and checks the data, access rules and functions match.
+- **Uploaded files too (since 2 December 2026).** After the dump, the same run copies stored files (photos, receipts, documents, feedback screenshots) from Supabase Storage's S3 endpoint into the same bucket (`scripts/backup-files.cjs`):
+  - **What's copied:** only new or changed files (by ETag), to `files/objects/<bucket>/<path>`, with `files/manifest.json` recording each file's SHA-256.
+  - **Deleted files:** a deleted file's copy is kept 14 days, then removed, so a deleted account's files leave backups within 14 days (the Privacy Policy says so).
+  - **Checked every run:** each run compares a random sample of 10 copies byte for byte with the originals, and fails if one differs.
+  - **Why not Railway's volume backups:** they need a Pro workspace.
+- **Settings:**
+  - **Database dump:** `DATABASE_URL` (as on `web`), plus `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `BACKUP_S3_REGION`, `BACKUP_S3_ACCESS_KEY_ID` and `BACKUP_S3_SECRET_ACCESS_KEY`. These are references to the bucket's own variables, such as `${{backups.ACCESS_KEY_ID}}`, so they follow a key reset.
+  - **Files:** `STORAGE_S3_ENDPOINT` (`http://${{storage.RAILWAY_PRIVATE_DOMAIN}}:${{storage.PORT}}/s3`), `STORAGE_S3_REGION` (`${{storage.REGION}}`), `STORAGE_S3_ACCESS_KEY_ID` (`${{storage.S3_PROTOCOL_ACCESS_KEY_ID}}`) and `STORAGE_S3_SECRET_ACCESS_KEY` (`${{storage.S3_PROTOCOL_ACCESS_KEY_SECRET}}`). Without them, the run backs up the database only and logs `files_skipped`.
+  - **Retention:** `BACKUP_KEEP_DAYS` (14).
+  - **The service:** cron `17 3 * * *`, restart policy never, watch patterns `backup/**`, `scripts/backup.cjs`, `scripts/backup-files.cjs`, `scripts/s3.cjs`.
+- **Tested:**
+  - **Database:** `tests/db/backup.test.ts` runs the job against a local database and a stand-in bucket, then restores the dump into an empty database and checks the data, access rules and functions match.
+  - **Files:** `tests/unit/backup-files.test.ts` covers copying, keeping deleted files 14 days, catching a damaged copy, and restoring missing or damaged files.
 
 **Restoring.** Download the backup from the bucket (Railway → `backups` → the file, or any S3 tool with the bucket's keys), then:
 
 1. Try it on a copy first: `createdb restore_check` on a local Postgres 17 with Supabase's roles (`npx supabase start` gives you one), then `pg_restore --no-owner --dbname=restore_check tripley-….dump`.
 2. To put production back, stop `web`, `auth`, `rest`, `realtime`, `storage` and `functions` (so nothing writes), then restore into the `db` service with the database URL from `web`: `pg_restore --clean --if-exists --dbname="$DATABASE_URL" tripley-….dump`. Start the services again and open the app.
-3. Anything written after the backup's time is lost, so say so to the people on the affected trips.
+3. Then the files: from a copy of the repository, with the `backup` service's settings (`railway run --service backup`), run `node scripts/backup-files.cjs restore --dry-run` to see how many files would come back, then without `--dry-run`. It copies back every saved file that's missing or different, and leaves good ones alone. Add `--bucket trip-photos` to restore one bucket only.
+4. Anything written after the backup's time is lost, so say so to the people on the affected trips.
 
 Accounts were checked the same way after they launched (21 of 21 passed): signing up and logging in with email and password, the 8-character minimum, duplicate emails and wrong passwords refused, a guest saving their account and logging in elsewhere as the same account, reset requests (with no hint whether an email has an account), and the reset link the email contains, which opens `/reset-password` on the website, works once and sets a new password.
 

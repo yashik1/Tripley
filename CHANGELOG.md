@@ -15,6 +15,16 @@ What changed, newest first. Details are in each commit; the plan is in `IMPLEMEN
   - **Hashed addresses:** visitor addresses are stored only as hashes, and deleted within a day.
   - **Guessing:** an address that keeps asking for links that don't exist is cut off for an hour.
   - **Trusted address:** the visitor address comes from Railway's edge (`X-Real-IP`), which was checked to replace anything a client sends. Elsewhere, forwarding headers are ignored. (`20261222000100_rate_limits.sql`, `scripts/rate-limit.cjs`)
+- **Uploaded files are backed up nightly**, next to the database dump.
+  - **What's copied:** photos, receipts, documents and feedback screenshots from Storage's S3 endpoint into the backup bucket, only new or changed files.
+  - **Deleted files:** their copies are kept 14 days, then removed. The Privacy Policy says so.
+  - **Checked every night:** a random sample of copies is compared byte for byte with the originals.
+  - **Restoring:** `node scripts/backup-files.cjs restore` puts files back (`scripts/backup-files.cjs`). Railway's own volume backups weren't possible: they need a Pro workspace.
+- **CI supply chain.**
+  - **Pinned:** GitHub Actions are pinned to commit SHAs and the gitleaks image to its digest.
+  - **New checks:** Dependabot opens weekly grouped updates (npm and Actions), and CodeQL static analysis runs on pushes, pull requests and weekly.
+  - **Advisories:** new ones in `cross-spawn` (critical, Windows-only) and `ws` (high) are fixed with version overrides.
+- **CORS stays open, on purpose.** Checked live: the Supabase gateway answers every browser preflight itself (any origin, no credentials), so an allow-list in the functions would have been overridden. Sign-in uses bearer tokens, not cookies, so other sites can only make anonymous requests. AUDIT_REPORT section 0 has the details.
 - **Secret scanning covers the whole Git history.** CI scans every pushed branch's history, not just the latest files. A weekly "Security" workflow scans every branch and tag. A local search of all 125 commits found only the test placeholders already allowed (AWS's documented example key and a dummy database password).
 
 - **Log in you can't miss.** Log in on the home page was a thin text link in dark mode. It's now an outlined button, and both the log-in and sign-up forms start with a "Log in | Sign up" switch.

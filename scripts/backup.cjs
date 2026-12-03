@@ -11,6 +11,9 @@
  *      BACKUP_KEEP_DAYS (14), BACKUP_PREFIX ("db/"), BACKUP_S3_URL_STYLE
  *      ("virtual", as Railway's buckets; "path" for a local test server).
  *
+ * Then it backs up the uploaded files too (scripts/backup-files.cjs), when
+ * STORAGE_S3_ENDPOINT and its keys are set.
+ *
  * Logs never include the database URL or keys.
  */
 const { execFile } = require('node:child_process');
@@ -19,6 +22,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { promisify } = require('node:util');
 
+const files = require('./backup-files.cjs');
 const s3 = require('./s3.cjs');
 
 const run = promisify(execFile);
@@ -102,6 +106,16 @@ async function main() {
     const old = expired(await bucket.list(prefix), { prefix, keepDays, now, newest: key });
     for (const k of old) await bucket.remove(k);
     log('backup_done', { key, bytes, tables, deleted: old.length, keep_days: keepDays, ms: Date.now() - started });
+
+    // Uploaded files (scripts/backup-files.cjs), once Storage's S3 settings are given.
+    const storage = files.storageConfig();
+    if (!storage) {
+      log('files_skipped', { reason: 'STORAGE_S3_ENDPOINT is not set' });
+    } else {
+      const result = await files.mirrorFiles({ source: files.storageSource(storage), target: bucket, keepDays, now });
+      log('files_done', { ...result, ms: Date.now() - started });
+      if (result.mismatched) throw new Error(`${result.mismatched} saved file(s) don't match the original.`);
+    }
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

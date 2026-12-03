@@ -1,0 +1,36 @@
+# Weekly dependency update pull requests. Each one runs the full CI before it
+# can be merged; nothing updates by itself. Expo's own packages are left to
+# `npx expo install --fix` (they move together with the SDK), so Dependabot
+# skips them and groups the rest.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: 'expo'
+      - dependency-name: 'expo-*'
+      - dependency-name: '@expo/*'
+      - dependency-name: 'react-native'
+      - dependency-name: 'react-native-*'
+      - dependency-name: 'react'
+      - dependency-name: 'react-dom'
+    groups:
+      dev-tools:
+        dependency-type: development
+        update-types: [minor, patch]
+      app:
+        dependency-type: production
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ['*']

@@ -51,22 +51,30 @@ function parseList(xml) {
     key: unescape(tag(m[1], 'Key') || ''),
     size: Number(tag(m[1], 'Size') || 0),
     lastModified: tag(m[1], 'LastModified') || '',
+    etag: unescape(tag(m[1], 'ETag') || '').replace(/"/g, ''),
   }));
   const truncated = tag(xml, 'IsTruncated') === 'true';
   return { objects, next: truncated ? tag(xml, 'NextContinuationToken') : undefined };
 }
 
+/** The bucket names in a ListBuckets answer. */
+function parseBuckets(xml) {
+  return [...xml.matchAll(/<Bucket>[\s\S]*?<Name>([^<]+)<\/Name>[\s\S]*?<\/Bucket>/g)].map((m) => m[1]);
+}
+
 /**
  * urlStyle "virtual" (Railway's): https://<bucket>.<endpoint host>/<key>;
- * "path": <endpoint>/<bucket>/<key> (local test servers).
+ * "path": <endpoint>/<bucket>/<key> (local test servers, and Supabase
+ * Storage's S3 endpoint, whose address has a path: http://storage:5000/s3).
  */
 function client({ endpoint, bucket, region, accessKeyId, secretAccessKey, urlStyle = 'virtual', fetchImpl = fetch }) {
   const base = new URL(endpoint);
   const virtual = urlStyle !== 'path';
   const host = virtual ? `${bucket}.${base.host}` : base.host;
+  const root = virtual ? '' : base.pathname.replace(/\/+$/, '');
   // `unsigned` headers (Content-Length) are sent but not signed: fetch may set them itself.
-  const send = async (method, key, { query = {}, headers = {}, unsigned = {}, payloadHash, body } = {}) => {
-    const path = virtual ? `/${key}` : `/${bucket}${key ? `/${key}` : ''}`;
+  const send = async (method, key, { query = {}, headers = {}, unsigned = {}, payloadHash, body, noBucket = false } = {}) => {
+    const path = noBucket ? `${root}/` : virtual ? `/${key}` : `${root}/${bucket}${key ? `/${key}` : ''}`;
     const signed = signV4({ method, host, path, query, headers, payloadHash, region, accessKeyId, secretAccessKey });
     const qs = Object.keys(query).length ? `?${Object.keys(query).sort().map((k) => `${encode(k)}=${encode(String(query[k]))}`).join('&')}` : '';
     const res = await fetchImpl(`${base.protocol}//${host}${encode(path, true)}${qs}`, {
@@ -114,7 +122,32 @@ function client({ endpoint, bucket, region, accessKeyId, secretAccessKey, urlSty
     async remove(key) {
       await send('DELETE', key);
     },
+    /** The object's bytes and type, or null when it isn't there. */
+    async get(key) {
+      const res = await send('GET', key).catch((e) => {
+        if (/: 404 /.test(String(e.message))) return null;
+        throw e;
+      });
+      if (!res) return null;
+      return { bytes: Buffer.from(await res.arrayBuffer()), type: res.headers.get('content-type') || 'application/octet-stream' };
+    },
+    /** Uploads bytes from memory. */
+    async put(key, bytes, contentType = 'application/octet-stream') {
+      const body = Buffer.from(bytes);
+      await send('PUT', key, {
+        headers: { 'content-type': contentType },
+        unsigned: { 'content-length': String(body.length) },
+        payloadHash: crypto.createHash('sha256').update(body).digest('hex'),
+        body,
+      });
+      return body.length;
+    },
+    /** Every bucket these keys can see (path style only). */
+    async buckets() {
+      const res = await send('GET', '', { noBucket: true });
+      return parseBuckets(await res.text());
+    },
   };
 }
 
-module.exports = { signV4, parseList, client, encode, EMPTY_SHA256 };
+module.exports = { signV4, parseList, parseBuckets, client, encode, EMPTY_SHA256 };

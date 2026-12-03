@@ -73,7 +73,7 @@ const DELETED_WITH_ACCOUNT =
   'your sign-in details, name, payment details, posts, comments, photos, scrapbook memories, food finds, songs, award votes, passport stamps, documents, private bookings, packing lists, templates, invite code, feedback and location are deleted straight away. Trips nobody else is on are deleted too.';
 const KEPT_AFTER_DELETION =
   'On shared trips, bills, payments and plans stay in the group’s records under the name “Former member”, so everyone’s balances still add up.';
-const BACKUPS_KEPT = 'Copies in our nightly database backups are deleted after 14 days.';
+const BACKUPS_KEPT = 'Copies in our nightly backups (the database, and the photos and files you uploaded) are deleted after 14 days.';
 
 // ---------------------------------------------------------------- privacy
 

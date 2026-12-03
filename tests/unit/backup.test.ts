@@ -32,8 +32,8 @@ describe('list answers', () => {
       <NextContinuationToken>tok/1=</NextContinuationToken></ListBucketResult>`;
     expect(parseList(xml)).toEqual({
       objects: [
-        { key: 'db/a&b.dump', size: 123, lastModified: '2026-11-01T03:00:00.000Z' },
-        { key: 'db/c.dump', size: 456, lastModified: '2026-11-02T03:00:00.000Z' },
+        { key: 'db/a&b.dump', size: 123, lastModified: '2026-11-01T03:00:00.000Z', etag: '' },
+        { key: 'db/c.dump', size: 456, lastModified: '2026-11-02T03:00:00.000Z', etag: '' },
       ],
       next: 'tok/1=',
     });
