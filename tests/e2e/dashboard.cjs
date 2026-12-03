@@ -194,7 +194,9 @@ async function until(check, what, timeout = 15000) {
     expect((await ana.getByTestId('stop-state-Bridge walk').innerText()) === 'On now', 'the bridge walk is on now');
     const next = await ana.getByTestId('stop-state-Lunch by the river').innerText();
     expect(/^Next · in 1 h (2\d|30) min$/.test(next), `lunch is next: “${next}”`);
-    expect((await ana.getByTestId('free-before-Lunch by the river').innerText()) === '1 h free', 'an hour free before lunch');
+    // On the web the clock icon is a font ligature, so its name ("schedule") comes first in the text.
+    const free = (await ana.getByTestId('free-before-Lunch by the river').innerText()).replace(/\s+/g, ' ').trim();
+    expect(free.endsWith(' 1 h free') || free === '1 h free', `an hour free before lunch: “${free}”`);
     await shot(ana, 'plan-today');
     await openUntil(ana, `${BASE}/trip/${tripId}/overview`, visible(ana, 'overview-actions-ongoing'), 'the on-the-trip actions');
     expect((await ana.getByTestId('overview-post').count()) === 1 && (await ana.getByTestId('overview-whos-where').count()) === 1, 'on the trip: post a photo, who’s where');
