@@ -2,6 +2,19 @@
 
 What changed, newest first. Details are in each commit; the plan is in `IMPLEMENTATION_PLAN.md` and the current state in `AUDIT_REPORT.md`.
 
+## 3 December 2026: comparing destinations
+
+- **"Where to?" polls.** The polls tab offers "Where to?": a ranked poll of places found by search (towns, regions or countries), each saved with its map point. A place typed without picking a result is kept, without a point.
+- **Compare places.** Each "Where to?" poll links to a comparison (`src/lib/destination-compare.ts`, `src/components/DestinationCompare.tsx`):
+  - **Where the group stands:** who leads, by how many points, how many people have it first, and whether it's in everyone's top 2; ties are called ties. How the winner is worked out is written out ("with 3 places, a first choice scores 3 points, a second 2…; everyone's vote counts the same").
+  - **What each place would cost:** everyone can add their own guess for getting there, a night and a day, plus hours to get there and a note on where it's from. The comparison uses the middle of the group's guesses for each part, in the trip's currency, totalled per person for the trip's days and nights (or its chosen length; a 4-day guess is labelled as one). It says what nobody has estimated yet rather than counting it as 0.
+  - **Against the budget:** each place's total against the budget per person.
+  - **Who said what:** each estimate's author, date and note, and a link to the place's Wikivoyage guide.
+  - **Choosing:** the organizer can make the leader the trip's destination, which sets its map point and time zone and looks up its photo.
+- **Database:** `destination_estimates`, readable by people on the trip and written only through `set_destination_estimate()` (your own, while the trip is on); `create_destination_poll()`; map points on poll options (`20261223000000_destination_compare.sql`).
+- **Not included:** live prices, and season or weather context for each place. Live fares and room rates need a paid provider, and the free season data couldn't be reached from here to check it; both are left out rather than guessed.
+- **Fixed: the dashboard browser test** expected the free-time line's exact text, but on the web the clock icon's name comes first. The app was right.
+
 ## 3 December 2026: budget insights
 
 - **"Spending" on the bills tab.** Worked out from the bills, the budget and the plan already on the phone (`src/lib/budget-insights.ts`, `src/components/BudgetInsights.tsx`):

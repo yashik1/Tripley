@@ -8,6 +8,7 @@ import { FunctionsHttpError } from '@supabase/supabase-js';
 import { extensionFor, type ReadBooking } from './documents';
 import { trackFeature } from './analytics';
 import type { BillCategory } from './budget';
+import type { DestinationEstimate } from './destination-compare';
 import type { AdminOverview, FeedbackItem } from './feedback';
 import type { AlbumPhoto } from './album';
 import { findPlacePhoto } from './place-photo';
@@ -880,7 +881,7 @@ export async function listPolls(tripId: string): Promise<Poll[]> {
     await supabase
       .from('trip_polls')
       // Named: poll_votes also links polls to options, so the plain name is ambiguous.
-      .select('*, poll_options!poll_options_poll_id_fkey(id, label, position, suggestion_id, itinerary_item_id), poll_votes(user_id, option_id, rank)')
+      .select('*, poll_options!poll_options_poll_id_fkey(id, label, position, suggestion_id, itinerary_item_id, lat, lng), poll_votes(user_id, option_id, rank)')
       .eq('trip_id', tripId)
       .order('created_at', { ascending: false }),
   ) as Poll[];
@@ -919,6 +920,50 @@ export async function createRankedPollFromIdeas(tripId: string, question: string
   return check(
     await supabase.rpc('create_ranked_poll_from_ideas', { p_trip: tripId, p_question: question, p_suggestions: suggestionIds, p_closes_at: closesAt, p_allow_change: allowChange }),
   ) as string;
+}
+
+/** A ranked "Where to?" poll of 2–8 places (with their map points when picked from search). */
+export async function createDestinationPoll(
+  tripId: string,
+  question: string,
+  places: { label: string; lat: number | null; lng: number | null }[],
+  closesAt: string | null,
+  allowChange: boolean,
+): Promise<string> {
+  const id = check(
+    await supabase.rpc('create_destination_poll', {
+      p_trip: tripId,
+      p_question: question,
+      p_places: places.map((p) => (p.lat != null && p.lng != null ? { label: p.label, lat: p.lat, lng: p.lng } : { label: p.label })),
+      p_closes_at: closesAt,
+      p_allow_change: allowChange,
+    }),
+  ) as string;
+  trackFeature('poll_created');
+  return id;
+}
+
+/** Everyone's estimates for the places in this trip's "Where to?" polls. */
+export async function listDestinationEstimates(tripId: string): Promise<DestinationEstimate[]> {
+  const rows = check(
+    await supabase
+      .from('destination_estimates')
+      .select('option_id, user_id, currency, travel_minor, night_minor, day_minor, travel_hours, note, updated_at')
+      .eq('trip_id', tripId),
+  ) as DestinationEstimate[];
+  // bigint and numeric arrive as strings from some drivers: numbers here.
+  const num = (v: unknown) => (v == null ? null : Number(v));
+  return rows.map((r) => ({ ...r, travel_minor: num(r.travel_minor), night_minor: num(r.night_minor), day_minor: num(r.day_minor), travel_hours: num(r.travel_hours) }));
+}
+
+/** Your estimates for one place, per person in the trip's currency (all empty removes them). */
+export async function setDestinationEstimate(
+  optionId: string,
+  e: { travel: number | null; night: number | null; day: number | null; hours: number | null; note: string | null },
+): Promise<void> {
+  check(
+    await supabase.rpc('set_destination_estimate', { p_option: optionId, p_travel: e.travel, p_night: e.night, p_day: e.day, p_hours: e.hours, p_note: e.note }),
+  );
 }
 
 /** Your order for a ranked poll, first choice first (empty takes it back). */

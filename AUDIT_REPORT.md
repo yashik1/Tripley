@@ -130,6 +130,7 @@ Scope: code, schema, policies and configuration in this repository; not a penetr
 | Area | Finding | Status |
 |---|---|---|
 | Access control / IDOR | Every trip table checks membership in RLS; RPCs are security definer with membership checks; the privilege list is enforced at deploy. Tested by changing ids across trips (`tests/db/rls.test.ts`, `security.test.ts`). | OK |
+| Destination estimates | `destination_estimates` (3 December 2026): people on the trip can read them; nobody writes the table directly. `set_destination_estimate()` saves only the caller's own row, for a place in a "Where to?" poll of a trip they're on and that hasn't ended, with amounts of 0 or more and 0–72 hours. Rows go when the person leaves or the place is removed. Estimates are labelled as guesses, never as prices. (`20261223000000_destination_compare.sql`, `tests/db/destinations.test.ts`) | OK |
 | Location | Now opt-in, time-limited, rounded, latest position only, deleted on stop, leave and trip end. | Fixed (M1.1) |
 | Files | Private buckets, path rules per trip, size and type limits, signed expiring URLs, uploads rate-limited. | OK |
 | Webhooks | RevenueCat (bearer secret, idempotent, ordered), Postmark (basic auth, constant-time compare, 403 for unprocessable), push (claim-once). | OK |

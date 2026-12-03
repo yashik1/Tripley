@@ -4,7 +4,7 @@ import { RefreshControl } from 'react-native';
 
 import { PlanSwitch, PollCard } from '@/components/GroupDecisions';
 import { Skeleton } from '@/components/Travel';
-import { Button, EmptyState, QueryError, Screen, SectionTitle, Stack } from '@/components/ui';
+import { Button, Card, EmptyState, QueryError, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
 import { pollIsOpen } from '@/lib/group-decisions';
 import { usePolls } from '@/lib/queries';
 import { useTripId } from '@/lib/trip-context';
@@ -23,6 +23,17 @@ export default function Polls() {
       refreshControl={<RefreshControl refreshing={polls.isRefetching} onRefresh={() => { polls.refetch(); }} />}
       footer={active ? <Button title="Start a poll" icon="poll" onPress={() => router.push({ pathname: '/trip/[id]/poll/new', params: { id } })} testID="start-poll" /> : undefined}>
       <PlanSwitch tripId={id} value="polls" />
+      {active ? (
+        <Card testID="where-to-card">
+          <Row gap={space.md}>
+            <Stack gap={2} style={{ flex: 1 }}>
+              <Text variant="label">Deciding where to go?</Text>
+              <Text variant="caption" muted>Put the places side by side: everyone ranks them and adds what they think each costs.</Text>
+            </Stack>
+            <Button title="Where to?" small kind="secondary" icon="map" onPress={() => router.push({ pathname: '/trip/[id]/poll/new', params: { id, where: '1' } })} testID="start-where-to" />
+          </Row>
+        </Card>
+      ) : null}
       <QueryError what="the polls" query={polls} />
       {polls.isLoading ? (
         <Skeleton height={180} />

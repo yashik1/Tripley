@@ -152,7 +152,22 @@ function ResultBar({ percent, color }: { percent: number; color: string }) {
   return <Animated.View style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: color, borderRadius: radius.md }, style]} />;
 }
 
-export function PollCard({ poll, me, nameOf, canModerate, active }: { poll: Poll; me: string; nameOf: (id: string) => string; canModerate: boolean; active: boolean }) {
+export function PollCard({
+  poll,
+  me,
+  nameOf,
+  canModerate,
+  active,
+  compareLink = true,
+}: {
+  poll: Poll;
+  me: string;
+  nameOf: (id: string) => string;
+  canModerate: boolean;
+  active: boolean;
+  /** A "Where to?" poll links to its comparison (not on the poll's own page, where it's shown). */
+  compareLink?: boolean;
+}) {
   const t = useTheme();
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
@@ -288,7 +303,7 @@ export function PollCard({ poll, me, nameOf, canModerate, active }: { poll: Poll
           {orderChanged ? <Button title="Undo" kind="ghost" small onPress={() => setOrder(null)} /> : null}
         </Row>
       ) : null}
-      {winners.length && active ? (
+      {winners.length && active && poll.kind !== 'destination' ? (
         <View style={{ gap: space.xs }} testID="poll-winner-actions">
           {winners.map((w) => {
             const inPlan = optionInfo.get(w.id)?.itinerary_item_id;
@@ -343,6 +358,17 @@ export function PollCard({ poll, me, nameOf, canModerate, active }: { poll: Poll
             );
           })}
         </View>
+      ) : null}
+      {poll.kind === 'destination' && compareLink ? (
+        <Button
+          title="Compare places"
+          small
+          kind="secondary"
+          icon="map"
+          onPress={() => router.push({ pathname: '/trip/[id]/poll/[pollId]', params: { id: poll.trip_id, pollId: poll.id } })}
+          testID="poll-compare"
+          style={{ alignSelf: 'flex-start' }}
+        />
       ) : null}
       <Row style={{ justifyContent: 'space-between' }}>
         <Text variant="caption" faint>

@@ -1,7 +1,9 @@
 /**
  * Start a group poll, or edit one (?pollId=…, for whoever started it or the
  * organizer): a question, 2–8 options, one choice or several, and when voting
- * closes (never, soon, or a date and time you pick).
+ * closes (never, soon, or a date and time you pick). With ?where=1, a "Where
+ * to?" poll: the options are places from address search, ranked, and the
+ * poll then compares them (src/components/DestinationCompare.tsx).
  */
 import { useQueryClient } from '@tanstack/react-query';
 import { router, Stack as RouterStack, useLocalSearchParams } from 'expo-router';
@@ -9,8 +11,9 @@ import { useState } from 'react';
 import { Switch, View } from 'react-native';
 
 import { DateTimeField } from '@/components/DateTimeField';
+import { PlaceField } from '@/components/PlaceField';
 import { Banner, Button, Card, Chip, Field, LoadError, Loading, Row, Screen, Stack, Text } from '@/components/ui';
-import { createPoll, createPollFromIdeas, createRankedPoll, createRankedPollFromIdeas, updatePoll } from '@/lib/api';
+import { createDestinationPoll, createPoll, createPollFromIdeas, createRankedPoll, createRankedPollFromIdeas, updatePoll } from '@/lib/api';
 import { combineLocal, splitLocal } from '@/lib/datetime-input';
 import { errorMessage, isNetworkError } from '@/lib/errors';
 import { pollIsOpen } from '@/lib/group-decisions';
@@ -30,10 +33,10 @@ const CLOSING: { key: string; label: string; ms: number | null }[] = [
 
 export default function PollForm() {
   const id = useTripId();
-  const { pollId, fromIdeas } = useLocalSearchParams<{ pollId?: string; fromIdeas?: string }>();
+  const { pollId, fromIdeas, where } = useLocalSearchParams<{ pollId?: string; fromIdeas?: string; where?: string }>();
   const { me, isOrganizer } = useTripData(id);
   const polls = usePolls(id);
-  if (!pollId) return <Form tripId={id} fromIdeas={fromIdeas === '1'} />;
+  if (!pollId) return <Form tripId={id} fromIdeas={fromIdeas === '1'} where={where === '1'} />;
   if (polls.error && !polls.data) return <LoadError what="the polls" error={polls.error} onRetry={() => void polls.refetch()} />;
   if (polls.isLoading) return <Loading />;
   const poll = polls.data?.find((p) => p.id === pollId);
@@ -51,16 +54,16 @@ export default function PollForm() {
   return <Form key={poll.id} tripId={id} poll={poll} />;
 }
 
-type Option = { id: string | null; label: string; votes: number };
+type Option = { id: string | null; label: string; votes: number; lat?: number | null; lng?: number | null };
 
-function Form({ tripId, poll, fromIdeas = false }: { tripId: string; poll?: Poll; fromIdeas?: boolean }) {
+function Form({ tripId, poll, fromIdeas = false, where = false }: { tripId: string; poll?: Poll; fromIdeas?: boolean; where?: boolean }) {
   const t = useTheme();
   const qc = useQueryClient();
   const editing = !!poll;
   const ideas = useSuggestions(tripId);
   const openIdeas = (ideas.data ?? []).filter((s) => !s.itinerary_item_id);
   const [picked, setPicked] = useState<string[]>([]);
-  const [question, setQuestion] = useState(poll?.question ?? (fromIdeas ? 'Which should we do?' : ''));
+  const [question, setQuestion] = useState(poll?.question ?? (fromIdeas ? 'Which should we do?' : where ? 'Where should we go?' : ''));
   const [options, setOptions] = useState<Option[]>(
     poll
       ? [...poll.poll_options]
@@ -77,7 +80,7 @@ function Form({ tripId, poll, fromIdeas = false }: { tripId: string; poll?: Poll
   const [closeTime, setCloseTime] = useState(initialClose.time || '20:00');
   const [allowChange, setAllowChange] = useState(poll?.allow_change ?? true);
   const [multiple, setMultiple] = useState(poll?.multiple ?? false);
-  const [ranked, setRanked] = useState(poll?.ranked ?? false);
+  const [ranked, setRanked] = useState(poll?.ranked ?? where);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -115,6 +118,8 @@ function Form({ tripId, poll, fromIdeas = false }: { tripId: string; poll?: Poll
       } else if (fromIdeas) {
         if (ranked) await createRankedPollFromIdeas(tripId, question.trim(), picked, when, allowChange);
         else await createPollFromIdeas(tripId, question.trim(), picked, when, allowChange, multiple);
+      } else if (where) {
+        await createDestinationPoll(tripId, question.trim(), list.map((o) => ({ label: o.label, lat: o.lat ?? null, lng: o.lng ?? null })), when, allowChange);
       } else if (ranked) {
         await createRankedPoll(tripId, question.trim(), list.map((o) => o.label), when, allowChange);
       } else {
@@ -131,7 +136,7 @@ function Form({ tripId, poll, fromIdeas = false }: { tripId: string; poll?: Poll
 
   return (
     <Screen footer={<Button title={editing ? 'Save changes' : 'Ask the group'} icon={editing ? 'check' : 'poll'} onPress={save} loading={busy} testID="save-poll" />}>
-      <RouterStack.Screen options={{ title: editing ? 'Edit poll' : 'New poll' }} />
+      <RouterStack.Screen options={{ title: editing ? 'Edit poll' : where ? 'Where to?' : 'New poll' }} />
       <Field label="Question" testID="poll-question" value={question} onChangeText={setQuestion} placeholder="Where should we eat tonight?" maxLength={200} />
       {fromIdeas ? (
         <Stack gap={space.sm}>
@@ -152,9 +157,25 @@ function Form({ tripId, poll, fromIdeas = false }: { tripId: string; poll?: Poll
         </Stack>
       ) : null}
       <Stack gap={space.sm} style={fromIdeas ? { display: 'none' } : undefined}>
-        <Text variant="label" muted>Options</Text>
+        <Text variant="label" muted>{where ? 'Places to compare' : 'Options'}</Text>
+        {where ? (
+          <Text variant="caption" muted>Search a town, region or country. Once it starts, everyone can add what they think each place costs and how long getting there takes.</Text>
+        ) : null}
         {options.map((o, i) => (
-          <Row key={o.id ?? `new-${i}`} gap={space.sm}>
+          <Row key={o.id ?? `new-${i}`} gap={space.sm} align="flex-start">
+            {where ? (
+              <PlaceField
+                testID={`poll-place-${i}`}
+                scope="area"
+                value={o.label}
+                onChangeText={(v) => setOptions((list) => list.map((x, j) => (j === i ? { ...x, label: v, lat: null, lng: null } : x)))}
+                onPick={(r) => setOptions((list) => list.map((x, j) => (j === i ? { ...x, label: r.short.slice(0, 120), lat: r.lat, lng: r.lng } : x)))}
+                found={o.lat != null}
+                placeholder={['Lisbon', 'Porto', 'Seville'][i] ?? `Place ${i + 1}`}
+                maxLength={120}
+                style={{ flex: 1 }}
+              />
+            ) : (
             <Field
               testID={`poll-opt-${i}`}
               value={o.label}
@@ -164,6 +185,7 @@ function Form({ tripId, poll, fromIdeas = false }: { tripId: string; poll?: Poll
               style={{ flex: 1 }}
               hint={o.votes ? `${o.votes} ${o.votes === 1 ? 'vote' : 'votes'}` : undefined}
             />
+            )}
             {options.length > 2 ? (
               <Button
                 title="✕"
@@ -177,7 +199,7 @@ function Form({ tripId, poll, fromIdeas = false }: { tripId: string; poll?: Poll
         ))}
         {options.length < 8 ? (
           <Button
-            title="Add an option"
+            title={where ? 'Add a place' : 'Add an option'}
             icon="add"
             kind="secondary"
             small
@@ -192,7 +214,9 @@ function Form({ tripId, poll, fromIdeas = false }: { tripId: string; poll?: Poll
       </Stack>
 
       <Card>
-        {!editing ? (
+        {where ? (
+          <Text variant="caption" muted>Everyone puts the places in order: a first choice scores most, and everyone’s vote counts the same.</Text>
+        ) : !editing ? (
           <Row gap={space.md}>
             <View style={{ flex: 1 }}>
               <Text variant="label">Rank them</Text>

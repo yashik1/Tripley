@@ -320,12 +320,14 @@ export type Poll = {
   multiple: boolean;
   /** Everyone puts the options in order; the result is a Borda count. */
   ranked?: boolean;
+  /** 'destination': a ranked "Where to?" poll of places (src/lib/destination-compare.ts). Missing on older saved copies. */
+  kind?: 'general' | 'destination';
   closes_at: string | null;
   closed_at: string | null;
   created_at: string;
   /** Set when whoever started it, or the organizer, edited it. */
   updated_at: string | null;
-  poll_options: { id: string; label: string; position: number; suggestion_id?: string | null; itinerary_item_id?: string | null }[];
+  poll_options: { id: string; label: string; position: number; suggestion_id?: string | null; itinerary_item_id?: string | null; lat?: number | null; lng?: number | null }[];
   poll_votes: { user_id: string; option_id: string; rank?: number | null }[];
 };
 

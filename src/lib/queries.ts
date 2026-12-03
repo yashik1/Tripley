@@ -50,6 +50,7 @@ export const keys = {
   recentPosts: ['recentPosts'] as const,
   suggestions: (id: string) => ['suggestions', id] as const,
   polls: (id: string) => ['polls', id] as const,
+  destinationEstimates: (id: string) => ['destinationEstimates', id] as const,
   availability: (id: string) => ['availability', id] as const,
   stays: (id: string) => ['stays', id] as const,
   templates: ['templates'] as const,
@@ -147,6 +148,8 @@ export const useRecentPosts = () => useQuery({ queryKey: keys.recentPosts, query
 export const useSuggestions = (id: string) =>
   useQuery({ queryKey: keys.suggestions(id), queryFn: () => api.listSuggestions(id), enabled: !!id });
 export const usePolls = (id: string) => useQuery({ queryKey: keys.polls(id), queryFn: () => api.listPolls(id), enabled: !!id });
+export const useDestinationEstimates = (id: string, enabled = true) =>
+  useQuery({ queryKey: keys.destinationEstimates(id), queryFn: () => api.listDestinationEstimates(id), enabled: !!id && enabled });
 export const useAvailability = (id: string) =>
   useQuery({ queryKey: keys.availability(id), queryFn: () => api.listAvailability(id), enabled: !!id });
 export const useTemplates = () => useQuery({ queryKey: keys.templates, queryFn: api.listTemplates, staleTime: 0 });
@@ -304,7 +307,7 @@ export function useTripRealtime(tripId: string) {
       })
       .on('system', {}, (msg) => {
         if (!isListenerReady(msg)) return;
-        for (const key of [keys.trip, keys.availability, keys.stays, keys.bookings, keys.documents, keys.locations, keys.members, keys.bills, keys.shares, keys.settlements, keys.places, keys.kitties, keys.kittyCash, keys.itinerary, keys.rsvps, keys.feed, keys.suggestions, keys.polls, keys.tasks, keys.challenges, keys.tripFun, keys.tripFunVotes, keys.tripPosts, keys.memories]) {
+        for (const key of [keys.trip, keys.availability, keys.stays, keys.bookings, keys.documents, keys.locations, keys.members, keys.bills, keys.shares, keys.settlements, keys.places, keys.kitties, keys.kittyCash, keys.itinerary, keys.rsvps, keys.feed, keys.suggestions, keys.polls, keys.destinationEstimates, keys.tasks, keys.challenges, keys.tripFun, keys.tripFunVotes, keys.tripPosts, keys.memories]) {
           qc.invalidateQueries({ queryKey: key(tripId) });
         }
       })
