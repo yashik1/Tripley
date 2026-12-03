@@ -54,7 +54,7 @@ export type GroupSummary = {
 
 const ZERO_DECIMAL = new Set(['BIF', 'CLP', 'DJF', 'GNF', 'ISK', 'JPY', 'KMF', 'KRW', 'PYG', 'RWF', 'UGX', 'VND', 'VUV', 'XAF', 'XOF', 'XPF']);
 const THREE_DECIMAL = new Set(['BHD', 'IQD', 'JOD', 'KWD', 'LYD', 'OMR', 'TND']);
-const major = (minor: number, currency: string) => Math.round(minor / 10 ** (ZERO_DECIMAL.has(currency) ? 0 : THREE_DECIMAL.has(currency) ? 3 : 2));
+export const major = (minor: number, currency: string) => Math.round(minor / 10 ** (ZERO_DECIMAL.has(currency) ? 0 : THREE_DECIMAL.has(currency) ? 3 : 2));
 
 /** One line for the prompt, or null when nobody has said anything useful. Never names. */
 export function groupText(s: GroupSummary | null | undefined, currency: string): string | null {

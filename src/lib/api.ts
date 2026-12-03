@@ -1434,6 +1434,16 @@ export function draftPlan(tripId: string, pace: 'relaxed' | 'balanced' | 'packed
   return callAi('plan-draft', { trip_id: tripId, pace, notes }, 'draft', requestId, 'Could not reach plan drafting. Check your connection.');
 }
 
+/** A stop the AI suggests (not booked, not in the plan until someone adds it). */
+export type TripSuggestion = { day: string; title: string; starts_at: string | null; ends_at: string | null; place_name: string | null; why: string | null };
+/** The AI's answer about the trip, as of `as_of` (when the trip was read). */
+export type TripAnswer = { answer: string; suggestions: TripSuggestion[]; as_of: string };
+
+/** Asks about the trip (supabase/functions/trip-copilot; see callAi). Nothing is changed: suggestions are added only if someone chooses to. */
+export function askTrip(tripId: string, question: string, requestId: string): Promise<{ answer: TripAnswer; scans_left: number }> {
+  return callAi('trip-copilot', { trip_id: tripId, question }, 'answer', requestId, 'Could not reach the AI. Check your connection.');
+}
+
 // ---------------------------------------------------------------- templates
 
 export async function listTemplates(): Promise<TripTemplate[]> {

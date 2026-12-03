@@ -168,7 +168,7 @@ describe('documents', () => {
 });
 
 describe('AI reading quota', () => {
-  it('accepts a PDF or a plan draft as what a reservation is for, nothing else', async () => {
+  it('accepts a PDF, a plan draft or a question about the trip as what a reservation is for, nothing else', async () => {
     const pro = await createUser(db, 'Pro');
     const code = (await db.query('select invite_code from public.trips where id = $1', [trip])).rows[0].invite_code;
     await as(db, pro, (q) => q('select public.join_trip_by_code($1)', [code]));
@@ -180,5 +180,8 @@ describe('AI reading quota', () => {
     expect(await reserve(planReq, `${trip}/ai-plan-${planReq}`)).toBe('reserved');
     expect(await reserve('00000000-0000-4000-8000-000000000103', `${trip}/notes.txt`)).toBe('bad_request');
     expect(await reserve('00000000-0000-4000-8000-000000000104', `${trip}/ai-plan-nope`)).toBe('bad_request');
+    const askReq = '00000000-0000-4000-8000-000000000105';
+    expect(await reserve(askReq, `${trip}/ai-ask-${askReq}`)).toBe('reserved');
+    expect(await reserve('00000000-0000-4000-8000-000000000106', `${trip}/ai-ask-nope`)).toBe('bad_request');
   });
 });

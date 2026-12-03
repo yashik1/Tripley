@@ -15,7 +15,7 @@ declare const EdgeRuntime: { userWorkers: { create(opts: Record<string, unknown>
 // checks, but not served. To bring it back, add 'flight-status' here, set
 // FLIGHT_STATUS_API_KEY, and build the app with EXPO_PUBLIC_FLIGHT_STATUS=on
 // (src/lib/features.ts).
-const FUNCTIONS = new Set(['scan-receipt', 'read-booking', 'plan-draft', 'revenuecat-webhook', 'send-push', 'email-booking', 'shared-trip']);
+const FUNCTIONS = new Set(['scan-receipt', 'read-booking', 'plan-draft', 'trip-copilot', 'revenuecat-webhook', 'send-push', 'email-booking', 'shared-trip']);
 // Where the Dockerfile copies the functions (the runtime's module URL isn't a plain file path).
 const ROOT = (Deno.env.get('FUNCTIONS_DIR') ?? '/home/deno/functions').replace(/\/?$/, '/');
 

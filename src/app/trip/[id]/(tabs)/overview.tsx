@@ -450,6 +450,7 @@ export default function TripOverview() {
             onPress={() => router.push(`/trip/${id}/bills`)}
           />
           <SectionTile icon="people" title="People" detail={`${members.length} on the trip`} onPress={() => router.push(`/trip/${id}/people`)} />
+          <SectionTile icon="comment" title="Ask about this trip" detail="What’s still open, and questions for the AI" onPress={() => router.push(`/trip/${id}/ask`)} />
         </View>
       </Stack>
     </Screen>

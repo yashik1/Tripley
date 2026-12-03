@@ -194,7 +194,8 @@ export const PRIVACY: LegalDoc = {
           list: [
             'To run Tripley: show your trips to the people on them, put your group on the map, split bills, work out balances, and send the notifications you’ve chosen.',
             'To keep Tripley safe: limit how fast accounts can post or invite, protect accounts, and look into problems and misuse.',
-            `To read receipts, bookings${EMAIL_IMPORT_ON ? ', booking emails you forward' : ''} and draft plans, when you ask: an open AI model that runs on Tripley’s own servers reads the receipt photo or booking file${EMAIL_IMPORT_ON ? ' or email' : ''}, or drafts the plan, and the result is kept for one day so the app can use it. Nothing is sent to an outside AI company.`,
+            `To read receipts, bookings${EMAIL_IMPORT_ON ? ', booking emails you forward' : ''}, draft plans and answer questions about a trip, when you ask: an open AI model that runs on Tripley’s own servers reads the receipt photo or booking file${EMAIL_IMPORT_ON ? ' or email' : ''}, drafts the plan, or answers your question, and the result is kept for one day so the app can use it. Nothing is sent to an outside AI company.`,
+            'To answer a question about a trip, the AI reads only what you can see on that trip: its dates, budget and plan from today, bookings shared with the group (without booking codes, addresses, notes or files), spending by category, the bucket list and polls. It doesn’t receive names, anyone’s location, private bookings or documents, and it can’t book, pay, message anyone or change the trip. A stop it suggests is added to the plan only if you choose to add it.',
             'To manage your subscription and answer your requests, and to read your feedback and improve Tripley. Only the Tripley team sees feedback.',
             'To meet our legal obligations.',
           ],

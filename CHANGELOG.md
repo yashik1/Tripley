@@ -2,6 +2,28 @@
 
 What changed, newest first. Details are in each commit; the plan is in `IMPLEMENTATION_PLAN.md` and the current state in `AUDIT_REPORT.md`.
 
+## 3 December 2026: ask about this trip
+
+- **"Ask about this trip"**, from the plan tab and the trip overview (`src/app/trip/[id]/ask.tsx`).
+- **The trip check, without AI.** It's worked out on the phone from what the app already has, and it's free for everyone (`src/lib/trip-check.ts`). It lists what's still open on the trip, each with a link to where it's sorted out:
+  - no destination yet, or no dates;
+  - days still to come with nothing planned;
+  - nights with no stay booked;
+  - stops whose times overlap;
+  - the budget used up, or the pace of spending heading over it.
+  It counts only what you can see (a friend's private booking isn't known to you, and it says so), and it shows when the trip was loaded. It's all the screen shows when the AI is off, needs Pro, or can't be reached.
+- **Asking the AI** (`supabase/functions/trip-copilot`, `supabase/functions/_shared/trip-copilot.ts`). Ask a question about the trip and get a short answer, plus at most five suggested stops.
+  - **What the app sends:** only the trip, the question and a request id.
+  - **What the server reads, as you:** so only what you're allowed to see. That's the trip's dates, budget and currency; the plan from today; bookings shared with the group and already checked (no booking codes, addresses, notes or files); spending by category; the bucket list with vote counts; and the latest polls with who leads.
+  - **What it never sends the AI:** names, anyone's location, private bookings or documents.
+  - **What the answer shows:** the AI label, when the trip was read, and what it was read from.
+  - **Suggestions:** each one says "not in the plan, not booked". They're kept only on days of the trip from today; one already in the plan that day (same name) or repeated is dropped, and times that don't make sense are cleared.
+  - **Adding a suggestion:** it goes into the plan only after you confirm, as a normal stop you can change; dismissed ones never do.
+  - **Limits on the AI:** it can't book, pay, message anyone or change the trip. Its instructions are to never invent prices, opening hours, availability or weather, and to never call a suggestion booked.
+  - **Allowance:** each question uses one AI request from the monthly allowance. A failed one is given back.
+- **Database:** `reserve_ai_scan()` accepts the copilot's request path (`20261223000100_trip_copilot.sql`). Nothing else changes, and no new table: answers are kept for a day with the AI request, as the other AI helpers' are.
+- **Privacy Policy:** says what answering a question reads and doesn't.
+
 ## 3 December 2026: comparing destinations
 
 - **"Where to?" polls.** The polls tab offers "Where to?": a ranked poll of places found by search (towns, regions or countries), each saved with its map point. A place typed without picking a result is kept, without a point.

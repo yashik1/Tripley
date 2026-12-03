@@ -85,17 +85,12 @@ export default function PlanTab() {
         ) : undefined
       }>
       <PlanSwitch tripId={id} value="plan" />
-      {active && trip?.starts_on && trip.ends_on ? (
-        <Button
-          title="Draft the plan with AI"
-          icon="sparkles"
-          kind="ghost"
-          small
-          onPress={() => router.push(`/trip/${id}/plan/draft`)}
-          style={{ alignSelf: 'flex-start' }}
-          testID="plan-draft"
-        />
-      ) : null}
+      <Row gap={space.xs} style={{ flexWrap: 'wrap' }}>
+        {active && trip?.starts_on && trip.ends_on ? (
+          <Button title="Draft the plan with AI" icon="sparkles" kind="ghost" small onPress={() => router.push(`/trip/${id}/plan/draft`)} testID="plan-draft" />
+        ) : null}
+        <Button title="Ask about this trip" icon="comment" kind="ghost" small onPress={() => router.push(`/trip/${id}/ask`)} testID="ask-trip" />
+      </Row>
       {trip?.starts_on ? <TripCalendarButton tripId={id} /> : null}
       <ScrollView
         horizontal
