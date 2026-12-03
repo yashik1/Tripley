@@ -70,7 +70,7 @@ const errors = [];
     await ana.getByTestId('inbox-open').click();
     await ana.getByTestId('inbox-address').waitFor({ timeout: 15000 });
     const address = (await ana.getByTestId('inbox-address').innerText()).trim();
-    const token = /^bookings\+([0-9a-f]{24})@inbound\.example\.com$/.exec(address)?.[1];
+    const token = /^bookings\+([a-z2-7]{26})@inbound\.example\.com$/.exec(address)?.[1];
     expect(!!token, `the inbound address with her own token: bookings+…@inbound.example.com`);
     const stored = (await db.query('select token from public.trip_inboxes where trip_id = $1 and user_id = $2', [tripId, owner])).rows[0]?.token;
     expect(stored === token, 'the token is hers, for this trip');

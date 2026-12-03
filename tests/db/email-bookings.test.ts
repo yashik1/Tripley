@@ -41,7 +41,8 @@ afterAll(async () => {
 describe('addresses', () => {
   it('one per person per trip, made on first use and the same after', async () => {
     const a = await inbox(ana, lisbon);
-    expect(a).toMatch(/^[0-9a-f]{32}$/);
+    // 128 random bits as 26 lowercase base32 characters, so Postmark's address stays within 64.
+    expect(a).toMatch(/^[a-z2-7]{26}$/);
     expect(await inbox(ana, lisbon)).toBe(a);
     expect(await inbox(ben, lisbon)).not.toBe(a);
   });
@@ -51,6 +52,18 @@ describe('addresses', () => {
     await db.query(`insert into public.trip_inboxes (trip_id, user_id, token) values ($1, $2, $3)`, [rome, cleo, old]);
     expect((await claim(old, 'old-format-1')).status).toBe('ok');
     expect((await claim('0'.repeat(31), 'bad-length')).status).toBe('unknown');
+    expect((await claim('a'.repeat(32), 'old-32-hex')).status).toBe('unknown');
+  });
+
+  it('tokens use the whole alphabet and never repeat', async () => {
+    const rows = (await db.query(`select public.new_inbox_token() as t from generate_series(1, 400)`)).rows.map((r) => r.t as string);
+    expect(new Set(rows).size).toBe(400);
+    expect(rows.every((t) => /^[a-z2-7]{26}$/.test(t))).toBe(true);
+    // The first 25 characters carry 5 random bits each: all 32 letters turn up.
+    expect(new Set(rows.flatMap((t) => [...t.slice(0, 25)])).size).toBe(32);
+    // The last carries 3 bits and 2 zeros: only a, e, i, m, q, u, y, 4.
+    expect(new Set(rows.map((t) => t[25])).size).toBeLessThanOrEqual(8);
+    expect(rows.every((t) => 'aeimquy4'.includes(t[25]))).toBe(true);
   });
 
   it('only for trips you are on; nobody reads the table', async () => {

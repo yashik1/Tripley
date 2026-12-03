@@ -22,7 +22,7 @@ What changed, newest first. Details are in each commit; the plan is in `IMPLEMEN
   - **New links:** codes are 32 hex characters from Postgres's cryptographically secure generator (were 16, 64 bits).
   - **Older links:** links made before this keep working for 30 days after the update, then stop. The share screen shows when an older link stops and offers a new one.
   - **Nothing to learn by guessing:** expired, turned-off and unknown links all look the same.
-  - **Booking-email addresses:** new addresses get 32-character tokens too, and existing ones keep working. (`20261222000000_token_hardening.sql`)
+  - **Booking-email addresses:** new addresses get 128-bit tokens too, as 26 characters (a–z, 2–7) so the address stays within email's 64 characters before the @. Existing addresses keep working. (`20261222000000_token_hardening.sql`, `20261222000200_inbox_token_fit.sql`)
 - **Shared photos are served by the website, never as storage links.** Each photo on a public page is at `/s/<code>/photo/<n>`, and every request checks the link is still live. So turning a link off stops its photos at once, even a copied photo address. Before, they were 1-hour signed links. The Privacy Policy is updated (2 December 2026).
 - **Request limits are counted in the database.**
   - **Shared limits:** the limits on public trip pages, their photos and cards, and calendar feeds now hold across restarts, deploys and several servers.
