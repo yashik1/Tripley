@@ -163,11 +163,16 @@ async function estimate(page, label, { travel = '', night = '', day: perDay = ''
     await ana.getByTestId('poll-add-option').click();
     await ana.getByTestId('poll-place-2').fill(SEVILLE); // typed, not picked: no map point
     expect((await ana.getByTestId('poll-ranked').count()) === 0, 'no ranked switch: a “Where to?” poll is always ranked');
+    // How the votes are counted: points by default, explained before the poll goes out.
+    await ana.getByTestId('poll-rule-firsts').click();
+    expect((await textOf(ana, 'poll-rule-help')).startsWith('The place most people put first wins'), 'most first choices, explained');
+    await ana.getByTestId('poll-rule-points').click();
+    expect((await textOf(ana, 'poll-rule-help')).startsWith('A first choice scores most'), 'points for every place, explained');
     await shot(ana, 'where-to-form');
     await ana.getByTestId('save-poll').click();
     await ana.getByTestId(`poll-${QUESTION}`).waitFor({ timeout: 15000 });
-    const poll = (await db.query(`select id, kind, ranked from public.trip_polls where trip_id = $1`, [tripId])).rows[0];
-    expect(poll.kind === 'destination' && poll.ranked === true, 'saved as a ranked “Where to?” poll');
+    const poll = (await db.query(`select id, kind, ranked, count_rule from public.trip_polls where trip_id = $1`, [tripId])).rows[0];
+    expect(poll.kind === 'destination' && poll.ranked === true && poll.count_rule === 'points', 'saved as a ranked “Where to?” poll, counted by points');
     const points = (await db.query('select label, lat, lng from public.poll_options where poll_id = $1 order by position', [poll.id])).rows;
     expect(
       JSON.stringify(points.map((p) => [p.label, p.lat === null ? null : Math.round(p.lat * 100) / 100])) === JSON.stringify([[LISBON, 38.71], [PORTO, 41.16], [SEVILLE, null]]),
@@ -188,7 +193,8 @@ async function estimate(page, label, { travel = '', night = '', day: perDay = ''
     // Porto: 3 + 3; Lisbon: 2; Seville: 1 + 2.
     expect((await textOf(ana, 'compare-headline')) === `${PORTO} leads with 6 points (first choice for 2 of 2), and it’s in everyone’s top 2`, 'who leads, and that everyone can live with it');
     expect((await textOf(ana, 'compare-voted')) === '2 of 2 voted', '2 of 2 voted');
-    expect((await textOf(ana, 'compare-rule')).includes('With 3 places, a first choice scores 3 points, a second 2'), 'how the winner is worked out');
+    const rule = await textOf(ana, 'compare-rule');
+    expect(rule.startsWith('How it’s decided: Points for every place') && rule.includes('With 3 places, a first choice scores 3 points, a second 2'), 'how the winner is worked out');
     expect((await textOf(ana, 'compare-length')).includes('not prices') && (await textOf(ana, 'compare-length')).includes('per person for 4 days and 3 nights.'), 'estimates, not prices, for the trip’s length');
     expect((await textOf(ana, `compare-votes-${SEVILLE}`)) === '3 points · 0 first choices · your #3', 'Seville: 3 points, her #3');
     await estimate(ana, PORTO, { travel: '120', night: '60', day: '45', hours: '2', note: 'Flights from Stansted' });

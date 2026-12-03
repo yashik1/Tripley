@@ -20,7 +20,7 @@ import { pollIsOpen } from '@/lib/group-decisions';
 import { keys, usePolls, useSuggestions } from '@/lib/queries';
 import { useTripId } from '@/lib/trip-context';
 import { useTripData } from '@/lib/trip-hooks';
-import type { Poll } from '@/lib/types';
+import type { CountRule, Poll } from '@/lib/types';
 import { space, useTheme } from '@/theme';
 
 const CLOSING: { key: string; label: string; ms: number | null }[] = [
@@ -81,6 +81,7 @@ function Form({ tripId, poll, fromIdeas = false, where = false }: { tripId: stri
   const [allowChange, setAllowChange] = useState(poll?.allow_change ?? true);
   const [multiple, setMultiple] = useState(poll?.multiple ?? false);
   const [ranked, setRanked] = useState(poll?.ranked ?? where);
+  const [rule, setRule] = useState<CountRule>('points');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -119,7 +120,7 @@ function Form({ tripId, poll, fromIdeas = false, where = false }: { tripId: stri
         if (ranked) await createRankedPollFromIdeas(tripId, question.trim(), picked, when, allowChange);
         else await createPollFromIdeas(tripId, question.trim(), picked, when, allowChange, multiple);
       } else if (where) {
-        await createDestinationPoll(tripId, question.trim(), list.map((o) => ({ label: o.label, lat: o.lat ?? null, lng: o.lng ?? null })), when, allowChange);
+        await createDestinationPoll(tripId, question.trim(), list.map((o) => ({ label: o.label, lat: o.lat ?? null, lng: o.lng ?? null })), when, allowChange, rule);
       } else if (ranked) {
         await createRankedPoll(tripId, question.trim(), list.map((o) => o.label), when, allowChange);
       } else {
@@ -215,7 +216,19 @@ function Form({ tripId, poll, fromIdeas = false, where = false }: { tripId: stri
 
       <Card>
         {where ? (
-          <Text variant="caption" muted>Everyone puts the places in order: a first choice scores most, and everyone’s vote counts the same.</Text>
+          <Stack gap={space.sm}>
+            <Text variant="label">How the votes are counted</Text>
+            <Text variant="caption" muted>Everyone puts the places in order, and everyone’s vote counts the same. Everyone sees this rule, and it can’t change once the poll is out.</Text>
+            <Row gap={space.sm} style={{ flexWrap: 'wrap' }}>
+              <Chip label="Points for every place" selected={rule === 'points'} onPress={() => setRule('points')} testID="poll-rule-points" />
+              <Chip label="Most first choices" selected={rule === 'firsts'} onPress={() => setRule('firsts')} testID="poll-rule-firsts" />
+            </Row>
+            <Text variant="caption" muted testID="poll-rule-help">
+              {rule === 'points'
+                ? 'A first choice scores most, a second a bit less, and so on: a place everyone likes can win without being anyone’s favourite.'
+                : 'The place most people put first wins; a tie goes to the one with more points. Good when the group wants someone’s favourite.'}
+            </Text>
+          </Stack>
         ) : !editing ? (
           <Row gap={space.md}>
             <View style={{ flex: 1 }}>

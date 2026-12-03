@@ -118,6 +118,26 @@ describe('comparing destinations', () => {
     expect(assumed.places.every((p) => p.vsBudget === null)).toBe(true);
   });
 
+  it('most first choices: said in the rule and the summary', () => {
+    // Porto has 2 first choices of 3 voters; Lisbon 1.
+    const firsts = compareDestinations({ poll: { ...poll(VOTES), count_rule: 'firsts' }, estimates: [], trip: TRIP, members: 4, me: 'ben', nameOf });
+    expect(firsts.rule).toContain('Most first choices: everyone puts the places in order, and the place most people put first wins. A tie goes to the one with more points (with 3 places, a first choice scores 3 points');
+    expect(firsts.headline).toBe('Porto, Portugal leads with 2 first choices of 3 (8 points), and it’s in everyone’s top 2');
+    // A favourite that isn't everyone's: Lisbon first for 2, Porto everyone's second.
+    const favourite: [string, string, number][] = [
+      ['ana', 'lis', 1], ['ana', 'opo', 2], ['ana', 'svq', 3],
+      ['ben', 'lis', 1], ['ben', 'opo', 2], ['ben', 'svq', 3],
+      ['cleo', 'svq', 1], ['cleo', 'opo', 2], ['cleo', 'lis', 3],
+    ];
+    const byFirsts = compareDestinations({ poll: { ...poll(favourite), count_rule: 'firsts' }, estimates: [], trip: TRIP, members: 3, me: 'ana', nameOf });
+    expect([byFirsts.headline, byFirsts.consensus]).toEqual(['Lisbon leads with 2 first choices of 3 (7 points)', 'leaning']);
+    const byPoints = compareDestinations({ poll: poll(favourite), estimates: [], trip: TRIP, members: 3, me: 'ana', nameOf });
+    expect(byPoints.rule).toMatch(/^Points for every place/);
+    expect(byPoints.headline).toBe('Lisbon leads with 7 points (first choice for 2 of 3)');
+    const tie = compareDestinations({ poll: { ...poll([['ana', 'opo', 1], ['ana', 'lis', 2], ['ben', 'lis', 1], ['ben', 'opo', 2]]), count_rule: 'firsts' }, estimates: [], trip: TRIP, members: 2, me: 'ana', nameOf });
+    expect(tie.headline).toBe('Tied: Lisbon and Porto, Portugal, 1 first choice and 5 points each');
+  });
+
   it('the middle value', () => {
     expect(median([])).toBeNull();
     expect(median([3, 1, 2])).toBe(2);

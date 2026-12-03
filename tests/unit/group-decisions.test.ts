@@ -126,5 +126,44 @@ describe('ranked polls', () => {
     const r = pollResults(poll([]), 'ana');
     expect(r.options.every((o) => !o.leading && o.points === 0)).toBe(true);
     expect(r.myVote).toBeNull();
+    expect(pollResults({ ...poll([]), count_rule: 'firsts' }, 'ana').options.some((o) => o.leading)).toBe(false);
+  });
+
+  // Belém: 2 first choices, 6 points. Sintra: 1 first, 7 points (everyone's second or better).
+  const split: [string, string, number][] = [
+    ['ana', 'Belém', 1], ['ana', 'Sintra', 2], ['ana', 'Cascais', 3],
+    ['ben', 'Belém', 1], ['ben', 'Sintra', 2],
+    ['cleo', 'Sintra', 1], ['cleo', 'Cascais', 2],
+  ];
+
+  it('points for every place: the place everyone likes wins', () => {
+    const r = pollResults({ ...poll(split), count_rule: 'points' }, 'ana');
+    expect(r.options.map((o) => [o.label, o.points, o.count, o.leading])).toEqual([
+      ['Sintra', 7, 1, true],
+      ['Belém', 6, 2, false],
+      ['Cascais', 3, 0, false],
+    ]);
+  });
+
+  it('most first choices: the favourite wins, and the bars show first choices', () => {
+    const r = pollResults({ ...poll(split), count_rule: 'firsts' }, 'ana');
+    expect(r.options.map((o) => [o.label, o.count, o.leading, o.percent])).toEqual([
+      ['Sintra', 1, false, 50],
+      ['Belém', 2, true, 100],
+      ['Cascais', 0, false, 0],
+    ]);
+  });
+
+  it('most first choices, tied: the one with more points wins; tied on both, both lead', () => {
+    const tiedFirsts: [string, string, number][] = [
+      ['ana', 'Belém', 1], ['ana', 'Sintra', 2],
+      ['ben', 'Sintra', 1], ['ben', 'Cascais', 2],
+      ['cleo', 'Cascais', 1], ['cleo', 'Sintra', 2],
+    ];
+    const r = pollResults({ ...poll(tiedFirsts), count_rule: 'firsts' }, 'ana');
+    // One first choice each; Sintra has 2 + 3 + 2 = 7 points.
+    expect(r.options.filter((o) => o.leading).map((o) => o.label)).toEqual(['Sintra']);
+    const both = pollResults({ ...poll([['ana', 'Belém', 1], ['ana', 'Sintra', 2], ['ben', 'Sintra', 1], ['ben', 'Belém', 2]]), count_rule: 'firsts' }, 'ana');
+    expect(both.options.filter((o) => o.leading).map((o) => o.label)).toEqual(['Sintra', 'Belém']);
   });
 });

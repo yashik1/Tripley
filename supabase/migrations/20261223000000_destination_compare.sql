@@ -14,14 +14,22 @@
 --   when. Everyone on the trip reads them; each person changes only theirs,
 --   through set_destination_estimate(). Leaving the trip (or deleting the
 --   account) removes them.
--- * create_destination_poll(trip, question, places, closes_at, allow_change):
---   create_poll() with the same checks (on the trip, trip not over, 2–8
---   different options, not too many polls at once), then ranked, of kind
---   'destination', with each place's map point.
+-- * trip_polls.count_rule, for ranked polls: 'points' (every place in
+--   everyone's order scores, the Borda count used so far) or 'firsts' (most
+--   first choices wins; a tie goes to the one with more points). Whoever
+--   starts a "Where to?" poll picks it; it can't change once the poll is
+--   out, and the app says which rule is used.
+-- * create_destination_poll(trip, question, places, closes_at, allow_change,
+--   rule): create_poll() with the same checks (on the trip, trip not over,
+--   2–8 different options, not too many polls at once), then ranked, of kind
+--   'destination', with each place's map point and the rule.
 
 alter table public.trip_polls add column if not exists kind text not null default 'general';
 alter table public.trip_polls drop constraint if exists trip_polls_kind_check;
 alter table public.trip_polls add constraint trip_polls_kind_check check (kind in ('general', 'destination'));
+alter table public.trip_polls add column if not exists count_rule text not null default 'points';
+alter table public.trip_polls drop constraint if exists trip_polls_count_rule_check;
+alter table public.trip_polls add constraint trip_polls_count_rule_check check (count_rule in ('points', 'firsts'));
 
 alter table public.poll_options add column if not exists lat double precision;
 alter table public.poll_options add column if not exists lng double precision;
@@ -59,7 +67,8 @@ create or replace function public.create_destination_poll(
   p_question text,
   p_places jsonb,
   p_closes_at timestamptz default null,
-  p_allow_change boolean default true
+  p_allow_change boolean default true,
+  p_rule text default 'points'
 )
 returns uuid
 language plpgsql
@@ -73,6 +82,9 @@ declare
   v_lat float8;
   v_lng float8;
 begin
+  if p_rule is null or p_rule not in ('points', 'firsts') then
+    raise exception 'Choose how the votes are counted.' using errcode = '22023';
+  end if;
   if p_places is null or jsonb_typeof(p_places) <> 'array' or jsonb_array_length(p_places) > 8 then
     raise exception 'Give 2 to 8 different places.' using errcode = '22023';
   end if;
@@ -85,7 +97,7 @@ begin
 
   -- The same checks and notifications as any poll.
   v_poll := public.create_poll(p_trip, p_question, v_labels, p_closes_at, p_allow_change, false);
-  update public.trip_polls set ranked = true, kind = 'destination' where id = v_poll;
+  update public.trip_polls set ranked = true, kind = 'destination', count_rule = p_rule where id = v_poll;
 
   -- Map points, when they're real coordinates; otherwise the place has none.
   for v_place in select value from jsonb_array_elements(p_places) loop
@@ -99,8 +111,8 @@ begin
   return v_poll;
 end;
 $$;
-revoke execute on function public.create_destination_poll(uuid, text, jsonb, timestamptz, boolean) from public, anon;
-grant execute on function public.create_destination_poll(uuid, text, jsonb, timestamptz, boolean) to authenticated;
+revoke execute on function public.create_destination_poll(uuid, text, jsonb, timestamptz, boolean, text) from public, anon;
+grant execute on function public.create_destination_poll(uuid, text, jsonb, timestamptz, boolean, text) to authenticated;
 
 -- Your estimates for one place (all empty removes them).
 create or replace function public.set_destination_estimate(

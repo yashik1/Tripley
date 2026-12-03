@@ -81,6 +81,8 @@ export function pollResults(poll: Poll, me: string, now = Date.now()): PollResul
  * Ranked polls, Borda count: with n options, each person's first choice scores
  * n points, the second n−1, and so on; options they left out score nothing.
  * count is how many people put it first; bars are relative to the leader.
+ * With count_rule 'firsts', the most first choices wins instead, a tie going
+ * to the one with more points, and the bars show first choices.
  */
 function rankedResults(poll: Poll, me: string, now: number): PollResult {
   const options = [...poll.poll_options].sort((a, b) => a.position - b.position);
@@ -101,7 +103,13 @@ function rankedResults(poll: Poll, me: string, now: number): PollResult {
         if (i === 0) firsts.set(v.option_id, (firsts.get(v.option_id) ?? 0) + 1);
       });
   }
+  const byFirsts = poll.count_rule === 'firsts';
   const top = Math.max(0, ...options.map((o) => points.get(o.id) ?? 0));
+  const topFirsts = Math.max(0, ...options.map((o) => firsts.get(o.id) ?? 0));
+  // Among the places with the most first choices, the most points.
+  const topPointsOfFirsts = Math.max(0, ...options.filter((o) => (firsts.get(o.id) ?? 0) === topFirsts).map((o) => points.get(o.id) ?? 0));
+  const leads = (id: string) =>
+    byFirsts ? topFirsts > 0 && (firsts.get(id) ?? 0) === topFirsts && (points.get(id) ?? 0) === topPointsOfFirsts : top > 0 && (points.get(id) ?? 0) === top;
   const mine = [...(byVoter.get(me) ?? [])].sort((a, b) => a.rank - b.rank).map((v) => v.option_id);
   return {
     open: pollIsOpen(poll, now),
@@ -115,9 +123,9 @@ function rankedResults(poll: Poll, me: string, now: number): PollResult {
         id: o.id,
         label: o.label,
         count: firsts.get(o.id) ?? 0,
-        percent: top ? Math.round((p / top) * 100) : 0,
+        percent: byFirsts ? (topFirsts ? Math.round(((firsts.get(o.id) ?? 0) / topFirsts) * 100) : 0) : top ? Math.round((p / top) * 100) : 0,
         mine: place >= 0,
-        leading: top > 0 && p === top,
+        leading: leads(o.id),
         points: p,
         myRank: place >= 0 ? place + 1 : null,
       };

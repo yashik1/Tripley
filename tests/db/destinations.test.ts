@@ -43,8 +43,8 @@ afterAll(async () => {
 describe('a “Where to?” poll', () => {
   it('is ranked, of kind destination, with each real map point', async () => {
     poll = await createDestinationPoll(ana, places);
-    const p = (await db.query('select kind, ranked, question from public.trip_polls where id = $1', [poll])).rows[0];
-    expect(p).toEqual({ kind: 'destination', ranked: true, question: 'Where to in May?' });
+    const p = (await db.query('select kind, ranked, question, count_rule from public.trip_polls where id = $1', [poll])).rows[0];
+    expect(p).toEqual({ kind: 'destination', ranked: true, question: 'Where to in May?', count_rule: 'points' });
     const options = (await db.query('select id, label, position, lat, lng from public.poll_options where poll_id = $1 order by position', [poll])).rows;
     expect(options.map((o) => [o.label, o.position, o.lat, o.lng])).toEqual([
       ['Lisbon', 0, 38.72, -9.14],
@@ -62,6 +62,19 @@ describe('a “Where to?” poll', () => {
     // Other polls stay general.
     const general = await as(db, ana, (q) => q(`select public.create_poll($1, 'Dinner?', array['Fish', 'Pizza']) as id`, [trip])).then((r) => r.rows[0].id);
     expect((await db.query('select kind from public.trip_polls where id = $1', [general])).rows[0].kind).toBe('general');
+  });
+
+  it('counts votes by the rule chosen when it starts: points, or most first choices', async () => {
+    const firsts = await as(db, ana, (q) =>
+      q(`select public.create_destination_poll($1, 'Where in June?', $2::jsonb, null, true, 'firsts') as id`, [trip, JSON.stringify(places.slice(0, 2))]),
+    ).then((r) => r.rows[0].id);
+    expect((await db.query('select count_rule from public.trip_polls where id = $1', [firsts])).rows[0].count_rule).toBe('firsts');
+    await expect(
+      as(db, ana, (q) => q(`select public.create_destination_poll($1, 'Where?', $2::jsonb, null, true, 'loudest')`, [trip, JSON.stringify(places.slice(0, 2))])),
+    ).rejects.toThrow(/how the votes are counted/);
+    // It can't be changed afterwards.
+    await expect(as(db, ana, (q) => q(`update public.trip_polls set count_rule = 'points' where id = $1`, [firsts]))).rejects.toThrow(/permission denied/);
+    await db.query('delete from public.trip_polls where id = $1', [firsts]);
   });
 
   it('nobody writes polls, options or map points directly', async () => {

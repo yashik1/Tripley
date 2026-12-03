@@ -310,6 +310,9 @@ export type Suggestion = {
   suggestion_votes: { user_id: string }[];
 };
 
+/** How a ranked poll's votes are counted (src/lib/group-decisions.ts). */
+export type CountRule = 'points' | 'firsts';
+
 export type Poll = {
   id: string;
   trip_id: string;
@@ -322,6 +325,8 @@ export type Poll = {
   ranked?: boolean;
   /** 'destination': a ranked "Where to?" poll of places (src/lib/destination-compare.ts). Missing on older saved copies. */
   kind?: 'general' | 'destination';
+  /** Ranked polls: 'points' (Borda count) or 'firsts' (most first choices, ties to points). Missing on older saved copies: points. */
+  count_rule?: CountRule;
   closes_at: string | null;
   closed_at: string | null;
   created_at: string;

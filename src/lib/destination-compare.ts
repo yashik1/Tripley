@@ -141,7 +141,11 @@ export function compareDestinations(x: {
   });
 
   const n = places.length;
-  const rule = `Ranked choice: everyone puts the places in order. With ${n} places, a first choice scores ${n} points, a second ${n - 1}, and so on; the most points wins. Everyone’s vote counts the same.`;
+  const byFirsts = x.poll.count_rule === 'firsts';
+  const scoring = `With ${n} places, a first choice scores ${n} points, a second ${n - 1}, and so on`;
+  const rule = byFirsts
+    ? `Most first choices: everyone puts the places in order, and the place most people put first wins. A tie goes to the one with more points (${scoring.charAt(0).toLowerCase()}${scoring.slice(1)}). Everyone’s vote counts the same.`
+    : `Points for every place: everyone puts the places in order. ${scoring}; the most points wins. Everyone’s vote counts the same.`;
   const voted = results.total;
   const leaders = places.filter((p) => p.leading);
   let headline: string;
@@ -150,7 +154,9 @@ export function compareDestinations(x: {
     headline = 'No votes yet';
     consensus = 'none';
   } else if (leaders.length > 1) {
-    headline = `Tied: ${leaders.map((p) => p.label).join(' and ')}, ${leaders[0].points} points each`;
+    headline = byFirsts
+      ? `Tied: ${leaders.map((p) => p.label).join(' and ')}, ${leaders[0].firsts} first ${leaders[0].firsts === 1 ? 'choice' : 'choices'} and ${leaders[0].points} points each`
+      : `Tied: ${leaders.map((p) => p.label).join(' and ')}, ${leaders[0].points} points each`;
     consensus = 'tied';
   } else {
     const lead = leaders[0];
@@ -159,7 +165,10 @@ export function compareDestinations(x: {
     for (const v of x.poll.poll_votes) ranks.set(v.user_id, [...(ranks.get(v.user_id) ?? []), { option_id: v.option_id, rank: v.rank ?? 99 }]);
     const topTwo = [...ranks.values()].every((list) => [...list].sort((a, b) => a.rank - b.rank).slice(0, 2).some((v) => v.option_id === lead.id));
     consensus = topTwo ? 'strong' : 'leaning';
-    headline = `${lead.label} leads with ${lead.points} points (first choice for ${lead.firsts} of ${voted})${topTwo ? ', and it’s in everyone’s top 2' : ''}`;
+    const score = byFirsts
+      ? `${lead.firsts} first ${lead.firsts === 1 ? 'choice' : 'choices'} of ${voted} (${lead.points} points)`
+      : `${lead.points} points (first choice for ${lead.firsts} of ${voted})`;
+    headline = `${lead.label} leads with ${score}${topTwo ? ', and it’s in everyone’s top 2' : ''}`;
   }
 
   return { places, rule, days, nights, lengthAssumed: known === null, budgetEach, voted, waiting: Math.max(0, x.members - voted), headline, consensus };

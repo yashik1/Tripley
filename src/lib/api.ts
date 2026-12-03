@@ -77,6 +77,7 @@ import type {
   CheckinRequest,
   CheckinStatus,
   FlightStatus,
+  CountRule,
 } from './types';
 
 function check<T>(res: { data: T; error: unknown }): T {
@@ -929,6 +930,7 @@ export async function createDestinationPoll(
   places: { label: string; lat: number | null; lng: number | null }[],
   closesAt: string | null,
   allowChange: boolean,
+  rule: CountRule = 'points',
 ): Promise<string> {
   const id = check(
     await supabase.rpc('create_destination_poll', {
@@ -937,6 +939,7 @@ export async function createDestinationPoll(
       p_places: places.map((p) => (p.lat != null && p.lng != null ? { label: p.label, lat: p.lat, lng: p.lng } : { label: p.label })),
       p_closes_at: closesAt,
       p_allow_change: allowChange,
+      p_rule: rule,
     }),
   ) as string;
   trackFeature('poll_created');

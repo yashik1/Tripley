@@ -244,7 +244,7 @@ export function PollCard({
         <Text variant="heading">{poll.question}</Text>
         {poll.multiple && r.open ? <Text variant="caption" muted>Pick as many as you like</Text> : null}
         {ranked && r.open && canVote ? <Text variant="caption" muted>Tap them in order: your first choice first</Text> : null}
-        {ranked && !r.open ? <Text variant="caption" muted>Ranked: first choices score most</Text> : null}
+        {ranked && !r.open ? <Text variant="caption" muted>{poll.count_rule === 'firsts' ? 'Ranked: most first choices wins' : 'Ranked: first choices score most'}</Text> : null}
         {waiting ? (
           <Text variant="caption" muted testID="poll-waiting">
             {waiting}
@@ -281,7 +281,7 @@ export function PollCard({
                 {o.label}
               </Text>
               <Text variant="caption" muted style={{ fontWeight: '700' }}>
-                {!r.total ? '' : ranked ? `${o.points} pts` : `${o.percent}% · ${o.count}`}
+                {!r.total ? '' : ranked ? (poll.count_rule === 'firsts' ? `${o.count} first · ${o.points} pts` : `${o.points} pts`) : `${o.percent}% · ${o.count}`}
               </Text>
             </Row>
           </Pressable>
