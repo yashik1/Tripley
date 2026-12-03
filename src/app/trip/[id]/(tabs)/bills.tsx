@@ -4,15 +4,18 @@ import { useMemo, useState } from 'react';
 import { RefreshControl, View } from 'react-native';
 
 import { BudgetCard } from '@/components/BudgetCard';
+import { BudgetInsights } from '@/components/BudgetInsights';
 import { Icon } from '@/components/Icon';
 import { MoneySwitch } from '@/components/MoneySwitch';
 import { SpendingChart } from '@/components/SpendingChart';
 import { paidPerMember, spendPerMember, type ShareRow } from '@/lib/balances';
+import { budgetInsights } from '@/lib/budget-insights';
 import { Avatar, Banner, Button, Card, EmptyState, QueryError, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
 import { formatMoney } from '@/lib/currency';
 import { formatDate, timeAgo } from '@/lib/format';
 import { discardQueuedBill, flushOutbox, retryQueuedBill, useOutbox } from '@/lib/outbox';
-import { keys, useBills } from '@/lib/queries';
+import { keys, useBills, useItinerary, useRsvps } from '@/lib/queries';
+import { localNow } from '@/lib/timeline';
 import { useTripId } from '@/lib/trip-context';
 import { useTripData } from '@/lib/trip-hooks';
 import { space, useTheme } from '@/theme';
@@ -33,6 +36,9 @@ export default function BillsTab() {
   const t = useTheme();
   const { trip, me, nameOf, byId, members, isOrganizer } = useTripData(id);
   const bills = useBills(id);
+  const itinerary = useItinerary(id);
+  const rsvps = useRsvps(id);
+  const [openedAt] = useState(() => Date.now());
   const qc = useQueryClient();
   const waiting = useOutbox(me, id);
   const base = trip?.base_currency ?? 'USD';
@@ -51,6 +57,25 @@ export default function BillsTab() {
       .filter((r) => r.paid || r.share);
   }, [list, members]);
   const mine = list.reduce((a, b) => a + (b.bill_shares.find((s) => s.user_id === me)?.amount_base_minor ?? 0), 0);
+  const today = localNow(trip?.timezone, openedAt).day;
+  const insights = useMemo(
+    () =>
+      trip
+        ? budgetInsights({
+            bills: list,
+            budget: trip.budget_minor ?? null,
+            members: members.length,
+            startsOn: trip.starts_on,
+            endsOn: trip.ends_on,
+            today,
+            base,
+            myShare: mine,
+            stops: itinerary.data ?? [],
+            notGoing: new Set((rsvps.data ?? []).filter((r) => r.user_id === me && r.status === 'not_going').map((r) => r.item_id)),
+          })
+        : null,
+    [trip, list, members.length, today, base, mine, itinerary.data, rsvps.data, me],
+  );
 
   return (
     <Screen
@@ -70,6 +95,7 @@ export default function BillsTab() {
         </Row>
       ) : null}
       {trip ? <BudgetCard trip={trip} bills={list} members={members.length} isOrganizer={isOrganizer} /> : null}
+      {insights ? <BudgetInsights insights={insights} base={base} today={today} /> : null}
       {list.length > 0 && spendRows.length > 1 ? (
         <Card testID="spending-chart">
           <Text variant="heading">Who paid, whose share</Text>

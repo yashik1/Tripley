@@ -2,6 +2,16 @@
 
 What changed, newest first. Details are in each commit; the plan is in `IMPLEMENTATION_PLAN.md` and the current state in `AUDIT_REPORT.md`.
 
+## 3 December 2026: budget insights
+
+- **"Spending" on the bills tab.** Worked out from the bills, the budget and the plan already on the phone (`src/lib/budget-insights.ts`, `src/components/BudgetInsights.tsx`):
+  - **What's left per day:** with a budget, what the group can spend each day to the end of the trip (today included), and each; before the trip, the budget per day of it.
+  - **Where the pace leads:** during the trip, the average of the days that are over, and the total if each day still to come costs as much (or what's already on it, if more). Heading over the budget is a warning.
+  - **A bar for each day** so far, against the daily budget (what's left after things booked ahead, per day). Tap or hover a day for what was spent and how it compares; "Show as list" has the same numbers. What was paid before the trip is mentioned, not drawn.
+  - **Your share** against an even split of the budget.
+  - **Stops still to come:** what they cost each (stop costs are per person), leaving out stops you said no to. Costs in another currency are converted at the rate of the group's latest bill in it; with no bill in that currency, they're counted as not converted rather than guessed.
+- **Fixed: booking-email addresses** didn't show for addresses made since 2 December (see below).
+
 ## 3 December 2026: trip dashboard
 
 - **"Needs you" on every trip.** The trip overview lists what the trip is waiting on from you, each opening the screen where it's done:
