@@ -21,6 +21,7 @@ What changed, newest first. Details are in each commit; the plan is in `IMPLEMEN
   - **Adding a suggestion:** it goes into the plan only after you confirm, as a normal stop you can change; dismissed ones never do.
   - **Limits on the AI:** it can't book, pay, message anyone or change the trip. Its instructions are to never invent prices, opening hours, availability or weather, and to never call a suggestion booked.
   - **Allowance:** each question uses one AI request from the monthly allowance. A failed one is given back.
+  - **Switching the AI off** (the `ai_helpers` row): the server refuses new questions at once; apps already open show it's off within 5 minutes, when they next check the switch.
 - **Database:** `reserve_ai_scan()` accepts the copilot's request path (`20261223000100_trip_copilot.sql`). Nothing else changes, and no new table: answers are kept for a day with the AI request, as the other AI helpers' are.
 - **Privacy Policy:** says what answering a question reads and doesn't.
 

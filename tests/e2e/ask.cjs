@@ -200,12 +200,20 @@ const allow = { 'access-control-allow-origin': '*', 'access-control-allow-header
     await ana.getByText('The AI is busy right now. Try again in a few minutes. The trip check above doesn’t need the AI.').waitFor({ timeout: 15000 });
     expect((await ana.getByTestId('trip-check').count()) === 1, 'the error says so, and the check is still there');
 
-    console.log('7. AI switched off: Ben still gets the trip check');
+    // The app keeps the feature switches for 5 minutes (saved across reloads), so this is
+    // checked by a friend who opens the app after the switch: Cal, in a fresh browser.
+    console.log('7. AI switched off: Cal, who joins now, still gets the trip check');
     await db.query(`update public.trip_feature_catalog set enabled = false where feature_key = 'ai_helpers'`);
     try {
-      await openUntil(ben, `${BASE}/trip/${tripId}/ask`, async () => (await ben.getByText('The AI is switched off for now').count()) === 1, 'the AI is off for Ben');
-      expect((await ben.getByTestId('ask-question').count()) === 0 && (await ben.getByTestId('trip-check').count()) === 1, 'no question box, the trip check stays');
-      await shot(ben, 'ask-off');
+      const cal = await person(browser);
+      await signUp(cal, 'Cal Reyes', `cal.ask.${stamp}@example.com`);
+      await cal.goto(`${BASE}/join/${code}`);
+      await cal.getByTestId('join-trip').click();
+      await cal.getByTestId('trip-overview').waitFor({ timeout: 20000 });
+      await openUntil(cal, `${BASE}/trip/${tripId}/ask`, async () => (await cal.getByText('The AI is switched off for now').count()) === 1, 'the AI is off for Cal');
+      expect((await cal.getByTestId('ask-question').count()) === 0 && (await cal.getByTestId('trip-check').count()) === 1, 'no question box, the trip check stays');
+      expect((await textOf(cal, 'trip-check-nights')).includes('1 night without a place to stay'), 'and, like Ana, Cal can’t see Ben’s private stay');
+      await shot(cal, 'ask-off');
     } finally {
       await db.query(`update public.trip_feature_catalog set enabled = true where feature_key = 'ai_helpers'`);
     }
