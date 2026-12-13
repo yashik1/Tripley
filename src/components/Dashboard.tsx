@@ -110,6 +110,7 @@ export function Dashboard() {
       <Screen refreshControl={<RefreshControl refreshing={trips.isRefetching} onRefresh={refresh} />}>
         <AnalyticsPrompt />
         {/* A. Welcome */}
+        <Card raised style={{ backgroundColor: t.primarySoft, borderColor: 'transparent', boxShadow: 'none' }}>
         <Row gap={space.md} align="center">
           <Pressable accessibilityRole="button" accessibilityLabel="Your profile" onPress={() => router.push('/profile')} testID="home-profile">
             <Avatar id={me || 'me'} name={profile?.display_name || '?'} url={profile?.avatar_url} size={48} ring={t.primarySoft} />
@@ -137,6 +138,7 @@ export function Dashboard() {
           </Pressable>
         </Row>
         <Text muted style={{ marginTop: -space.sm }}>{welcome}</Text>
+        </Card>
 
         {isGuest(user) ? (
           <Banner
