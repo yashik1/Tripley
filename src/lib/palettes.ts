@@ -8,15 +8,15 @@
 // them stays readable (WCAG AA); the brighter teal is for accents and progress.
 export const light = {
   scheme: 'light' as 'light' | 'dark',
-  bg: '#F3F7F6',
+  bg: '#F7F6FC',
   surface: '#FFFFFF',
-  surfaceAlt: '#E9F1EE',
+  surfaceAlt: '#F0EDFA',
   /** Text fields and pickers. */
   field: '#FFFFFF',
-  border: '#D6E1DD',
-  text: '#11263A',
-  textMuted: '#485B67',
-  textFaint: '#5C6E79',
+  border: '#DED9EE',
+  text: '#19172F',
+  textMuted: '#514D68',
+  textFaint: '#625D78',
   primary: '#117C78',
   primaryPressed: '#0D6663',
   primaryText: '#FFFFFF',
@@ -48,14 +48,14 @@ export const light = {
 // text and a bright brand colour, so the app doesn't look flat at night.
 export const dark: typeof light = {
   scheme: 'dark',
-  bg: '#08121A',
-  surface: '#162A33',
-  surfaceAlt: '#1E3740',
-  field: '#1E3740',
-  border: '#2E4A55',
-  text: '#F3F8F8',
-  textMuted: '#B4C5CB',
-  textFaint: '#8EA1A8',
+  bg: '#0E0C1C',
+  surface: '#19172D',
+  surfaceAlt: '#26233E',
+  field: '#26233E',
+  border: '#403B5B',
+  text: '#F8F6FF',
+  textMuted: '#C4BEDB',
+  textFaint: '#A9A2C3',
   primary: '#35D8C4',
   primaryPressed: '#2BC0AE',
   primaryText: '#03201D',
@@ -82,7 +82,7 @@ export const dark: typeof light = {
 };
 
 /** Brand colours for places with no theme (map markers, app icon, manifest). */
-export const brand = { teal: '#117C78', brightTeal: '#18A999', coral: '#FF806E', yellow: '#F5C451', ink: '#172B3A' };
+export const brand = { teal: '#6A4BC4', brightTeal: '#8B6FE0', coral: '#FF806E', yellow: '#F5C451', ink: '#19172F' };
 
 export type Theme = typeof light;
 
