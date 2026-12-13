@@ -6,6 +6,10 @@ module.exports = [
   ...expoConfig,
   {
     ignores: ['dist/*', 'supabase/functions/*', 'tests/e2e/*', 'public/maplibre-gl-worker.mjs'],
+    // eslint-plugin-import's namespace rule invokes its TypeScript resolver,
+    // which currently exposes an incompatible resolver interface in Expo's
+    // bundled plugin tree. Keep the rest of the import checks enabled.
+    rules: { 'import/namespace': 'off' },
   },
   {
     // Node-only CommonJS scripts (web server, migrations).
