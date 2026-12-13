@@ -519,6 +519,18 @@ Email comes in through **Postmark inbound** (free developer plan: 100 emails a m
 
 How it works (`supabase/functions/_shared/email-booking.ts`, migration `20261210000000_email_bookings.sql`): Postmark passes the part after `+` as `MailboxHash` (26 lowercase base32 characters, 128 random bits, so Postmark's own 32-character address stays within email's 64 before the @; addresses made before December 2026 have 24 hex and keep working, `20261222000200_inbox_token_fit.sql`); `email_inbox_claim()` finds whose address it is (still on the trip, trip not over, under `EMAIL_DAILY_LIMIT` (20) a day, and not the same email again). The function reserves one AI read, answers Postmark 200 straight away, then reads in the background and calls `save_email_booking()`, or gives the read back and calls `email_booking_failed()`, which notifies the person. Anything Postmark should stop retrying gets a 200 or 403. Logs never include the email, its addresses or the booking. Later, with your own domain, point its MX at Postmark and change `EXPO_PUBLIC_INBOUND_ADDRESS` to `trips@<domain>`; nothing else changes.
 
+## Development checks
+
+Install the locked dependencies with `npm ci`, then run:
+
+- `npm run typecheck` — application TypeScript.
+- `npm run lint` — ESLint 9 from Expo's compatible toolchain (the newer root ESLint API is not compatible with Expo's current React rules).
+- `npm test` — unit tests.
+- `npm run test:db` — database tests (requires the local PostgreSQL test setup).
+- `npm run export:web` — production web export.
+
+The CI workflow also checks Deno edge functions, browser journeys, security advisories, secret scanning, native bundles and Expo project generation.
+
 ## Production checklist (November 2026)
 
 These need your accounts or a decision; the code is ready for them.
