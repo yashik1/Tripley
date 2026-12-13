@@ -1,9 +1,8 @@
 // https://docs.expo.dev/guides/using-eslint/
-const { defineConfig } = require('eslint/config');
 const expoConfig = require('eslint-config-expo/flat');
 const globals = require('globals');
 
-module.exports = defineConfig([
+module.exports = [
   expoConfig,
   {
     ignores: ['dist/*', 'supabase/functions/*', 'tests/e2e/*', 'public/maplibre-gl-worker.mjs'],
@@ -18,4 +17,4 @@ module.exports = defineConfig([
     files: ['public/sw.js'],
     languageOptions: { sourceType: 'script', globals: globals.serviceworker },
   },
-]);
+];
