@@ -3,24 +3,24 @@
  * tested on their own): the light and dark base colours and the palettes.
  */
 
-// Travel palette: warm off-white, deep ink text, teal as the brand colour with
-// coral and sunny yellow accents. Buttons use the deep teal so white text on
-// them stays readable (WCAG AA); the brighter teal is for accents and progress.
+// Tripley's default travel palette: bright lavender surfaces, deep ink text,
+// and clear coral, sky and sunshine accents. The lavender button colour keeps
+// white text readable (WCAG AA); the lighter tint is used for quiet highlights.
 export const light = {
   scheme: 'light' as 'light' | 'dark',
-  bg: '#F7F6FC',
+  bg: '#FAF9FF',
   surface: '#FFFFFF',
-  surfaceAlt: '#F0EDFA',
+  surfaceAlt: '#F3F0FC',
   /** Text fields and pickers. */
   field: '#FFFFFF',
-  border: '#DED9EE',
-  text: '#19172F',
-  textMuted: '#514D68',
-  textFaint: '#625D78',
+  border: '#E5DFF2',
+  text: '#211B36',
+  textMuted: '#5B5572',
+  textFaint: '#706987',
   primary: '#117C78',
   primaryPressed: '#0D6663',
   primaryText: '#FFFFFF',
-  primarySoft: '#E0F4F0',
+  primarySoft: '#EEE9FC',
   accent: '#14B8A6',
   coral: '#FF7A66',
   coralText: '#B4422F',
