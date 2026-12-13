@@ -35,7 +35,7 @@ function load(): Promise<void> {
   if (!loaded) {
     loaded = (async () => {
       try {
-        const [[, c], [, id]] = await AsyncStorage.multiGet([CONSENT_KEY, ID_KEY]);
+        const [c, id] = await Promise.all([AsyncStorage.getItem(CONSENT_KEY), AsyncStorage.getItem(ID_KEY)]);
         consent = parseConsent(c);
         installId = consent === 'yes' ? id : null;
       } catch {
@@ -62,9 +62,9 @@ export async function setConsent(answer: 'yes' | 'no'): Promise<void> {
   consent = answer;
   if (answer === 'yes') {
     installId = installId ?? newId();
-    await AsyncStorage.multiSet([
-      [CONSENT_KEY, 'yes'],
-      [ID_KEY, installId],
+    await Promise.all([
+      AsyncStorage.setItem(CONSENT_KEY, 'yes'),
+      AsyncStorage.setItem(ID_KEY, installId),
     ]).catch(() => undefined);
   } else {
     installId = null;
