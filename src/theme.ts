@@ -26,7 +26,7 @@ export type ThemePrefs = {
   /** Set when saving to your account failed (the change still applies on this device). */
   saveError: string | null;
 };
-export const DEFAULT_PREFS = { appearance: 'system' as AppearancePref, palette: 'lavender' as PaletteKey };
+export const DEFAULT_PREFS = { appearance: 'light' as AppearancePref, palette: 'lavender' as PaletteKey };
 
 /** Your appearance and colour (src/providers/ThemePrefsProvider.tsx fills this in). */
 export const ThemePrefsContext = createContext<ThemePrefs>({ ...DEFAULT_PREFS, setAppearance: () => undefined, setPalette: () => undefined, saveError: null });
