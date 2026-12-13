@@ -14,13 +14,13 @@ import { Banner, Button, Row, Stack, Text } from './ui';
 
 const FEATURES: { icon: IconName; title: string; body: string }[] = [
   { icon: 'location', title: 'Your crew, on the map', body: 'See friends while the trip is on. Sharing is always optional and you can pause it whenever you like.' },
-  { icon: 'pin', title: 'The places worth keeping', body: 'Save hotels, meeting points, hidden gems and photo memories in one shared map.' },
-  { icon: 'navigate', title: 'Find each other fast', body: 'A simple direction arrow helps you reconnect in busy streets, markets and festivals.' },
-  { icon: 'bills', title: 'Fair bill splitting', body: 'Split item by item, including tax, tips, discounts and different currencies.' },
-  { icon: 'balances', title: 'Easy settle-ups', body: 'See who owes what and keep payments clear without awkward group chats.' },
-  { icon: 'wallet', title: 'A shared cash kitty', body: 'Pool money for taxis, snacks and little adventures. Tripley keeps the tally.' },
+  { icon: 'pin', title: 'Arrival alerts and pins', body: 'Pin hotels and meeting points, then get an arrival alert when your friends reach them.' },
+  { icon: 'navigate', title: 'Find a lost friend', body: 'A simple direction arrow helps you reconnect in busy streets, markets and festivals.' },
+  { icon: 'bills', title: 'Split bills item by item', body: 'Share each item fairly, including tax, tips, discounts and different currencies.' },
+  { icon: 'balances', title: 'Settle up in a tap', body: 'See who owes what and keep payments clear without awkward group chats.' },
+  { icon: 'wallet', title: 'Cash kitty', body: 'Pool money for taxis, snacks and little adventures. Tripley keeps the tally.' },
   { icon: 'refresh', title: 'Travel in any currency', body: 'Save bills in local currency with the exchange rate locked on the day.' },
-  { icon: 'cloudOff', title: 'Ready when offline', body: 'Keep plans and add expenses when the signal disappears. Sync when you reconnect.' },
+  { icon: 'cloudOff', title: 'Works offline', body: 'Keep plans and add expenses when the signal disappears. Sync when you reconnect.' },
   { icon: 'link', title: 'Bring everyone along', body: 'Invite friends with a link or QR code. Joining is quick, even in a browser.' },
 ];
 
