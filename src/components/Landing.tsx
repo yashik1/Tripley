@@ -187,9 +187,9 @@ const styles = StyleSheet.create({
   container: { width: '100%', maxWidth: 1160, alignSelf: 'center' },
   hero: { width: '100%', maxWidth: 1160, alignSelf: 'center', overflow: 'hidden', borderRadius: 28, borderWidth: 1, flex: 1 },
   heroImageWrap: { flex: 1, minWidth: 0, overflow: 'hidden', position: 'relative', justifyContent: 'flex-end' },
-  photoShade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(5,18,28,0.22)' },
+  photoShade: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(5,18,28,0.22)' },
   photoLabel: { position: 'absolute', left: 22, right: 22, bottom: 24, gap: 7 },
   floatingStamp: { position: 'absolute', top: 20, right: 20, backgroundColor: '#F6C94C', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 9, transform: [{ rotate: '5deg' }] },
-  destinationShade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(7,18,27,0.12)' },
+  destinationShade: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(7,18,27,0.12)' },
   destinationNumber: { position: 'absolute', top: 14, left: 14, width: 34, height: 34, borderRadius: 17, backgroundColor: '#F6C94C', alignItems: 'center', justifyContent: 'center' },
 });
