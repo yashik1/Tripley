@@ -37,8 +37,8 @@ export function TripSidebar({ state, descriptors, emitter, navigateToTab, tripId
   const others = (trips.data ?? []).filter((x) => x.id !== tripId && !isArchived(x)).slice(0, 12);
 
   return (
-    <View style={{ width: 232, backgroundColor: t.surface, borderRightWidth: 1, borderRightColor: t.border }} testID="trip-sidebar">
-      <ScrollView contentContainerStyle={{ padding: space.md, gap: 2 }}>
+    <View style={{ width: 248, backgroundColor: t.surface, borderRightWidth: 1, borderRightColor: t.border }} testID="trip-sidebar">
+      <ScrollView contentContainerStyle={{ padding: space.lg, gap: 4 }}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Switch trip"
