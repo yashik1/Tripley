@@ -68,7 +68,7 @@ async function latestEmailTo(address) {
     console.log('1. Landing page explains the app, with sign up and log in');
     const phone = await newPage(browser, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
     await phone.goto(BASE);
-    await phone.getByText('Know where everyone is. Split every bill fairly.').waitFor();
+    await phone.getByText('Good trips are better together.').waitFor();
     await shot(phone, 'landing-phone');
     await phone.screenshot({ path: `${SHOTS}/landing-phone-full.png`, fullPage: true });
     expect(await phone.getByTestId('nav-login').isVisible(), 'Log in is in the top bar on a phone');
@@ -81,8 +81,8 @@ async function latestEmailTo(address) {
     ok('the sign-up and log-in forms switch at the top');
     const a = await newPage(browser, { deviceScaleFactor: 2 });
     await a.goto(BASE);
-    await a.getByText('Everything a group trip needs').waitFor();
-    for (const t of ['Live map of your group', 'Split bills item by item', 'Settle up in a tap', 'How it works']) {
+    await a.getByText('The group chat has met its match.').waitFor();
+    for (const t of ['Your crew, on the map', 'Split bills item by item', 'Settle up in a tap', 'From “what if?” to “we did that.”']) {
       expect(await a.getByText(t).first().isVisible(), `landing shows "${t}"`);
     }
     await shot(a, 'landing-desktop');
