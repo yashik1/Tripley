@@ -150,7 +150,9 @@ const visible = (page, text) => page.locator(`text=${JSON.stringify(text)} >> vi
     await upload(ana, 'post-add-photo');
     await ana.getByTestId('post-body').fill('Miradouro da Senhora do Monte');
     await ana.getByTestId('post-submit').click();
-    await ana.waitForURL((u) => u.pathname.endsWith('/challenges'), { timeout: 20000 });
+    // Expo Router returns to the previous screen with client-side history; it
+    // does not necessarily emit a document load event for Playwright to await.
+    await ana.waitForURL((u) => u.pathname.endsWith('/challenges'), { timeout: 20000, waitUntil: 'commit' });
     await ana.getByTestId('hunt-progress').getByText('1 of 2 challenges done').waitFor({ timeout: 15000 });
     const status = await ana.getByTestId('challenge-Find the best view in town').getByTestId('challenge-status').innerText();
     expect(status.startsWith('Done by you'), `the challenge is done, by Ana (${status})`);
