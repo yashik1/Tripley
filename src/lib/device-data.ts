@@ -32,7 +32,7 @@ export const persistOptions: Omit<PersistQueryClientOptions, 'queryClient'> = {
   },
 };
 
-AsyncStorage.multiRemove(OLD_KEYS).catch(() => undefined);
+Promise.all(OLD_KEYS.map((key) => AsyncStorage.removeItem(key))).catch(() => undefined);
 
 /** Call when the signed-in account is known: drops another account's saved data. */
 export async function adoptDeviceData(qc: QueryClient, userId: string): Promise<void> {
