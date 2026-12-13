@@ -3,7 +3,7 @@
  *
  * Saved on your profile, so every device you sign in on matches, and kept on
  * this device too, so the app opens in your colours before the profile has
- * loaded (on the web, from the very first frame). Signed out: System and Teal.
+ * loaded (on the web, from the very first frame). Signed out: System and Lavender.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
