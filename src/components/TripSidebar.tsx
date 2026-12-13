@@ -37,8 +37,8 @@ export function TripSidebar({ state, descriptors, emitter, navigateToTab, tripId
   const others = (trips.data ?? []).filter((x) => x.id !== tripId && !isArchived(x)).slice(0, 12);
 
   return (
-    <View style={{ width: 248, backgroundColor: t.surface, borderRightWidth: 1, borderRightColor: t.border }} testID="trip-sidebar">
-      <ScrollView contentContainerStyle={{ padding: space.lg, gap: 4 }}>
+    <View style={{ width: 264, backgroundColor: t.surface, borderRightWidth: 1, borderRightColor: t.border }} testID="trip-sidebar">
+      <ScrollView contentContainerStyle={{ padding: 18, paddingTop: 22, gap: 6 }}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Switch trip"
@@ -120,9 +120,9 @@ function SideItem({ label, icon, active, onPress, testID, badge }: SideItemProps
         flexDirection: 'row',
         alignItems: 'center',
         gap: space.sm,
-        paddingVertical: 9,
+        paddingVertical: 11,
         paddingHorizontal: space.md,
-        borderRadius: radius.md,
+        borderRadius: radius.lg,
         backgroundColor: active ? t.primarySoft : hovered || pressed ? t.surfaceAlt : 'transparent',
       })}>
       {icon}
