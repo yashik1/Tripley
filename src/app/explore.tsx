@@ -29,8 +29,8 @@ export default function Explore() {
       </ScrollView>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
         {list.map((d) => (
-          <Card key={d.id} style={{ padding: 0, gap: 0, overflow: 'hidden', flexBasis: 280, flexGrow: 1 }} testID={`idea-${d.id}`}>
-            <View style={{ height: 110 }}>
+          <Card key={d.id} style={{ padding: 0, gap: 0, overflow: 'hidden', flexBasis: 320, flexGrow: 1 }} testID={`idea-${d.id}`}>
+            <View style={{ height: 156 }}>
               <Postcard seed={d.id} emoji={d.emoji} />
             </View>
             <View style={{ padding: space.md, gap: space.sm }}>
