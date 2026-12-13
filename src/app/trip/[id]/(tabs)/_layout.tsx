@@ -22,8 +22,8 @@ export default function TripTabs() {
         tabBarPosition: wide ? 'left' : 'bottom',
         tabBarActiveTintColor: t.primary,
         tabBarInactiveTintColor: t.textMuted,
-        tabBarStyle: { backgroundColor: t.surface, borderTopColor: t.border, borderTopWidth: 1, height: 68, paddingTop: 8, paddingBottom: Platform.OS === 'ios' ? 18 : 8, elevation: 0 },
-        tabBarLabelStyle: { fontWeight: '700', fontSize: 11 },
+        tabBarStyle: { backgroundColor: t.surface, borderTopColor: t.border, borderTopWidth: 1, height: 72, paddingTop: 9, paddingBottom: Platform.OS === 'ios' ? 20 : 9, elevation: 0 },
+        tabBarLabelStyle: { fontWeight: '700', fontSize: 11, letterSpacing: 0.1 },
         sceneStyle: { backgroundColor: t.bg },
       }}>
       <Tabs.Screen name="overview" options={{ title: 'Overview', tabBarIcon: ({ color }) => <Icon name="home" color={color as string} size={22} /> }} />
