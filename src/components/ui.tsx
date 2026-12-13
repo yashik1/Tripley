@@ -189,7 +189,7 @@ export function Text({
 
 const textStyles = StyleSheet.create({
   title: { fontSize: 30, lineHeight: 36, fontWeight: '800', letterSpacing: -0.8 },
-  heading: { fontSize: 19, lineHeight: 25, fontWeight: '750', letterSpacing: -0.3 },
+  heading: { fontSize: 19, lineHeight: 25, fontWeight: '700', letterSpacing: -0.3 },
   body: { fontSize: 16, lineHeight: 22 },
   label: { fontSize: 14, fontWeight: '600' },
   caption: { fontSize: 13, lineHeight: 18 },
