@@ -51,7 +51,7 @@ export function Screen({
   // Wider pages on a desktop screen (phones and tablets keep the reading width).
   const { width } = useWindowDimensions();
   const content = (
-    <View style={[styles.content, width >= 1024 && { maxWidth: 960 }, padded && styles.padded]}>
+    <View style={[styles.content, width >= 1024 && { maxWidth: 1120 }, padded && styles.padded]}>
       {backdrop ? <ContentSheet reveal={backdropReveal} /> : null}
       {children}
     </View>
@@ -71,7 +71,7 @@ export function Screen({
       )}
       {footer ? (
         <View style={[styles.footer, { borderTopColor: t.border, backgroundColor: t.surface }]}>
-          <View style={{ width: '100%', maxWidth: width >= 1024 ? 960 : 720, alignSelf: 'center', gap: space.sm }}>{footer}</View>
+          <View style={{ width: '100%', maxWidth: width >= 1024 ? 1120 : 720, alignSelf: 'center', gap: space.sm }}>{footer}</View>
         </View>
       ) : null}
     </SafeAreaView>
@@ -620,10 +620,10 @@ export function ListRow({
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, gap: space.lg, width: '100%', maxWidth: 720, alignSelf: 'center' },
-  padded: { padding: space.lg },
+  content: { flexGrow: 1, gap: space.xl, width: '100%', maxWidth: 820, alignSelf: 'center' },
+  padded: { padding: space.xl },
   footer: { padding: space.lg, borderTopWidth: StyleSheet.hairlineWidth, gap: space.sm },
-  card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: space.lg, gap: space.md },
+  card: { borderRadius: radius.xl, borderWidth: StyleSheet.hairlineWidth, padding: space.xl, gap: space.md },
   button: {
     minHeight: 48,
     borderRadius: radius.pill,
@@ -642,10 +642,10 @@ const styles = StyleSheet.create({
     paddingVertical: space.sm,
     fontSize: 16,
   },
-  chip: { paddingHorizontal: space.md, paddingVertical: 7, borderRadius: radius.pill, borderWidth: 1 },
+  chip: { paddingHorizontal: space.md, paddingVertical: 9, borderRadius: radius.pill, borderWidth: 1 },
   segmented: { flexDirection: 'row', borderRadius: radius.pill, padding: 3 },
   segment: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: radius.pill },
-  banner: { borderRadius: radius.md, padding: space.md },
+  banner: { borderRadius: radius.lg, padding: space.lg },
   empty: { alignItems: 'center', justifyContent: 'center', gap: space.md, padding: space.xl },
   emptyIcon: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
 });
