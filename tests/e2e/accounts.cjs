@@ -184,7 +184,7 @@ async function latestEmailTo(address) {
     await g2.getByText('Gus road trip').first().waitFor({ timeout: 15000 });
     expect(!(await g2.getByText('Save your account').count()), 'logged in elsewhere: same trip, no guest warning');
     await g2.getByTestId('header-home').click();
-    await g2.getByText('Know where everyone is. Split every bill fairly.').waitFor();
+    await g2.getByText('Good trips are better together.').waitFor();
     expect(!(await g2.getByTestId('nav-login').count()), 'the Tripley logo opens the home page, with "My trips" instead of log in');
     await g2.getByTestId('nav-trips').click();
     await g2.getByText('Gus road trip').first().waitFor();
