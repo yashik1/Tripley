@@ -76,7 +76,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "eslint .",
+    "lint": "node node_modules/eslint-plugin-expo/node_modules/eslint/bin/eslint.js .",
     "test": "vitest run tests/unit",
     "test:db": "vitest run tests/db",
     "test:all": "vitest run",
