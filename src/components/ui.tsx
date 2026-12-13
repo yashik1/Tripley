@@ -48,10 +48,13 @@ export function Screen({
   const t = useTheme();
   // Inside a trip: its photo as the page background (src/components/Backdrop.tsx).
   const backdrop = useContext(ScreenBackdropContext);
-  // Wider pages on a desktop screen (phones and tablets keep the reading width).
+  // A more generous canvas on larger screens without stretching reading
+  // layouts across an ultrawide monitor.
   const { width } = useWindowDimensions();
+  const contentWidth = width >= 1440 ? 1240 : width >= 1024 ? 1160 : width >= 768 ? 920 : 820;
+  const pagePadding = width < 390 ? 16 : width >= 1024 ? 28 : 22;
   const content = (
-    <View style={[styles.content, width >= 1024 && { maxWidth: 1120 }, padded && styles.padded]}>
+    <View style={[styles.content, { maxWidth: contentWidth }, padded && { paddingHorizontal: pagePadding, paddingVertical: 24 }]}>
       {backdrop ? <ContentSheet reveal={backdropReveal} /> : null}
       {children}
     </View>
@@ -71,7 +74,7 @@ export function Screen({
       )}
       {footer ? (
         <View style={[styles.footer, { borderTopColor: t.border, backgroundColor: t.surface }]}>
-          <View style={{ width: '100%', maxWidth: width >= 1024 ? 1120 : 720, alignSelf: 'center', gap: space.sm }}>{footer}</View>
+          <View style={{ width: '100%', maxWidth: contentWidth, alignSelf: 'center', gap: space.sm }}>{footer}</View>
         </View>
       ) : null}
     </SafeAreaView>
@@ -185,8 +188,8 @@ export function Text({
 }
 
 const textStyles = StyleSheet.create({
-  title: { fontSize: 28, lineHeight: 34, fontWeight: '800', letterSpacing: -0.6 },
-  heading: { fontSize: 18, lineHeight: 24, fontWeight: '700', letterSpacing: -0.2 },
+  title: { fontSize: 30, lineHeight: 36, fontWeight: '800', letterSpacing: -0.8 },
+  heading: { fontSize: 19, lineHeight: 25, fontWeight: '750', letterSpacing: -0.3 },
   body: { fontSize: 16, lineHeight: 22 },
   label: { fontSize: 14, fontWeight: '600' },
   caption: { fontSize: 13, lineHeight: 18 },
@@ -620,10 +623,10 @@ export function ListRow({
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, gap: space.xl, width: '100%', maxWidth: 820, alignSelf: 'center' },
-  padded: { padding: space.xl },
+  content: { flexGrow: 1, gap: 20, width: '100%', alignSelf: 'center' },
+  padded: { paddingHorizontal: 22, paddingVertical: 24 },
   footer: { padding: space.lg, borderTopWidth: StyleSheet.hairlineWidth, gap: space.sm },
-  card: { borderRadius: radius.xl, borderWidth: StyleSheet.hairlineWidth, padding: space.xl, gap: space.md },
+  card: { borderRadius: radius.xl, borderWidth: StyleSheet.hairlineWidth, padding: 20, gap: space.md },
   button: {
     minHeight: 48,
     borderRadius: radius.pill,
