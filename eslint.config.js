@@ -3,7 +3,7 @@ const expoConfig = require('eslint-config-expo/flat');
 const globals = require('globals');
 
 module.exports = [
-  expoConfig,
+  ...expoConfig,
   {
     ignores: ['dist/*', 'supabase/functions/*', 'tests/e2e/*', 'public/maplibre-gl-worker.mjs'],
   },
