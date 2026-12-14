@@ -2,17 +2,20 @@
  * The signed-in home: a welcome, the trip that matters most right now, quick
  * actions, reminders worked out from the group's real data, recent activity,
  * and the rest of your trips. New users get a short onboarding instead.
+ * It wears the landing page's "postcards & stickers" look: warm dotted paper,
+ * the featured trip as a stamped postcard, and shortcuts as stickers.
  */
 import { AnalyticsPrompt } from '@/components/Analytics';
 import { useQueryClient } from '@tanstack/react-query';
 import { router, Stack as RouterStack } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, RefreshControl, View } from 'react-native';
+import { Pressable, RefreshControl, View, type PressableStateCallbackType } from 'react-native';
 
 import { Brand } from '@/components/AuthLayout';
 import { Icon, type IconName } from '@/components/Icon';
-import { AvatarStack, Postcard, ProgressBar, QuickAction, Skeleton, StatusPill, TripCover } from '@/components/Travel';
-import { MapArt, TripHero, useNow } from '@/components/TripHero';
+import { PaperDots, PostcardCollage, PrintFrame, squiggle, Stamp, StickerChip } from '@/components/PostcardArt';
+import { AvatarStack, Postcard, ProgressBar, Skeleton, TripCover } from '@/components/Travel';
+import { cityOf, TripHero } from '@/components/TripHero';
 import { FONT } from '@/fonts';
 import { Avatar, Banner, Button, Card, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
 import { tripPlacePhoto } from '@/lib/place-photo';
@@ -27,14 +30,16 @@ import { keys, useInvitations, useItinerary, useNotifications, usePolls, useRece
 import { pollIsOpen } from '@/lib/group-decisions';
 import { ActivityRow } from '@/components/ActivityRow';
 import { OfflineNote } from '@/components/OfflineNote';
+import { paperOf, STEP_STICKERS, statusSticker } from '@/lib/postcard-colours';
 import { featuredTrip, greeting, groupTrips, isArchived, planningSteps, tripStatus } from '@/lib/trip-status';
 import { packingStep } from '@/lib/preparation';
 import type { TripStats, TripWithCount } from '@/lib/types';
 import { useAuth } from '@/providers/AuthProvider';
-import { radius, space, useSunHomePlace, useTheme } from '@/theme';
+import { radius, space, tints, useSunHomePlace, useTheme } from '@/theme';
 
 export function Dashboard() {
   const t = useTheme();
+  const paper = paperOf(t);
   const qc = useQueryClient();
   const { profile, user } = useAuth();
   const me = user?.id ?? '';
@@ -107,11 +112,15 @@ export function Dashboard() {
         options={{
           headerShown: true,
           title: 'Tripley',
+          headerStyle: { backgroundColor: paper.bg },
           headerTitle: () => <Brand size={18} onPress={() => router.push('/home')} testID="header-home" />,
         }}
       />
       <OfflineNote updatedAt={trips.dataUpdatedAt || undefined} />
-      <Screen refreshControl={<RefreshControl refreshing={trips.isRefetching} onRefresh={refresh} />}>
+      <Screen
+        bg={paper.bg}
+        underlay={<PaperDots color={paper.dot} id="home-dots" />}
+        refreshControl={<RefreshControl refreshing={trips.isRefetching} onRefresh={refresh} />}>
         <AnalyticsPrompt />
         {/* A. Welcome */}
         <View style={{ gap: space.sm }}>
@@ -120,8 +129,11 @@ export function Dashboard() {
             <Avatar id={me || 'me'} name={profile?.display_name || '?'} url={profile?.avatar_url} size={44} />
           </Pressable>
           <View style={{ flex: 1 }}>
-            <Text variant="caption" muted>{greeting(new Date().getHours())}</Text>
-            <Text variant="title" numberOfLines={1} style={{ fontSize: 26, lineHeight: 32 }}>Hey {name}!</Text>
+            <Text variant="caption" color={t.coralText} style={{ fontWeight: '600' }}>{greeting(new Date().getHours())}</Text>
+            {/* Room below the line so the squiggle under the name isn't cut off. */}
+            <Text variant="title" numberOfLines={1} style={{ fontSize: 26, lineHeight: 32, paddingBottom: 6 }}>
+              Hey <Text variant="title" style={[{ fontSize: 26, lineHeight: 32 }, squiggle(t.coral, 6, 3)]}>{name}</Text>!
+            </Text>
           </View>
           <Pressable
             accessibilityRole="button"
@@ -161,9 +173,11 @@ export function Dashboard() {
             {invitations.data!.map((inv) => (
               <Card key={inv.invitation_id}>
                 <Row gap={space.md}>
-                  <View style={{ width: 52, height: 52, borderRadius: radius.md, overflow: 'hidden' }}>
-                    <Postcard seed={inv.trip_id} />
-                  </View>
+                  <PrintFrame tilt={-3}>
+                    <View style={{ width: 46, height: 46 }}>
+                      <Postcard seed={inv.trip_id} />
+                    </View>
+                  </PrintFrame>
                   <View style={{ flex: 1 }}>
                     <Text variant="heading" numberOfLines={1}>{inv.trip_name}</Text>
                     <Text variant="caption" muted>
@@ -202,12 +216,12 @@ export function Dashboard() {
             {/* C. Quick actions */}
             <Stack gap={space.sm}>
               <SectionTitle>Jump right in</SectionTitle>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-                <QuickAction icon="add" label="Create a trip" color={t.primary} soft={t.primarySoft} onPress={() => router.push('/trips/new')} testID="new-trip" />
-                <QuickAction icon="ticket" label="Join a trip" color={t.coralText} soft={t.coralSoft} onPress={() => router.push('/join')} testID="join-trip-code" />
-                <QuickAction icon="personAdd" label="Invite friends" color={t.yellowText} soft={t.yellowSoft} onPress={() => goTripOr('invite')} testID="quick-invite" />
-                <QuickAction icon="explore" label="Explore ideas" color={t.sky} soft={t.skySoft} onPress={() => router.push('/explore')} testID="quick-explore" />
-                <QuickAction icon="calendar" label="Add an activity" color={t.accent} soft={t.primarySoft} onPress={() => goTripOr('plan/new')} testID="quick-activity" />
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md, paddingVertical: space.xs }}>
+                <StickerAction i={0} icon="add" label="Create a trip" onPress={() => router.push('/trips/new')} testID="new-trip" />
+                <StickerAction i={1} icon="ticket" label="Join a trip" onPress={() => router.push('/join')} testID="join-trip-code" />
+                <StickerAction i={2} icon="personAdd" label="Invite friends" onPress={() => goTripOr('invite')} testID="quick-invite" />
+                <StickerAction i={3} icon="explore" label="Explore ideas" onPress={() => router.push('/explore')} testID="quick-explore" />
+                <StickerAction i={4} icon="calendar" label="Add an activity" onPress={() => goTripOr('plan/new')} testID="quick-activity" />
               </View>
             </Stack>
 
@@ -295,32 +309,74 @@ function FeaturedTrip({ trip, stats }: { trip: TripWithCount; stats?: TripStats 
   const next = progress.steps.find((s) => !s.done);
   const count = trip.trip_members?.[0]?.count ?? 1;
   const open = () => router.push(`/trip/${trip.id}/overview`);
+  const city = cityOf(trip.destination);
   return (
-    <Card raised style={{ padding: 0, gap: 0, overflow: 'hidden' }} testID="featured-trip">
-      <TripHero trip={trip} countdown={status.countdown} onOpen={open} />
-      <View style={{ padding: space.lg, gap: space.md }}>
-        <Row gap={space.sm} style={{ justifyContent: 'space-between' }}>
-          <Row gap={space.sm} style={{ flexShrink: 1 }}>
-            <AvatarStack people={people(trip)} total={count} />
-            <Text variant="caption" muted numberOfLines={1} style={{ flexShrink: 1 }}>{count === 1 ? 'Party of one (for now)' : `${count} travellers`}</Text>
-          </Row>
-          <StatusPill kind={status.kind} label={status.label} />
-        </Row>
-        {status.kind !== 'completed' ? (
-          <View style={{ gap: 6 }}>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <Text variant="label">Trip prep</Text>
-              <Text variant="label" muted style={{ fontFamily: FONT.mono }} testID="featured-progress">{progress.percent}%</Text>
+    // A postcard: the trip's map as the picture in a white border, stamped with where it's going.
+    <View style={{ paddingTop: city ? 10 : 0 }}>
+      <Card raised style={{ padding: 10, gap: 0 }} testID="featured-trip">
+        <View style={{ borderRadius: radius.md, overflow: 'hidden' }}>
+          <TripHero trip={trip} countdown={status.countdown} onOpen={open} />
+        </View>
+        <View style={{ padding: space.md, paddingTop: space.lg, gap: space.md }}>
+          <Row gap={space.sm} style={{ justifyContent: 'space-between' }}>
+            <Row gap={space.sm} style={{ flexShrink: 1 }}>
+              <AvatarStack people={people(trip)} total={count} />
+              <Text variant="caption" muted numberOfLines={1} style={{ flexShrink: 1 }}>{count === 1 ? 'Party of one (for now)' : `${count} travellers`}</Text>
             </Row>
-            <ProgressBar value={progress.percent} color={t.primary} height={4} label={`Trip prep: ${progress.done} of ${progress.steps.length} sorted`} />
-            <Text variant="caption" muted>
-              {next ? `${progress.done} of ${progress.steps.length} sorted · Up next: ${next.label.toLowerCase()}` : 'All sorted. Go have the best time!'}
-            </Text>
-          </View>
-        ) : null}
-        <Button title="Jump into the trip" icon="trip" onPress={open} testID="open-featured-trip" />
+            <StickerChip label={status.label} colours={statusSticker(status.kind, t)} tilt={-4} testID="featured-status" />
+          </Row>
+          {status.kind !== 'completed' ? (
+            <View style={{ gap: 6 }}>
+              <Row style={{ justifyContent: 'space-between' }}>
+                <Text variant="label">Trip prep</Text>
+                <Text variant="label" muted style={{ fontFamily: FONT.mono }} testID="featured-progress">{progress.percent}%</Text>
+              </Row>
+              <ProgressBar value={progress.percent} color={t.primary} height={4} label={`Trip prep: ${progress.done} of ${progress.steps.length} sorted`} />
+              <Text variant="caption" muted>
+                {next ? `${progress.done} of ${progress.steps.length} sorted · Up next: ${next.label.toLowerCase()}` : 'All sorted. Go have the best time!'}
+              </Text>
+            </View>
+          ) : null}
+          <Button title="Jump into the trip" icon="trip" onPress={open} testID="open-featured-trip" />
+        </View>
+      </Card>
+      {city ? <Stamp title={city} subtitle={formatDateRange(trip.starts_on, trip.ends_on)} style={{ position: 'absolute', top: 0, right: -4 }} /> : null}
+    </View>
+  );
+}
+
+/** A shortcut on home, made to look like a sticker: a soft colour, a white edge and a slight tilt. */
+const STICKER_TILTS = [-2, 1.5, -1, 2, -1.5];
+function StickerAction({ i, icon, label, onPress, testID }: { i: number; icon: IconName; label: string; onPress: () => void; testID?: string }) {
+  const t = useTheme();
+  const { fg, soft } = tints(t)[i % 4];
+  const tilt = STICKER_TILTS[i % STICKER_TILTS.length];
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed, hovered }: PressableStateCallbackType & { hovered?: boolean }) => ({
+        flexBasis: 96,
+        flexGrow: 1,
+        minHeight: 96,
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: space.sm,
+        padding: space.sm,
+        borderRadius: radius.lg,
+        backgroundColor: soft,
+        borderWidth: 3,
+        borderColor: t.surface,
+        boxShadow: '0px 4px 12px rgba(14,19,24,0.12)',
+        transform: [{ rotate: `${hovered ? 0 : tilt}deg` }, { scale: pressed ? 0.96 : hovered ? 1.03 : 1 }],
+      })}>
+      <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name={icon} size={22} color={fg} />
       </View>
-    </Card>
+      <Text variant="caption" center style={{ fontWeight: '700' }}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -393,6 +449,7 @@ function Reminders({ trip, stats, me }: { trip: TripWithCount; stats?: TripStats
 }
 
 export function TripCard({ trip, stats, me }: { trip: TripWithCount; stats?: TripStats; me: string }) {
+  const t = useTheme();
   const status = tripStatus(trip, todayISO());
   const count = trip.trip_members?.[0]?.count ?? 1;
   const dates = formatDateRange(trip.starts_on, trip.ends_on);
@@ -400,11 +457,13 @@ export function TripCard({ trip, stats, me }: { trip: TripWithCount; stats?: Tri
   return (
     <Card onPress={() => router.push(`/trip/${trip.id}/overview`)} accessibilityLabel={`Open ${trip.name}`} testID={`trip-card-${trip.name}`}>
       <Row gap={space.md} align="flex-start">
-        <TripCover seed={trip.id} path={trip.cover_path} theme={trip.theme} place={tripPlacePhoto(trip)} height={72} rounded={radius.md} style={{ width: 72 }} />
+        <PrintFrame tilt={trip.id.charCodeAt(0) % 2 ? -3 : 3} style={{ marginTop: 2 }}>
+          <TripCover seed={trip.id} path={trip.cover_path} theme={trip.theme} place={tripPlacePhoto(trip)} height={64} rounded={2} style={{ width: 64 }} />
+        </PrintFrame>
         <View style={{ flex: 1, gap: 4 }}>
           <Row gap={space.sm} style={{ justifyContent: 'space-between' }}>
             <Text variant="heading" numberOfLines={1} style={{ flex: 1 }}>{trip.name}</Text>
-            <StatusPill kind={status.kind} label={status.countdown ?? status.label} />
+            <StickerChip label={status.countdown ?? status.label} colours={statusSticker(status.kind, t)} tilt={3} />
           </Row>
           <Text variant="caption" muted numberOfLines={1}>
             {[trip.destination, dates, trip.organizer_id === me ? 'You organize' : null].filter(Boolean).join(' · ') || `${trip.base_currency} trip`}
@@ -430,7 +489,8 @@ export function TripCard({ trip, stats, me }: { trip: TripWithCount; stats?: Tri
 
 function Onboarding() {
   const t = useTheme();
-  const now = useNow();
+  const paper = paperOf(t);
+  const [art, setArt] = useState(0);
   const steps: { icon: IconName; title: string; body: string; color: string; soft: string }[] = [
     { icon: 'trip', title: 'Start a trip', body: 'Name it something legendary, then pick the dates and currency.', color: t.primary, soft: t.primarySoft },
     { icon: 'personAdd', title: 'Invite your friends', body: 'Drop one link in the group chat, on WhatsApp or by text.', color: t.coralText, soft: t.coralSoft },
@@ -438,12 +498,18 @@ function Onboarding() {
   ];
   return (
     <Card raised style={{ padding: 0, gap: 0, overflow: 'hidden' }} testID="onboarding">
-      <View style={{ height: 150 }}>
-        <MapArt seed="tripley-welcome" now={now} place={null} route={t.primary} />
+      {/* A pile of postcards from trips you could take, on the dotted paper. */}
+      <View
+        onLayout={(e) => setArt(Math.min(e.nativeEvent.layout.width - 2 * space.lg, 420))}
+        style={{ backgroundColor: paper.bg, padding: space.lg, alignItems: 'center', borderBottomWidth: 1, borderBottomColor: paper.line }}>
+        <PaperDots color={paper.dot} id="onboarding-dots" />
+        {art > 0 ? <PostcardCollage width={art} testID="home-postcards" /> : null}
       </View>
       <View style={{ padding: space.lg, gap: space.lg }}>
         <View style={{ gap: 4 }}>
-          <Text variant="title" style={{ fontSize: 24, lineHeight: 30 }}>Your first adventure starts here</Text>
+          <Text variant="title" style={{ fontSize: 24, lineHeight: 30, paddingBottom: 4 }}>
+            Your first <Text variant="title" style={[{ fontSize: 24, lineHeight: 30 }, squiggle(t.coral, 6, 3)]}>adventure</Text> starts here
+          </Text>
           <Text muted>Plans, maps, votes and money in one place. Goodbye, 300-message group chat.</Text>
         </View>
         {steps.map((s, i) => (
@@ -451,8 +517,11 @@ function Onboarding() {
             <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: s.soft, alignItems: 'center', justifyContent: 'center' }}>
               <Icon name={s.icon} size={20} color={s.color} />
             </View>
-            <View style={{ flex: 1 }}>
-              <Text variant="label">{i + 1}. {s.title}</Text>
+            <View style={{ flex: 1, gap: 4 }}>
+              <Row gap={space.sm}>
+                <StickerChip label={`Step ${i + 1}`} colours={STEP_STICKERS[i]} tilt={STEP_STICKERS[i].tilt} />
+                <Text variant="label" style={{ flexShrink: 1 }}>{s.title}</Text>
+              </Row>
               <Text variant="caption" muted>{s.body}</Text>
             </View>
           </Row>

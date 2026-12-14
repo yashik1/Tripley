@@ -1,15 +1,16 @@
 /**
- * The landing page's "postcards & stickers" art: warm paper with a dot
- * pattern, three illustrated destination scenes, and a collage of trip
- * postcards with playful stickers. All of it is decoration, hidden from
- * screen readers (the headline and text beside it say the same thing).
+ * The "postcards & stickers" look (the landing page and home): warm paper
+ * with a dot pattern, three illustrated destination scenes, a collage of
+ * trip postcards, and the pieces both pages share: stickers, a stamp, small
+ * photo prints and a wavy underline. The art is decoration, hidden from
+ * screen readers (the text beside it says the same thing).
  */
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, Line, LinearGradient, Path, Pattern, Polygon, Rect, Stop } from 'react-native-svg';
 
 import { FONT } from '@/fonts';
-import { crewColours, PRINT, STICKERS } from '@/lib/landing-colours';
+import { crewColours, PRINT, STICKERS, type Sticker as StickerColours } from '@/lib/postcard-colours';
 import { useTheme } from '@/theme';
 import { Text } from './ui';
 
@@ -181,14 +182,14 @@ function Sticker({ k, x, y, rotate, bg, children }: { k: number; x: number; y: n
 }
 
 /** Three trip postcards with stickers: the crew, a countdown, a split bill and a stamp. */
-export function PostcardCollage({ width }: { width: number }) {
+export function PostcardCollage({ width, testID = 'postcards' }: { width: number; testID?: string }) {
   const t = useTheme();
   const k = width / BOARD.w;
   const fs = (n: number) => Math.max(11, Math.round(n * k));
   const label = (color: string, size = 16) => ({ fontFamily: FONT.sans, fontWeight: '600' as const, fontSize: fs(size), color });
   const stamp = t.coralText;
   return (
-    <View style={{ width, height: BOARD.h * k }} testID="landing-postcards" {...hidden}>
+    <View style={{ width, height: BOARD.h * k }} testID={testID} {...hidden}>
       <Print k={k} x={322} y={0} w={264} rotate={6} caption="Kyoto, someday?"><SceneKyoto id="pc-kyoto" /></Print>
       <Print k={k} x={250} y={268} w={300} rotate={-4} caption="Amalfi road trip"><SceneAmalfi id="pc-amalfi" /></Print>
       <Print k={k} x={12} y={92} w={318} rotate={-7} caption="Lisbon with the crew"><SceneLisbon id="pc-lisbon" /></Print>
@@ -213,6 +214,50 @@ export function PostcardCollage({ width }: { width: number }) {
         <Text style={label(stamp, 15)}>LISBON</Text>
         <Text style={{ ...label(stamp, 13), fontWeight: '500' }}>MAY 1 – 5</Text>
       </View>
+    </View>
+  );
+}
+
+// ------------------------------------------------------------------ shared pieces
+
+/**
+ * A hand-drawn coral squiggle under a word: a wavy underline on the web, a
+ * plain one on phones (they don't draw wavy lines).
+ */
+export function squiggle(color: string, offset: number, thickness = 4): TextStyle {
+  return (Platform.OS === 'web'
+    ? { textDecorationLine: 'underline', textDecorationStyle: 'wavy', textDecorationColor: color, textDecorationThickness: `${thickness}px`, textUnderlineOffset: `${offset}px` }
+    : { textDecorationLine: 'underline', textDecorationColor: color }) as unknown as TextStyle;
+}
+
+/** A small tilted sticker with a word or two on it (a trip's status, a step). */
+export function StickerChip({ label, colours, tilt = -3, size = 13, testID }: { label: string; colours: StickerColours; tilt?: number; size?: number; testID?: string }) {
+  return (
+    <View testID={testID} style={{ alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999, backgroundColor: colours.bg, boxShadow: '0px 4px 12px rgba(14,19,24,0.12)', transform: [{ rotate: `${tilt}deg` }] }}>
+      <Text style={{ color: colours.fg, fontWeight: '700', fontSize: size }} numberOfLines={1}>{label}</Text>
+    </View>
+  );
+}
+
+/** A dashed postage stamp: a place and, below it, dates. Decoration only. */
+export function Stamp({ title, subtitle, tilt = 8, style }: { title: string; subtitle?: string | null; tilt?: number; style?: StyleProp<ViewStyle> }) {
+  const t = useTheme();
+  return (
+    <View
+      pointerEvents="none"
+      style={[{ minWidth: 84, maxWidth: 150, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8, borderWidth: 2.5, borderStyle: 'dashed', borderColor: t.coralText, backgroundColor: t.coralSoft, alignItems: 'center', boxShadow: '0px 4px 12px rgba(80,50,20,0.14)', transform: [{ rotate: `${tilt}deg` }] }, style]}
+      {...hidden}>
+      <Text style={{ fontFamily: FONT.sans, fontWeight: '700', fontSize: 13, letterSpacing: 0.5, color: t.coralText }} numberOfLines={1}>{title.toUpperCase()}</Text>
+      {subtitle ? <Text style={{ fontWeight: '500', fontSize: 11, color: t.coralText }} numberOfLines={1}>{subtitle.toUpperCase()}</Text> : null}
+    </View>
+  );
+}
+
+/** A small photo print: a white border and a slight tilt around a picture. */
+export function PrintFrame({ children, tilt = 0, pad = 4, style }: { children: ReactNode; tilt?: number; pad?: number; style?: StyleProp<ViewStyle> }) {
+  return (
+    <View style={[{ padding: pad, borderRadius: 6, backgroundColor: PRINT.bg, boxShadow: '0px 4px 12px rgba(80,50,20,0.2)', transform: [{ rotate: `${tilt}deg` }] }, style]}>
+      <View style={{ borderRadius: 3, overflow: 'hidden' }}>{children}</View>
     </View>
   );
 }

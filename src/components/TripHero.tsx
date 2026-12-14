@@ -44,7 +44,8 @@ function duration(ms: number): string {
 }
 
 /** "Lisbon" from "Lisbon, Portugal". */
-const cityOf = (destination: string | null) => destination?.split(',')[0]?.trim() || null;
+/** "Lisbon" from "Lisbon, Portugal". */
+export const cityOf = (destination: string | null) => destination?.split(',')[0]?.trim() || null;
 
 /**
  * The illustrated streets, lit for a time and place: the card's background.
@@ -122,7 +123,7 @@ function SunRow({ now, place, city, tz, t }: { now: number; place: Place; city: 
       <SkyArc now={now} place={place} t={t} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text variant="label" color={t.text} numberOfLines={2}>{`${PHASE_LABEL[phase]}${where}`}</Text>
-        <Text variant="caption" color={t.textMuted} numberOfLines={1}>{times}</Text>
+        <Text variant="caption" color={t.textMuted} numberOfLines={2}>{times}</Text>
         {next ? (
           <Text variant="caption" color={t.textMuted} numberOfLines={1}>
             {`${next.kind === 'sunset' ? 'Sunset show' : 'Sun’s back'} in ${duration(next.at - now)}`}

@@ -37,6 +37,8 @@ export function Screen({
   footer,
   refreshControl,
   backdropReveal = 0,
+  bg,
+  underlay,
 }: {
   children: ReactNode;
   scroll?: boolean;
@@ -46,6 +48,10 @@ export function Screen({
   refreshControl?: React.ComponentProps<typeof ScrollView>['refreshControl'];
   /** Inside a trip with a photo: how many px at the top let the photo show through (the overview, behind its cover). */
   backdropReveal?: number;
+  /** The page colour, when it isn't the theme's (home's warm paper). */
+  bg?: string;
+  /** Decoration that sits behind the page and stays put while it scrolls (home's paper dots). */
+  underlay?: ReactNode;
 }) {
   const t = useTheme();
   // Inside a trip: its photo as the page background (src/components/Backdrop.tsx).
@@ -62,8 +68,9 @@ export function Screen({
     </View>
   );
   return (
-    <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: t.bg }}>
+    <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: bg ?? t.bg }}>
       {backdrop ? <PageBackdrop url={backdrop} /> : null}
+      {underlay}
       {scroll ? (
         <ScrollView
           keyboardShouldPersistTaps="handled"

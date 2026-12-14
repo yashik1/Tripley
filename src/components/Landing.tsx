@@ -1,16 +1,16 @@
 import { Link, router, useLocalSearchParams } from 'expo-router';
 import { useRef, type ComponentRef, type ReactNode } from 'react';
-import { Platform, ScrollView, StyleSheet, useWindowDimensions, View, type TextStyle } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FONT } from '@/fonts';
 import { hasAuth } from '@/lib/auth-methods';
-import { paperOf, STEP_STICKERS, STICKERS } from '@/lib/landing-colours';
+import { paperOf, STEP_STICKERS, STICKERS } from '@/lib/postcard-colours';
 import { useAuth } from '@/providers/AuthProvider';
 import { radius, space, tints, useTheme } from '@/theme';
 import { Brand } from './AuthLayout';
 import { Icon, type IconName } from './Icon';
-import { PaperDots, PostcardCollage, SceneAmalfi, SceneKyoto, SceneLisbon } from './LandingArt';
+import { PaperDots, PostcardCollage, SceneAmalfi, SceneKyoto, SceneLisbon, squiggle, StickerChip } from './PostcardArt';
 import { LegalLinks } from './Legal';
 import { Banner, Button, Row, Stack, Text } from './ui';
 
@@ -67,10 +67,8 @@ export function Landing() {
   // The postcards take about half the row on wide screens and the full width on phones.
   const inner = Math.min(width - space.lg * 2, 1160);
   const collage = Math.round(wide ? Math.min(600, inner * 0.52) : Math.min(600, inner));
-  // A hand-drawn coral squiggle under "together." (a wavy underline on the web; a plain one on phones).
-  const squiggle = (Platform.OS === 'web'
-    ? { textDecorationLine: 'underline', textDecorationStyle: 'wavy', textDecorationColor: t.coral, textDecorationThickness: '4px', textUnderlineOffset: wide ? '14px' : '10px' }
-    : { textDecorationLine: 'underline', textDecorationColor: t.coral }) as unknown as TextStyle;
+  // A hand-drawn coral squiggle under "together.".
+  const together = squiggle(t.coral, wide ? 14 : 10);
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: paper.bg }}>
@@ -92,7 +90,7 @@ export function Landing() {
             <View style={[styles.container, { flexDirection: wide ? 'row' : 'column', alignItems: 'center', gap: wide ? 48 : 32 }]}>
               <View style={[{ gap: 18, alignSelf: 'stretch', justifyContent: 'center' }, wide && { flex: 1 }]}>
                 <Eyebrow>Group trips, minus the chaos</Eyebrow>
-                <Text style={[headline, { color: t.text }]}>Good trips are better <Text style={[headline, squiggle, { color: t.primary }]}>together.</Text></Text>
+                <Text style={[headline, { color: t.text }]}>Good trips are better <Text style={[headline, together, { color: t.primary }]}>together.</Text></Text>
                 <Text muted style={{ fontSize: 17, lineHeight: 26, maxWidth: 520 }}>From the first “where should we go?” to the last “send me that photo!” Make the plan, round up your people and go.</Text>
                 <Row gap={space.sm} style={{ flexWrap: 'wrap', marginTop: 4 }}>
                   {signedIn ? <><Button title="Explore my trips" onPress={myTrips} testID="hero-trips" /><Button title="Start a trip" kind="secondary" onPress={() => router.push('/trips/new')} /></> : <><Button title={accounts ? 'Start exploring — it’s free' : 'Get started'} onPress={signUp} testID="hero-signup" /><Button title="I’ve got an account" kind="secondary" onPress={logIn} testID="hero-login" /></>}
@@ -179,9 +177,7 @@ export function Landing() {
           </View>
           <View style={{ flexDirection: wide ? 'row' : 'column', gap: 14 }}>
             {STEPS.map((s, i) => <View key={s.title} style={{ flex: 1, padding: 21, borderRadius: 18, backgroundColor: t.surface, borderWidth: 1, borderColor: paper.line, gap: 12 }}>
-              <View style={{ alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999, backgroundColor: STEP_STICKERS[i].bg, transform: [{ rotate: STEP_STICKERS[i].rotate }], boxShadow: '0px 4px 12px rgba(14,19,24,0.12)' }}>
-                <Text style={{ color: STEP_STICKERS[i].fg, fontWeight: '700', fontSize: 14 }}>Step {i + 1}</Text>
-              </View>
+              <StickerChip label={`Step ${i + 1}`} colours={STEP_STICKERS[i]} tilt={STEP_STICKERS[i].tilt} size={14} />
               <Text variant="heading" style={{ fontSize: 20 }}>{s.title}</Text>
               <Text muted>{s.body}</Text>
             </View>)}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { crewColours, paperOf, PRINT, STEP_STICKERS, STICKERS } from '../../src/lib/landing-colours';
+import { crewColours, paperOf, PRINT, statusSticker, STEP_STICKERS, STICKERS } from '../../src/lib/postcard-colours';
 import { buildTheme, PALETTE_KEYS, tints } from '../../src/lib/palettes';
 
 /** WCAG 2 contrast ratio between two #RRGGBB colours. */
@@ -18,7 +18,7 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-describe('landing page colours (postcards & stickers)', () => {
+describe('postcards & stickers colours (landing page and home)', () => {
   it('is warm paper by day and the usual dark page in Dark', () => {
     expect(paperOf(buildTheme('light', 'lime')).bg).toBe('#FFF7EC');
     const night = buildTheme('dark', 'teal');
@@ -41,6 +41,14 @@ describe('landing page colours (postcards & stickers)', () => {
         expect(contrast(t.coralText, t.coralSoft), 'the stamp').toBeGreaterThanOrEqual(4.5);
         for (const { fg, soft } of tints(t)) expect(contrast(fg, soft), 'destination tags').toBeGreaterThanOrEqual(3);
         for (const [letter, { fg, bg }] of crewColours(t)) expect(contrast(fg, bg), `the "${letter}" on the crew sticker`).toBeGreaterThanOrEqual(3);
+        for (const kind of ['planning', 'upcoming', 'ongoing', 'completed'] as const) {
+          const { fg, bg } = statusSticker(kind, t);
+          expect(contrast(fg, bg), `the "${kind}" sticker on a trip`).toBeGreaterThanOrEqual(4.5);
+        }
+        for (const { fg, soft } of tints(t)) {
+          expect(contrast(t.text, soft), 'labels on the home shortcut stickers').toBeGreaterThanOrEqual(4.5);
+          expect(contrast(fg, t.surface), 'icons in their white circles').toBeGreaterThanOrEqual(3);
+        }
       });
     }
   }
