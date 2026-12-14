@@ -8,7 +8,7 @@
 // white text readable (WCAG AA); the lighter tint is used for quiet highlights.
 export const light = {
   scheme: 'light' as 'light' | 'dark',
-  bg: '#FAF9FF',
+  bg: '#F7F5FD',
   surface: '#FFFFFF',
   surfaceAlt: '#F3F0FC',
   /** Text fields and pickers. */
@@ -49,10 +49,10 @@ export const light = {
 export const dark: typeof light = {
   scheme: 'dark',
   bg: '#0E0C1C',
-  surface: '#19172D',
-  surfaceAlt: '#26233E',
-  field: '#26233E',
-  border: '#403B5B',
+  surface: '#262340',
+  surfaceAlt: '#332F52',
+  field: '#332F52',
+  border: '#4C4769',
   text: '#F8F6FF',
   textMuted: '#C4BEDB',
   textFaint: '#A9A2C3',
