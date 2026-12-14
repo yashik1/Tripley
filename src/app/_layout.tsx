@@ -124,7 +124,7 @@ function AppNavigator() {
       screenOptions={{
         headerStyle: { backgroundColor: t.surface },
         headerTintColor: t.text,
-        headerTitleStyle: { fontWeight: '700', fontSize: 17, letterSpacing: -0.25 },
+        headerTitleStyle: { fontWeight: '700', fontSize: 17 },
         headerShadowVisible: false,
         contentStyle: { backgroundColor: t.bg },
         headerBackButtonDisplayMode: 'minimal',
