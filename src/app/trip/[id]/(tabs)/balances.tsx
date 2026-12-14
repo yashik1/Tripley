@@ -110,7 +110,7 @@ export default function BalancesTab() {
       {loading || (shares.error && !shares.data) || (settlements.error && !settlements.data) ? null : (
         <Card style={{ alignItems: 'center' }}>
           <Text variant="caption" muted>
-            {mine.netMinor > 0 ? 'Overall you are owed' : mine.netMinor < 0 ? 'Overall you owe' : 'You are all settled up'}
+            {mine.netMinor > 0 ? 'Overall you are owed' : mine.netMinor < 0 ? 'Overall you owe' : 'You’re all square!'}
           </Text>
           <Text variant="title" color={mine.netMinor > 0 ? t.success : mine.netMinor < 0 ? t.danger : t.text} testID="net-balance">
             {formatMoney(Math.abs(mine.netMinor), base)}
@@ -258,7 +258,7 @@ export default function BalancesTab() {
       ) : null}
 
       {!loading && pairs.length === 0 && toConfirm.length === 0 ? (
-        <EmptyState icon="balances" title="Nothing to settle" body="When someone adds a bill, who owes whom shows up here." />
+        <EmptyState icon="balances" title="Nothing to settle (yet)" body="When someone adds a bill, who owes whom shows up here." />
       ) : null}
 
       {shown === 'pairs' && others.length > 0 ? (

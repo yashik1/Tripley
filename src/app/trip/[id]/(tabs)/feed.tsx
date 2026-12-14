@@ -39,7 +39,7 @@ export default function FeedTab() {
           <Pressable onPress={() => compose('update')} accessibilityRole="button" testID="compose-update" style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
             <Avatar id={me || 'me'} name={profile?.display_name || '?'} url={profile?.avatar_url} size={40} />
             <View style={{ flex: 1, backgroundColor: t.surfaceAlt, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 10 }}>
-              <Text muted>Share an update with the group…</Text>
+              <Text muted>What’s the latest? Tell the crew…</Text>
             </View>
           </Pressable>
           <Row gap={space.xs} style={{ flexWrap: 'wrap' }}>
@@ -57,7 +57,7 @@ export default function FeedTab() {
           </Row>
         </Card>
       ) : (
-        <Banner tone="info" icon="feed">This trip has ended. The feed is here to look back on.</Banner>
+        <Banner tone="info" icon="feed">That’s a wrap! The feed’s here whenever you fancy a trip down memory lane.</Banner>
       )}
       <QueryError what="the feed" query={feed} />
     </View>
@@ -79,14 +79,14 @@ export default function FeedTab() {
               <Skeleton height={60} />
             </View>
           ) : (
-            <EmptyState icon="feed" title="Nothing here yet" body="Post the first update, share a photo, or tell everyone about a place you found." />
+            <EmptyState icon="feed" title="Quiet in here…" body="Break the ice: post an update, share a photo or tell everyone about a place you found." />
           )
         }
         ListFooterComponent={
           feed.isFetchingNextPage ? (
             <ActivityIndicator color={t.primary} style={{ marginVertical: space.lg }} />
           ) : posts.length > 0 && !feed.hasNextPage ? (
-            <Text variant="caption" faint center style={{ marginVertical: space.lg }}>You’re all caught up</Text>
+            <Text variant="caption" faint center style={{ marginVertical: space.lg }}>You’re all caught up. Go explore!</Text>
           ) : undefined
         }
         onEndReachedThreshold={0.4}

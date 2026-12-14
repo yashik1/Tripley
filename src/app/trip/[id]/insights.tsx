@@ -76,7 +76,7 @@ export default function Insights() {
           ) : null}
         </Card>
       </Row>
-      {insights.allAnswered ? <Banner tone="success">Everyone has answered everything that’s open.</Banner> : null}
+      {insights.allAnswered ? <Banner tone="success">Everyone’s answered everything. Gold stars all round!</Banner> : null}
 
       <SectionTitle>People</SectionTitle>
       {insights.members.map((m) => {

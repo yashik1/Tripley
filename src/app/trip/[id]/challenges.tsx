@@ -75,7 +75,7 @@ export default function ScavengerHunt() {
           </Text>
         </Card>
       ) : !challenges.isLoading ? (
-        <EmptyState icon="trophy" title="No challenges yet" body="Start one below to get the hunt going." />
+        <EmptyState icon="trophy" title="No challenges yet" body="Start one below and let the hunt begin!" />
       ) : null}
 
       {list.map((c) => {

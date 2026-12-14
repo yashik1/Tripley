@@ -131,7 +131,7 @@ export default function PlanTab() {
       </ScrollView>
 
       {!active ? (
-        <Banner tone="info" icon="calendar">This trip has ended, so the plan is read-only.</Banner>
+        <Banner tone="info" icon="calendar">That’s a wrap! The plan is read-only now.</Banner>
       ) : null}
       {error ? <Banner tone="danger">{error}</Banner> : null}
 
@@ -157,7 +157,7 @@ export default function PlanTab() {
           body={
             items.length === 0
               ? 'Add the museum slot, the dinner booking or the train. Everyone sees the plan, says if they’re coming, and gets directions in a tap.'
-              : 'Add a stop, or enjoy a free day.'
+              : 'Add a stop, or call it a lazy day.'
           }
         />
       ) : (
@@ -217,7 +217,7 @@ export default function PlanTab() {
                           <Text variant="caption" muted>🔗 link</Text>
                         ) : null}
                         <Text variant="caption" faint>
-                          {r.going.length ? `${r.going.length} going` : 'No one’s said yet'}
+                          {r.going.length ? `${r.going.length} going` : 'Waiting on the first “I’m in”'}
                           {r.maybe.length ? ` · ${r.maybe.length} maybe` : ''}
                         </Text>
                       </View>

@@ -63,8 +63,8 @@ export default function Ideas() {
       ) : list.length === 0 ? (
         <EmptyState
           icon="idea"
-          title={cat ? 'No ideas in this category yet' : 'Start the bucket list'}
-          body="Suggest restaurants, beaches, hikes or experiences. Everyone votes, and the favourites go into the plan."
+          title={cat ? 'Nothing here yet. Be the trendsetter!' : 'Start the bucket list'}
+          body="Rooftop bars, secret beaches, that hike someone keeps mentioning: add it. Everyone votes, and the favourites go into the plan."
         />
       ) : (
         <Stack gap={space.sm}>

@@ -68,7 +68,7 @@ export default function Missions() {
         {error ? <Banner tone="danger">{error}</Banner> : null}
         <Button title="Send the mission" icon="send" onPress={send} loading={busy} testID="mission-send" />
       </Card>
-      {!entries.isLoading && !missions.length ? <EmptyState icon="star" title="No missions yet" body="Missions you send or get show here." /> : null}
+      {!entries.isLoading && !missions.length ? <EmptyState icon="star" title="No missions yet" body="Missions you send or get show up here. Shh, it’s top secret." /> : null}
       <Stack gap={space.md}>
         {missions.map((m) => (
           <Card key={m.id}>

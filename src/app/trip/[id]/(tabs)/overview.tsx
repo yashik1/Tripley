@@ -148,8 +148,8 @@ export default function TripOverview() {
                 <Icon name="idea" size={20} color={t.sky} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text variant="label">{active ? 'Nothing planned yet' : 'The trip is over'}</Text>
-                <Text variant="caption" muted>{active ? 'Add a museum slot, a dinner booking or a day trip.' : 'Have a look back at the plan and the photos.'}</Text>
+                <Text variant="label">{active ? 'The plan’s a blank page' : 'That’s a wrap!'}</Text>
+                <Text variant="caption" muted>{active ? 'Add a museum slot, a dinner booking or a sneaky day trip.' : 'Relive the plan and the photos.'}</Text>
               </View>
             </Row>
           </Card>
@@ -184,7 +184,7 @@ export default function TripOverview() {
           <Text style={{ fontSize: 28 }}>📖</Text>
           <View style={{ flex: 1 }}>
             <Text variant="label" color={t.yellowText}>{status.kind === 'completed' ? 'Trip memories' : 'The trip so far'}</Text>
-            <Text variant="caption" muted>Photos, highlights and what the group decided, ready to share.</Text>
+            <Text variant="caption" muted>The photos, the highlights and the big decisions, ready to show off.</Text>
           </View>
           <Icon name="chevron" size={16} color={t.textFaint} />
         </Row>
@@ -203,7 +203,7 @@ export default function TripOverview() {
               {status.kind === 'upcoming' && status.daysToGo ? `${status.daysToGo} ${status.daysToGo === 1 ? 'day' : 'days'} to go: get ready` : 'Get ready'}
             </Text>
             <Text variant="caption" muted>
-              {packing.total ? `Packing ${packing.done}/${packing.total}` : 'Start your packing list'}
+              {packing.total ? `Packing ${packing.done}/${packing.total}` : 'Start your packing list (socks first)'}
               {groupTasks.total ? ` · Group tasks ${groupTasks.done}/${groupTasks.total}` : ''}
             </Text>
           </View>
@@ -237,7 +237,7 @@ export default function TripOverview() {
           </View>
           <View style={{ flex: 1 }}>
             <Text variant="label">Share this trip</Text>
-            <Text variant="caption" muted>Post it to Instagram, or share it anywhere. You pick what’s shown.</Text>
+            <Text variant="caption" muted>Show it off on Instagram or anywhere else. You pick what’s shown.</Text>
           </View>
           <Icon name="chevron" size={16} color={t.textFaint} />
         </Row>
@@ -247,10 +247,10 @@ export default function TripOverview() {
     progress: (
       <Card testID="planning-progress">
         <Row style={{ justifyContent: 'space-between' }}>
-          <Text variant="heading">Getting ready</Text>
+          <Text variant="heading">Trip prep</Text>
           <Text variant="heading" color={t.primary}>{progress.percent}%</Text>
         </Row>
-        <ProgressBar value={progress.percent} label={`Planning ${progress.done} of ${progress.steps.length} done`} />
+        <ProgressBar value={progress.percent} label={`Trip prep: ${progress.done} of ${progress.steps.length} sorted`} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
           {progress.steps.map((s) => (
             <Pressable
@@ -358,7 +358,7 @@ export default function TripOverview() {
         <Row gap={space.md}>
           <AvatarStack people={members.map((m) => ({ id: m.user_id, name: m.profile.display_name || 'Friend', url: m.profile.avatar_url }))} size={34} />
           <View style={{ flex: 1 }}>
-            <Text variant="label">{members.length === 1 ? 'Just you so far' : `${members.length} travellers`}</Text>
+            <Text variant="label">{members.length === 1 ? 'Party of one (for now)' : `${members.length} travellers`}</Text>
             <Text variant="caption" muted numberOfLines={1}>{members.map((m) => (m.user_id === me ? 'You' : (m.profile.display_name || 'Friend').split(' ')[0])).join(', ')}</Text>
           </View>
           {active ? (
@@ -373,7 +373,7 @@ export default function TripOverview() {
       <NeedsYou items={needs} />
 
       {/* Quick actions for this part of the trip */}
-      {!active ? <Banner tone="info" icon="calendar">This trip has ended. Everything is still here to look back on and settle up.</Banner> : null}
+      {!active ? <Banner tone="info" icon="calendar">That’s a wrap! This trip has ended, and everything’s still here to look back on and settle up.</Banner> : null}
       {layout.actions.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }} testID={`overview-actions-${status.kind}`}>
           {layout.actions.map((key) => {
@@ -401,7 +401,7 @@ export default function TripOverview() {
 
       {/* Every part of the trip */}
       <Stack gap={space.sm}>
-        <SectionTitle>The trip</SectionTitle>
+        <SectionTitle>Trip HQ</SectionTitle>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
           <SectionTile icon="calendar" title="Plan" detail={`${itinerary.data?.length ?? stats?.stops ?? 0} plans`} onPress={() => router.push(`/trip/${id}/plan`)} />
           {trip.date_window_start || (!trip.starts_on && isOrganizer && active) ? (
@@ -445,7 +445,7 @@ export default function TripOverview() {
           <SectionTile
             icon="wallet"
             title="Money"
-            detail={spent ? `${formatMoney(spent, base)} spent` : 'No bills yet'}
+            detail={spent ? `${formatMoney(spent, base)} spent` : 'No bills yet (enjoy it)'}
             sub={myNet > 0 ? `You're owed ${formatMoney(myNet, base)}` : myNet < 0 ? `You owe ${formatMoney(-myNet, base)}` : spent ? 'You’re all square' : undefined}
             onPress={() => router.push(`/trip/${id}/bills`)}
           />

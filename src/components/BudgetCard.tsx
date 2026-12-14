@@ -94,7 +94,7 @@ export function BudgetCard({ trip, bills, members, isOrganizer }: { trip: Trip; 
           )}
         </Stack>
       ) : isOrganizer ? (
-        <Text variant="caption" muted>Set a budget for the trip and see how the group is doing as bills come in.</Text>
+        <Text variant="caption" muted>Set a budget and see how the group’s doing as the bills roll in. No judgement.</Text>
       ) : null}
       {error ? <Banner tone="danger">{error}</Banner> : null}
 

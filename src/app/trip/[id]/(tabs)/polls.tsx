@@ -43,13 +43,13 @@ export default function Polls() {
         <>
           {open.length > 0 ? (
             <Stack gap={space.sm}>
-              <SectionTitle>Open</SectionTitle>
+              <SectionTitle>Still up for grabs</SectionTitle>
               {open.map((p) => <PollCard key={p.id} poll={p} me={me} nameOf={nameOf} canModerate={isOrganizer} active={active} />)}
             </Stack>
           ) : null}
           {closed.length > 0 ? (
             <Stack gap={space.sm}>
-              <SectionTitle>Decided</SectionTitle>
+              <SectionTitle>Done and dusted</SectionTitle>
               {closed.map((p) => <PollCard key={p.id} poll={p} me={me} nameOf={nameOf} canModerate={isOrganizer} active={active} />)}
             </Stack>
           ) : null}

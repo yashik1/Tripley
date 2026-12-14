@@ -181,7 +181,7 @@ export default function Prepare() {
             ) : null}
             {suggested.length > 0 && active ? (
               <View style={{ gap: space.xs }} testID="pack-suggested">
-                <Text variant="label">Suggested for this trip</Text>
+                <Text variant="label">Don’t forget these</Text>
                 <Text variant="caption" muted testID="pack-weather">
                   {weather.data
                     ? describeWeather(weather.data)

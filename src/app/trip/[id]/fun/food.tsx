@@ -102,7 +102,7 @@ export default function FoodExplorer() {
           ))}
         </Row>
       ) : null}
-      {!entries.isLoading && !finds.length ? <EmptyState icon="explore" title="No food finds yet" body="Add the first dish, restaurant or food moment." /> : null}
+      {!entries.isLoading && !finds.length ? <EmptyState icon="explore" title="No food finds yet. Hungry?" body="Add the first dish, restaurant or snack you can’t stop talking about." /> : null}
       <Stack gap={space.md}>
         {shown.map((e) => (
           <Card key={e.id} testID={`food-${e.title}`}>

@@ -167,7 +167,7 @@ export default function Invite() {
 
       {pastFriends.length > 0 && active ? (
         <Stack gap={space.sm}>
-          <SectionTitle>People from your other trips</SectionTitle>
+          <SectionTitle>Your past travel buddies</SectionTitle>
           <Row style={{ flexWrap: 'wrap' }}>
             {pastFriends.map((f) => (
               <Row key={f.user_id} gap={space.xs}>

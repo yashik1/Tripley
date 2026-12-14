@@ -117,7 +117,7 @@ export default function PeopleTab() {
 
       {(invites.data ?? []).length > 0 ? (
         <Stack gap={space.sm}>
-          <SectionTitle>Invited</SectionTitle>
+          <SectionTitle>Invited, not in yet</SectionTitle>
           <Card>
             {invites.data!.map((inv) => (
               <ListRow

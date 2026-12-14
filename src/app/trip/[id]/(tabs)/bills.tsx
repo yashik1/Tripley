@@ -139,8 +139,8 @@ export default function BillsTab() {
       {bills.isLoading || (bills.error && !bills.data) ? null : list.length === 0 ? (
         <EmptyState
           icon="bills"
-          title="No bills yet"
-          body="Whoever pays adds the bill, taps who had what, and Tripley works out everyone's share."
+          title="No bills yet. Enjoy it while it lasts!"
+          body="Whoever pays adds the bill and taps who had what. Tripley does the maths, no calculator needed."
         />
       ) : (
         <Stack gap={space.sm}>

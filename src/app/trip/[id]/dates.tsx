@@ -269,7 +269,7 @@ function Choose({
       <Stack gap={space.sm}>
         <SectionTitle>Best dates</SectionTitle>
         {options.length === 0 ? (
-          <Text muted>Nothing yet: dates show here once people tick their days.</Text>
+          <Text muted>No ticks yet. The best dates show up once people pick their days.</Text>
         ) : (
           options.map((o, i) => (
             <Card key={o.start} testID={`dates-option-${i}`}>

@@ -256,7 +256,7 @@ async function signUp(page, name, email) {
     await ana.getByText('🏆 Pizza').waitFor({ timeout: 10000 });
     await ben.goto(`${BASE}/trip/${tripId}/polls`);
     await ben.getByText('🏆 Pizza').waitFor({ timeout: 15000 });
-    expect((await ben.getByText('Decided').count()) > 0, 'closed: Pizza won, and Ben sees it under Decided (his post notifications are off)');
+    expect((await ben.getByText('Done and dusted').count()) > 0, 'closed: Pizza won, and Ben sees it under Done and dusted (his post notifications are off)');
     await shot(ana, 'poll-decided');
 
     console.log('13. Getting ready: countdown, a private packing list, group tasks');

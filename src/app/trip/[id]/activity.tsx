@@ -27,7 +27,7 @@ export default function ActivityLog() {
       <QueryError what="the activity log" query={log} />
       {log.isLoading ? <Loading /> : null}
       {!log.isLoading && !log.error && entries.length === 0 ? (
-        <EmptyState icon="history" title="Nothing yet" body="Bills, payments and people joining show up here." />
+        <EmptyState icon="history" title="All quiet so far" body="Bills, payments and people joining show up here." />
       ) : null}
       {entries.length > 0 ? (
         <Card testID="activity-log">

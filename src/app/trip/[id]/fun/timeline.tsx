@@ -91,7 +91,7 @@ export default function Timeline() {
         ))}
       </Row>
       {!loading && !days.length ? (
-        <EmptyState icon="clock" title="Nothing here yet" body="As the group plans, posts, adds memories, food finds and songs, the story of the trip builds up here." />
+        <EmptyState icon="clock" title="The story starts here" body="As the group plans, posts, adds memories, food finds and songs, the story of the trip builds up here." />
       ) : null}
       {days.map((d) => (
         <Stack key={d.day} gap={space.sm}>
