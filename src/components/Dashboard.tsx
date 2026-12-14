@@ -9,12 +9,13 @@ import { AnalyticsPrompt } from '@/components/Analytics';
 import { useQueryClient } from '@tanstack/react-query';
 import { router, Stack as RouterStack } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, RefreshControl, View, type PressableStateCallbackType } from 'react-native';
+import { Pressable, RefreshControl, View } from 'react-native';
 
 import { Brand } from '@/components/AuthLayout';
 import { Icon, type IconName } from '@/components/Icon';
-import { PaperDots, PostcardCollage, PrintFrame, squiggle, Stamp, StickerChip } from '@/components/PostcardArt';
-import { AvatarStack, Postcard, ProgressBar, Skeleton, TripCover } from '@/components/Travel';
+import { PaperDots } from '@/components/Paper';
+import { PostcardCollage, PrintFrame, squiggle, Stamp, StickerChip, stickerTilt } from '@/components/PostcardArt';
+import { AvatarStack, Postcard, ProgressBar, QuickAction, Skeleton, StatusPill, TripCover } from '@/components/Travel';
 import { cityOf, TripHero } from '@/components/TripHero';
 import { FONT } from '@/fonts';
 import { Avatar, Banner, Button, Card, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
@@ -30,7 +31,7 @@ import { keys, useInvitations, useItinerary, useNotifications, usePolls, useRece
 import { pollIsOpen } from '@/lib/group-decisions';
 import { ActivityRow } from '@/components/ActivityRow';
 import { OfflineNote } from '@/components/OfflineNote';
-import { paperOf, STEP_STICKERS, statusSticker } from '@/lib/postcard-colours';
+import { paperOf, STEP_STICKERS } from '@/lib/postcard-colours';
 import { featuredTrip, greeting, groupTrips, isArchived, planningSteps, tripStatus } from '@/lib/trip-status';
 import { packingStep } from '@/lib/preparation';
 import type { TripStats, TripWithCount } from '@/lib/types';
@@ -118,8 +119,7 @@ export function Dashboard() {
       />
       <OfflineNote updatedAt={trips.dataUpdatedAt || undefined} />
       <Screen
-        bg={paper.bg}
-        underlay={<PaperDots color={paper.dot} id="home-dots" />}
+        paper
         refreshControl={<RefreshControl refreshing={trips.isRefetching} onRefresh={refresh} />}>
         <AnalyticsPrompt />
         {/* A. Welcome */}
@@ -217,11 +217,17 @@ export function Dashboard() {
             <Stack gap={space.sm}>
               <SectionTitle>Jump right in</SectionTitle>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md, paddingVertical: space.xs }}>
-                <StickerAction i={0} icon="add" label="Create a trip" onPress={() => router.push('/trips/new')} testID="new-trip" />
-                <StickerAction i={1} icon="ticket" label="Join a trip" onPress={() => router.push('/join')} testID="join-trip-code" />
-                <StickerAction i={2} icon="personAdd" label="Invite friends" onPress={() => goTripOr('invite')} testID="quick-invite" />
-                <StickerAction i={3} icon="explore" label="Explore ideas" onPress={() => router.push('/explore')} testID="quick-explore" />
-                <StickerAction i={4} icon="calendar" label="Add an activity" onPress={() => goTripOr('plan/new')} testID="quick-activity" />
+                {(
+                  [
+                    ['add', 'Create a trip', () => router.push('/trips/new'), 'new-trip'],
+                    ['ticket', 'Join a trip', () => router.push('/join'), 'join-trip-code'],
+                    ['personAdd', 'Invite friends', () => goTripOr('invite'), 'quick-invite'],
+                    ['explore', 'Explore ideas', () => router.push('/explore'), 'quick-explore'],
+                    ['calendar', 'Add an activity', () => goTripOr('plan/new'), 'quick-activity'],
+                  ] as const
+                ).map(([icon, label, onPress, testID], i) => (
+                  <QuickAction key={testID} icon={icon} label={label} color={tints(t)[i % 4].fg} soft={tints(t)[i % 4].soft} tilt={stickerTilt(i)} onPress={onPress} testID={testID} />
+                ))}
               </View>
             </Stack>
 
@@ -323,7 +329,7 @@ function FeaturedTrip({ trip, stats }: { trip: TripWithCount; stats?: TripStats 
               <AvatarStack people={people(trip)} total={count} />
               <Text variant="caption" muted numberOfLines={1} style={{ flexShrink: 1 }}>{count === 1 ? 'Party of one (for now)' : `${count} travellers`}</Text>
             </Row>
-            <StickerChip label={status.label} colours={statusSticker(status.kind, t)} tilt={-4} testID="featured-status" />
+            <StatusPill kind={status.kind} label={status.label} tilt={-4} testID="featured-status" />
           </Row>
           {status.kind !== 'completed' ? (
             <View style={{ gap: 6 }}>
@@ -342,41 +348,6 @@ function FeaturedTrip({ trip, stats }: { trip: TripWithCount; stats?: TripStats 
       </Card>
       {city ? <Stamp title={city} subtitle={formatDateRange(trip.starts_on, trip.ends_on)} style={{ position: 'absolute', top: 0, right: -4 }} /> : null}
     </View>
-  );
-}
-
-/** A shortcut on home, made to look like a sticker: a soft colour, a white edge and a slight tilt. */
-const STICKER_TILTS = [-2, 1.5, -1, 2, -1.5];
-function StickerAction({ i, icon, label, onPress, testID }: { i: number; icon: IconName; label: string; onPress: () => void; testID?: string }) {
-  const t = useTheme();
-  const { fg, soft } = tints(t)[i % 4];
-  const tilt = STICKER_TILTS[i % STICKER_TILTS.length];
-  return (
-    <Pressable
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={({ pressed, hovered }: PressableStateCallbackType & { hovered?: boolean }) => ({
-        flexBasis: 96,
-        flexGrow: 1,
-        minHeight: 96,
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: space.sm,
-        padding: space.sm,
-        borderRadius: radius.lg,
-        backgroundColor: soft,
-        borderWidth: 3,
-        borderColor: t.surface,
-        boxShadow: '0px 4px 12px rgba(14,19,24,0.12)',
-        transform: [{ rotate: `${hovered ? 0 : tilt}deg` }, { scale: pressed ? 0.96 : hovered ? 1.03 : 1 }],
-      })}>
-      <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name={icon} size={22} color={fg} />
-      </View>
-      <Text variant="caption" center style={{ fontWeight: '700' }}>{label}</Text>
-    </Pressable>
   );
 }
 
@@ -449,7 +420,6 @@ function Reminders({ trip, stats, me }: { trip: TripWithCount; stats?: TripStats
 }
 
 export function TripCard({ trip, stats, me }: { trip: TripWithCount; stats?: TripStats; me: string }) {
-  const t = useTheme();
   const status = tripStatus(trip, todayISO());
   const count = trip.trip_members?.[0]?.count ?? 1;
   const dates = formatDateRange(trip.starts_on, trip.ends_on);
@@ -463,7 +433,7 @@ export function TripCard({ trip, stats, me }: { trip: TripWithCount; stats?: Tri
         <View style={{ flex: 1, gap: 4 }}>
           <Row gap={space.sm} style={{ justifyContent: 'space-between' }}>
             <Text variant="heading" numberOfLines={1} style={{ flex: 1 }}>{trip.name}</Text>
-            <StickerChip label={status.countdown ?? status.label} colours={statusSticker(status.kind, t)} tilt={3} />
+            <StatusPill kind={status.kind} label={status.countdown ?? status.label} tilt={3} />
           </Row>
           <Text variant="caption" muted numberOfLines={1}>
             {[trip.destination, dates, trip.organizer_id === me ? 'You organize' : null].filter(Boolean).join(' · ') || `${trip.base_currency} trip`}

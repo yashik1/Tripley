@@ -23,9 +23,11 @@ import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { FONT } from '@/fonts';
 import { errorMessage, isNetworkError } from '@/lib/errors';
+import { paperOf } from '@/lib/postcard-colours';
 import { colorFor, radius, space, useTheme, type Theme } from '@/theme';
 import { ContentSheet, PageBackdrop, ScreenBackdropContext } from './Backdrop';
 import { Icon, type IconName } from './Icon';
+import { PaperContext, PaperDots } from './Paper';
 
 // ------------------------------------------------------------------ layout
 
@@ -37,8 +39,7 @@ export function Screen({
   footer,
   refreshControl,
   backdropReveal = 0,
-  bg,
-  underlay,
+  paper,
 }: {
   children: ReactNode;
   scroll?: boolean;
@@ -48,12 +49,13 @@ export function Screen({
   refreshControl?: React.ComponentProps<typeof ScrollView>['refreshControl'];
   /** Inside a trip with a photo: how many px at the top let the photo show through (the overview, behind its cover). */
   backdropReveal?: number;
-  /** The page colour, when it isn't the theme's (home's warm paper). */
-  bg?: string;
-  /** Decoration that sits behind the page and stays put while it scrolls (home's paper dots). */
-  underlay?: ReactNode;
+  /** Warm dotted paper behind the page (home; every trip screen gets it from the trip layout). */
+  paper?: boolean;
 }) {
   const t = useTheme();
+  const onPaper = useContext(PaperContext);
+  const papered = paper ?? onPaper;
+  const page = papered ? paperOf(t) : null;
   // Inside a trip: its photo as the page background (src/components/Backdrop.tsx).
   const backdrop = useContext(ScreenBackdropContext);
   // A more generous canvas on larger screens without stretching reading
@@ -63,14 +65,14 @@ export function Screen({
   const pagePadding = width < 390 ? 16 : width >= 1024 ? 28 : 22;
   const content = (
     <View style={[styles.content, { maxWidth: contentWidth }, padded && { paddingHorizontal: pagePadding, paddingVertical: 24 }]}>
-      {backdrop ? <ContentSheet reveal={backdropReveal} /> : null}
+      {backdrop ? <ContentSheet reveal={backdropReveal} paper={papered} /> : null}
       {children}
     </View>
   );
   return (
-    <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: bg ?? t.bg }}>
-      {backdrop ? <PageBackdrop url={backdrop} /> : null}
-      {underlay}
+    <PaperContext.Provider value={papered}>
+    <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: page?.bg ?? t.bg }}>
+      {backdrop ? <PageBackdrop url={backdrop} paper={papered} /> : page ? <PaperDots color={page.dot} id="screen-dots" /> : null}
       {scroll ? (
         <ScrollView
           keyboardShouldPersistTaps="handled"
@@ -82,11 +84,12 @@ export function Screen({
         <View style={{ flex: 1 }}>{content}</View>
       )}
       {footer ? (
-        <View style={[styles.footer, { borderTopColor: t.border, backgroundColor: t.surface }]}>
+        <View style={[styles.footer, { borderTopColor: page?.line ?? t.border, backgroundColor: t.surface }]}>
           <View style={{ width: '100%', maxWidth: contentWidth, alignSelf: 'center', gap: space.sm }}>{footer}</View>
         </View>
       ) : null}
     </SafeAreaView>
+    </PaperContext.Provider>
   );
 }
 
@@ -129,7 +132,9 @@ export function Card({
   accessibilityLabel?: string;
 }) {
   const t = useTheme();
-  const base = [styles.card, { backgroundColor: t.surface, borderColor: t.border, boxShadow: raised ? t.shadowRaised : t.shadow }, style];
+  // On paper, cards get a warm edge to match it.
+  const line = useContext(PaperContext) ? paperOf(t).line : t.border;
+  const base = [styles.card, { backgroundColor: t.surface, borderColor: line, boxShadow: raised ? t.shadowRaised : t.shadow }, style];
   if (!onPress) return <View style={base} testID={testID}>{children}</View>;
   return (
     <Pressable

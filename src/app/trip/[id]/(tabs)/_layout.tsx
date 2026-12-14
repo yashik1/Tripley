@@ -4,11 +4,13 @@ import { Platform, useWindowDimensions } from 'react-native';
 import { Icon } from '@/components/Icon';
 import { FONT } from '@/fonts';
 import { SIDEBAR_MIN_WIDTH, TripSidebar } from '@/components/TripSidebar';
+import { paperOf } from '@/lib/postcard-colours';
 import { useTripId } from '@/lib/trip-context';
 import { useTheme } from '@/theme';
 
 export default function TripTabs() {
   const t = useTheme();
+  const paper = paperOf(t);
   const id = useTripId();
   // A desktop browser gets every section in a sidebar; phones keep the tab bar.
   const { width } = useWindowDimensions();
@@ -23,9 +25,9 @@ export default function TripTabs() {
         tabBarPosition: wide ? 'left' : 'bottom',
         tabBarActiveTintColor: t.primary,
         tabBarInactiveTintColor: t.textMuted,
-        tabBarStyle: { backgroundColor: t.surface, borderTopColor: t.border, borderTopWidth: 1, height: 72, paddingTop: 9, paddingBottom: Platform.OS === 'ios' ? 20 : 9, elevation: 0 },
+        tabBarStyle: { backgroundColor: t.surface, borderTopColor: paper.line, borderTopWidth: 1, height: 72, paddingTop: 9, paddingBottom: Platform.OS === 'ios' ? 20 : 9, elevation: 0 },
         tabBarLabelStyle: { fontFamily: FONT.sans, fontWeight: '600', fontSize: 11, letterSpacing: 0.1 },
-        sceneStyle: { backgroundColor: t.bg },
+        sceneStyle: { backgroundColor: paper.bg },
       }}>
       <Tabs.Screen name="overview" options={{ title: 'Overview', tabBarIcon: ({ color }) => <Icon name="home" color={color as string} size={22} /> }} />
       <Tabs.Screen name="plan" options={{ title: 'Plan', tabBarIcon: ({ color }) => <Icon name="calendar" color={color as string} size={22} /> }} />

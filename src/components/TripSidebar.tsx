@@ -11,6 +11,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { Icon, type IconName } from '@/components/Icon';
 import { Text } from '@/components/ui';
 import { useNotifications, useTrips } from '@/lib/queries';
+import { paperOf } from '@/lib/postcard-colours';
 import { isArchived } from '@/lib/trip-status';
 import { useTripData } from '@/lib/trip-hooks';
 import { radius, space, useTheme } from '@/theme';
@@ -37,7 +38,7 @@ export function TripSidebar({ state, descriptors, emitter, navigateToTab, tripId
   const others = (trips.data ?? []).filter((x) => x.id !== tripId && !isArchived(x)).slice(0, 12);
 
   return (
-    <View style={{ width: 264, backgroundColor: t.surface, borderRightWidth: 1, borderRightColor: t.border }} testID="trip-sidebar">
+    <View style={{ width: 264, backgroundColor: t.surface, borderRightWidth: 1, borderRightColor: paperOf(t).line }} testID="trip-sidebar">
       <ScrollView contentContainerStyle={{ padding: 18, paddingTop: 22, gap: 6 }}>
         <Pressable
           accessibilityRole="button"

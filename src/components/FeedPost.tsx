@@ -16,6 +16,7 @@ import { errorMessage } from '@/lib/errors';
 import { eventEmoji, eventText, reactionCounts } from '@/lib/feed';
 import { firstName, timeAgo } from '@/lib/format';
 import { directionsUrl } from '@/lib/map-links';
+import { PRINT } from '@/lib/postcard-colours';
 import { keys, usePhotoUrl } from '@/lib/queries';
 import { REACTIONS, type FeedPost } from '@/lib/types';
 import { radius, space, useTheme } from '@/theme';
@@ -27,12 +28,17 @@ function authorName(post: FeedPost, me: string): string {
   return post.author?.display_name || 'Someone';
 }
 
-function Photo({ path, height, onPress }: { path: string; height: number; onPress?: () => void }) {
+/** A photo as a little print: a white border, a soft shadow and a slight tilt. */
+function Photo({ path, height, tilt, onPress }: { path: string; height: number; tilt: number; onPress?: () => void }) {
   const t = useTheme();
   const url = usePhotoUrl(path);
   return (
-    <Pressable onPress={onPress} accessibilityRole="imagebutton" accessibilityLabel="Photo" style={{ flexBasis: '48%', flexGrow: 1 }}>
-      <View style={{ height, borderRadius: radius.md, overflow: 'hidden', backgroundColor: t.surfaceAlt }}>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="imagebutton"
+      accessibilityLabel="Photo"
+      style={{ flexBasis: '46%', flexGrow: 1, padding: 5, borderRadius: 6, backgroundColor: PRINT.bg, boxShadow: '0px 4px 12px rgba(80,50,20,0.18)', transform: [{ rotate: `${tilt}deg` }] }}>
+      <View style={{ height, borderRadius: 3, overflow: 'hidden', backgroundColor: t.surfaceAlt }}>
         {url.data ? <Image source={{ uri: url.data }} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={150} /> : null}
       </View>
     </Pressable>
@@ -43,9 +49,9 @@ export function PhotoGrid({ paths, onPress }: { paths: string[]; onPress?: () =>
   if (paths.length === 0) return null;
   const height = paths.length === 1 ? 220 : 140;
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
-      {paths.map((p) => (
-        <Photo key={p} path={p} height={height} onPress={onPress} />
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, paddingVertical: 4 }}>
+      {paths.map((p, i) => (
+        <Photo key={p} path={p} height={height} tilt={paths.length === 1 ? -1 : i % 2 ? 1.5 : -1.5} onPress={onPress} />
       ))}
     </View>
   );

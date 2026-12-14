@@ -7,30 +7,17 @@
  */
 import type { ReactNode } from 'react';
 import { Platform, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
-import Svg, { Circle, Defs, Ellipse, Line, LinearGradient, Path, Pattern, Polygon, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, Line, LinearGradient, Path, Polygon, Rect, Stop } from 'react-native-svg';
 
 import { FONT } from '@/fonts';
 import { crewColours, PRINT, STICKERS, type Sticker as StickerColours } from '@/lib/postcard-colours';
+import { decorative, PaperDots } from './Paper';
 import { useTheme } from '@/theme';
 import { Text } from './ui';
 
-const hidden = { 'aria-hidden': true, accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' } as const;
+const hidden = decorative;
 
-/** A faint dot grid, like notebook paper, filling its parent. */
-export function PaperDots({ color, id }: { color: string; id: string }) {
-  return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none" {...hidden}>
-      <Svg width="100%" height="100%">
-        <Defs>
-          <Pattern id={id} x="0" y="0" width="22" height="22" patternUnits="userSpaceOnUse">
-            <Circle cx="11" cy="11" r="1.4" fill={color} />
-          </Pattern>
-        </Defs>
-        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
-      </Svg>
-    </View>
-  );
-}
+export { PaperDots };
 
 // ------------------------------------------------------------------ scenes
 // Each scene is drawn on a 400 × 260 canvas and fills its box (cropping the
@@ -229,6 +216,9 @@ export function squiggle(color: string, offset: number, thickness = 4): TextStyl
     ? { textDecorationLine: 'underline', textDecorationStyle: 'wavy', textDecorationColor: color, textDecorationThickness: `${thickness}px`, textUnderlineOffset: `${offset}px` }
     : { textDecorationLine: 'underline', textDecorationColor: color }) as unknown as TextStyle;
 }
+
+/** A slight tilt for the i-th sticker in a row, so they look stuck on by hand. */
+export const stickerTilt = (i: number) => [-2, 1.5, -1, 2, -1.5][i % 5];
 
 /** A small tilted sticker with a word or two on it (a trip's status, a step). */
 export function StickerChip({ label, colours, tilt = -3, size = 13, testID }: { label: string; colours: StickerColours; tilt?: number; size?: number; testID?: string }) {

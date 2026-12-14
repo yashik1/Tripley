@@ -6,17 +6,19 @@
  * Motion is gentle and switched off when the device asks for reduced motion.
  */
 import { Image } from 'expo-image';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Linking, Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
 import { usePhotoUrl } from '@/lib/queries';
+import { statusSticker } from '@/lib/postcard-colours';
 import type { TripStatusKind } from '@/lib/trip-status';
 import { themeInfo } from '@/lib/trip-themes';
 import type { TripTheme } from '@/lib/types';
 import { radius, space, useTheme } from '@/theme';
 import { Icon, type IconName } from './Icon';
+import { StickerChip } from './PostcardArt';
 import { Avatar, Text } from './ui';
 
 // ------------------------------------------------------------------ covers
@@ -369,24 +371,19 @@ export function ProgressBar({ value, color, height = 8, label }: { value: number
 
 // ------------------------------------------------------------------ status
 
-export function StatusPill({ kind, label }: { kind: TripStatusKind; label: string }) {
+/** Where a trip is at, as a tilted sticker: sunny when it's coming up, coral while it's on. */
+export function StatusPill({ kind, label, tilt = -3, testID }: { kind: TripStatusKind; label: string; tilt?: number; testID?: string }) {
   const t = useTheme();
-  const colors: Record<TripStatusKind, [string, string]> = {
-    planning: [t.yellowSoft, t.yellowText],
-    upcoming: [t.primarySoft, t.primary],
-    ongoing: [t.coralSoft, t.coralText],
-    completed: [t.surfaceAlt, t.textMuted],
-  };
-  const [bg, fg] = colors[kind];
-  return (
-    <View style={{ alignSelf: 'flex-start', backgroundColor: bg, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 }}>
-      <Text variant="caption" color={fg} style={{ fontSize: 12, fontWeight: '600' }}>{label}</Text>
-    </View>
-  );
+  return <StickerChip label={label} colours={statusSticker(kind, t)} tilt={tilt} testID={testID} />;
 }
 
 // ------------------------------------------------------------------ actions
 
+/**
+ * A shortcut tile made to look like a sticker: a soft colour, a white edge
+ * and a slight tilt (pass `stickerTilt(i)` so a row of them looks stuck on by
+ * hand). It straightens up when hovered.
+ */
 export function QuickAction({
   icon,
   label,
@@ -394,40 +391,48 @@ export function QuickAction({
   soft,
   onPress,
   testID,
+  tilt = 0,
 }: {
   icon: IconName;
   label: string;
+  /** The icon's colour, shown in a white circle. */
   color: string;
+  /** The sticker's colour. */
   soft: string;
   onPress: () => void;
   testID?: string;
+  tilt?: number;
 }) {
   const t = useTheme();
+  // A sticker that stretches across a row tilts less, so its far end doesn't drop.
+  const [width, setWidth] = useState(0);
+  const angle = width > 140 ? (tilt * 140) / width : tilt;
   return (
     <Pressable
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
+      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => ({
         flexBasis: 96,
         flexGrow: 1,
-        minHeight: 92,
+        minHeight: 96,
         alignItems: 'center',
         justifyContent: 'center',
         gap: space.sm,
         padding: space.sm,
         borderRadius: radius.lg,
-        backgroundColor: t.surface,
-        borderWidth: 1,
-        borderColor: hovered ? color : t.border,
-        boxShadow: t.shadow,
-        transform: [{ scale: pressed ? 0.96 : 1 }],
+        backgroundColor: soft,
+        borderWidth: 3,
+        borderColor: t.surface,
+        boxShadow: '0px 4px 12px rgba(14,19,24,0.12)',
+        transform: [{ rotate: `${hovered ? 0 : angle}deg` }, { scale: pressed ? 0.96 : hovered ? 1.03 : 1 }],
       })}>
-      <View style={{ width: 42, height: 42, borderRadius: radius.sm, backgroundColor: soft, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center' }}>
         <Icon name={icon} size={22} color={color} />
       </View>
-      <Text variant="caption" center style={{ fontWeight: '600' }}>{label}</Text>
+      <Text variant="caption" center style={{ fontWeight: '700' }}>{label}</Text>
     </Pressable>
   );
 }

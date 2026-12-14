@@ -18,7 +18,7 @@ import { keys, useBills, useItinerary, useRsvps } from '@/lib/queries';
 import { localNow } from '@/lib/timeline';
 import { useTripId } from '@/lib/trip-context';
 import { useTripData } from '@/lib/trip-hooks';
-import { space, useTheme } from '@/theme';
+import { space, tints, useTheme } from '@/theme';
 
 /** Each person's share of each bill, from the bill list (no extra request). */
 function toShareRows(bills: { id: string; title: string; paid_by: string; bill_shares: { user_id: string; amount_base_minor: number }[] }[]): ShareRow[] {
@@ -83,15 +83,10 @@ export default function BillsTab() {
       footer={<Button title="Add a bill" icon="add" onPress={() => router.push(`/trip/${id}/bill/new`)} testID="add-bill" />}>
       <MoneySwitch tripId={id} value="bills" />
       {list.length > 0 ? (
-        <Row gap={space.md}>
-          <Card style={{ flex: 1 }}>
-            <Text variant="caption" muted>Trip total</Text>
-            <Text variant="money">{formatMoney(total, base)}</Text>
-          </Card>
-          <Card style={{ flex: 1 }}>
-            <Text variant="caption" muted>Your share</Text>
-            <Text variant="money">{formatMoney(mine, base)}</Text>
-          </Card>
+        // The two totals, as stickers stuck on side by side.
+        <Row gap={space.md} style={{ paddingVertical: space.xs }}>
+          <MoneySticker label="Trip total" amount={formatMoney(total, base)} soft={tints(t)[3].soft} tilt={-1.5} />
+          <MoneySticker label="Your share" amount={formatMoney(mine, base)} soft={tints(t)[1].soft} tilt={1.5} />
         </Row>
       ) : null}
       {trip ? <BudgetCard trip={trip} bills={list} members={members.length} isOrganizer={isOrganizer} /> : null}
@@ -179,5 +174,20 @@ export default function BillsTab() {
         </Stack>
       )}
     </Screen>
+  );
+}
+
+/** A total on a soft sticker: what it is, then the amount. */
+function MoneySticker({ label, amount, soft, tilt }: { label: string; amount: string; soft: string; tilt: number }) {
+  const t = useTheme();
+  return (
+    <View
+      style={{
+        flex: 1, gap: 2, padding: space.md, borderRadius: 16, backgroundColor: soft, borderWidth: 3, borderColor: t.surface,
+        boxShadow: '0px 4px 12px rgba(14,19,24,0.12)', transform: [{ rotate: `${tilt}deg` }],
+      }}>
+      <Text variant="caption" style={{ fontWeight: '600' }}>{label}</Text>
+      <Text variant="money">{amount}</Text>
+    </View>
   );
 }

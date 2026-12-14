@@ -19,6 +19,7 @@ import { errorMessage } from '@/lib/errors';
 import { formatDate, todayISO } from '@/lib/format';
 import { defaultDay, findConflicts, planDays, RSVP_OPTIONS, rsvpSummary, stopKindInfo, timeRange } from '@/lib/itinerary';
 import { discardQueuedStop, usePlanOutbox } from '@/lib/plan-outbox';
+import { paperOf, STICKERS } from '@/lib/postcard-colours';
 import { keys, useItinerary, usePlaces, useRsvps } from '@/lib/queries';
 import { dayTimeline, formatMinutes, localNow, type TimelineEntry } from '@/lib/timeline';
 import { useTripId } from '@/lib/trip-context';
@@ -29,6 +30,7 @@ import { radius, space, useTheme } from '@/theme';
 export default function PlanTab() {
   const id = useTripId();
   const t = useTheme();
+  const paper = paperOf(t);
   const qc = useQueryClient();
   const { trip, me, active, isOrganizer } = useTripData(id);
   const itinerary = useItinerary(id);
@@ -95,8 +97,9 @@ export default function PlanTab() {
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        style={{ flexGrow: 0 }}
-        contentContainerStyle={{ gap: space.sm, paddingVertical: 2, alignItems: 'flex-start' }}>
+        // Room around the days so the chosen one's tilt and shadow aren't clipped.
+        style={{ flexGrow: 0, marginHorizontal: -space.md, marginVertical: -space.xs }}
+        contentContainerStyle={{ gap: space.sm, paddingVertical: space.md, paddingHorizontal: space.md, alignItems: 'flex-start' }}>
         {days.map((d) => {
           const on = d.day === selected;
           return (
@@ -110,19 +113,22 @@ export default function PlanTab() {
                 setDay(d.day);
                 setError(null);
               }}
+              // Each day is a ticket; the one you're looking at is a sunny sticker, stuck on at a slant.
               style={{
                 minWidth: 76,
                 paddingVertical: space.sm,
                 paddingHorizontal: space.md,
                 borderRadius: radius.md,
                 borderWidth: 1,
-                borderColor: on ? t.primary : t.border,
-                backgroundColor: on ? t.primary : t.surface,
+                borderColor: on ? STICKERS.sunshine.bg : paper.line,
+                backgroundColor: on ? STICKERS.sunshine.bg : t.surface,
+                boxShadow: on ? '0px 4px 12px rgba(14,19,24,0.14)' : undefined,
+                transform: [{ rotate: on ? '-3deg' : '0deg' }],
                 alignItems: 'center',
               }}>
-              <Text variant="label" color={on ? t.primaryText : t.text}>{d.label}</Text>
-              <Text variant="caption" color={on ? t.primaryText : t.textMuted}>{formatDate(d.day)}</Text>
-              <Text variant="caption" color={on ? t.primaryText : t.textFaint} style={{ fontSize: 11 }}>
+              <Text variant="label" color={on ? STICKERS.sunshine.fg : t.text}>{d.label}</Text>
+              <Text variant="caption" color={on ? STICKERS.sunshine.fg : t.textMuted}>{formatDate(d.day)}</Text>
+              <Text variant="caption" color={on ? STICKERS.sunshine.fg : t.textFaint} style={{ fontSize: 11 }}>
                 {d.count ? `${d.count} ${d.count === 1 ? 'stop' : 'stops'}` : 'free'}
               </Text>
             </Pressable>

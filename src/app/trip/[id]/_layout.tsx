@@ -5,6 +5,8 @@ import { View } from 'react-native';
 import { IconButton, LoadError, Row } from '@/components/ui';
 import { ScreenBackdropContext } from '@/components/Backdrop';
 import { OfflineNote } from '@/components/OfflineNote';
+import { PaperContext } from '@/components/Paper';
+import { paperOf } from '@/lib/postcard-colours';
 import { tripPlacePhoto } from '@/lib/place-photo';
 import { usePhotoUrl, useTrip, useTripRealtime } from '@/lib/queries';
 import { TripIdContext } from '@/lib/trip-context';
@@ -19,6 +21,8 @@ export const unstable_settings = { initialRouteName: '(tabs)' };
 export default function TripLayout() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const t = useTheme();
+  // Every trip screen sits on the warm dotted paper of the postcards look.
+  const paper = paperOf(t);
   const trip = useTrip(id);
   useTripRealtime(id);
 
@@ -52,15 +56,16 @@ export default function TripLayout() {
     <TripPaletteContext.Provider value={tripPalette}>
     <TripPlaceContext.Provider value={place}>
     <ScreenBackdropContext.Provider value={backdrop}>
+    <PaperContext.Provider value>
     <View style={{ flex: 1 }}>
     <OfflineNote updatedAt={trip.dataUpdatedAt || undefined} />
     <Stack
       screenOptions={{
-        headerStyle: { backgroundColor: t.surface },
+        headerStyle: { backgroundColor: paper.bg },
         headerTintColor: t.text,
         headerTitleStyle: { fontFamily: FONT.sans, fontWeight: '600' },
         headerShadowVisible: false,
-        contentStyle: { backgroundColor: t.bg },
+        contentStyle: { backgroundColor: paper.bg },
         headerBackButtonDisplayMode: 'minimal',
       }}>
       <Stack.Screen name="index" options={{ headerShown: false }} />
@@ -126,6 +131,7 @@ export default function TripLayout() {
       <Stack.Screen name="post/[postId]" options={{ title: 'Post' }} />
     </Stack>
     </View>
+    </PaperContext.Provider>
     </ScreenBackdropContext.Provider>
     </TripPlaceContext.Provider>
     </TripPaletteContext.Provider>

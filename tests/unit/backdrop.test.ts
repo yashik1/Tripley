@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { BACKDROP_TINT, dark, light, SHEET_TINT } from '../../src/lib/palettes';
+import { paperOf } from '../../src/lib/postcard-colours';
 
 const lum = (hex: string) =>
   [1, 3, 5]
@@ -23,14 +24,18 @@ const PHOTOS = ['#87A9C8', '#2E6E9E', '#C9B48A', '#8C7A6B', '#4E6B45', '#2B3340'
 
 describe('trip photo as the page background', () => {
   for (const [scheme, t] of [['light', light], ['dark', dark]] as const) {
-    it(`${scheme}: text on the content column stays readable (WCAG AA) over any photo`, () => {
-      const covered = 1 - (1 - BACKDROP_TINT[scheme]) * (1 - SHEET_TINT[scheme]);
-      for (const photo of PHOTOS) {
-        const page = over(t.bg, photo, covered);
-        expect(contrast(t.textMuted, page), `muted text over ${photo}`).toBeGreaterThanOrEqual(4.5);
-        expect(contrast(t.text, page), `text over ${photo}`).toBeGreaterThanOrEqual(7);
-      }
-    });
+    // Trip screens lay the warm paper over the photo instead of the plain page colour.
+    for (const [sheet, colour] of [['page', t.bg], ['paper', paperOf(t).bg]] as const) {
+      it(`${scheme}, ${sheet}: text on the content column stays readable (WCAG AA) over any photo`, () => {
+        const covered = 1 - (1 - BACKDROP_TINT[scheme]) * (1 - SHEET_TINT[scheme]);
+        for (const photo of PHOTOS) {
+          const page = over(colour, photo, covered);
+          expect(contrast(t.textMuted, page), `muted text over ${photo}`).toBeGreaterThanOrEqual(4.5);
+          expect(contrast(t.text, page), `text over ${photo}`).toBeGreaterThanOrEqual(7);
+          expect(contrast(t.coralText, page), `coral labels over ${photo}`).toBeGreaterThanOrEqual(4.5);
+        }
+      });
+    }
   }
 
   it('the photo really shows: in the margins, and as a tint behind dark-mode text', () => {

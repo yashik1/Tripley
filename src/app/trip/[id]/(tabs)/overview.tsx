@@ -2,14 +2,17 @@
  * A trip at a glance: the destination header, who's coming, what the trip is
  * waiting on from you ("Needs you"), quick actions and parts that suit where
  * the trip is (planning, coming up, on now, over: src/lib/attention.ts), and
- * a summary of every part of the trip with a way into each.
+ * a summary of every part of the trip with a way into each. In the postcards
+ * look: the cover is a photo print stamped with where you're going.
  */
 import { router, type Href } from 'expo-router';
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, RefreshControl, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/Icon';
+import { PrintFrame, Stamp, StickerChip, stickerTilt } from '@/components/PostcardArt';
 import { AvatarStack, ProgressBar, QuickAction, StatusPill, TripCover } from '@/components/Travel';
+import { cityOf } from '@/components/TripHero';
 import { Banner, Button, Card, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
 import { tripPlacePhoto } from '@/lib/place-photo';
 import { toSettlementRows } from '@/lib/api';
@@ -28,8 +31,9 @@ import { NeedsYou } from '@/components/NeedsYou';
 import { attentionItems, overviewLayout, type OverviewSection, type QuickActionKey } from '@/lib/attention';
 import { useTripId } from '@/lib/trip-context';
 import { useTripData } from '@/lib/trip-hooks';
+import { statusSticker, STICKERS } from '@/lib/postcard-colours';
 import { planningSteps, tripStatus } from '@/lib/trip-status';
-import { radius, space, useTheme } from '@/theme';
+import { radius, space, tints, useTheme } from '@/theme';
 
 export default function TripOverview() {
   const id = useTripId();
@@ -94,12 +98,9 @@ export default function TripOverview() {
   const dates = formatDateRange(trip.starts_on, trip.ends_on);
   const layout = overviewLayout(status.kind, { active, pickingDates: !!trip.date_window_start && !trip.starts_on });
   type Tone = 'primary' | 'coral' | 'yellow' | 'sky';
-  const tones: Record<Tone, { color: string; soft: string }> = {
-    primary: { color: t.primary, soft: t.primarySoft },
-    coral: { color: t.coralText, soft: t.coralSoft },
-    yellow: { color: t.yellowText, soft: t.yellowSoft },
-    sky: { color: t.sky, soft: t.skySoft },
-  };
+  // The sticker colours, in the order tints() gives them.
+  const tone = (x: Tone) => tints(t)[['primary', 'coral', 'yellow', 'sky'].indexOf(x)];
+  const city = cityOf(trip.destination);
   // The quick actions each phase offers (overviewLayout picks which).
   const actions: Record<QuickActionKey, { icon: IconName; label: string; tone: Tone; href: Href; testID: string }> = {
     plan: { icon: 'calendar', label: 'Add a plan', tone: 'primary', href: `/trip/${id}/plan/new`, testID: 'overview-add-plan' },
@@ -159,9 +160,10 @@ export default function TripOverview() {
             return (
               <Card key={item.id} onPress={() => router.push({ pathname: '/trip/[id]/plan/[itemId]', params: { id, itemId: item.id } })}>
                 <Row gap={space.md}>
-                  <View style={{ width: 56, alignItems: 'center', backgroundColor: t.primarySoft, borderRadius: radius.md, paddingVertical: 6 }}>
-                    <Text variant="caption" color={t.primary} style={{ fontWeight: '700' }}>{item.day === today ? 'Today' : formatDate(item.day)}</Text>
-                    <Text variant="caption" color={t.primary}>{timeRange(item)?.split(' – ')[0] ?? 'Any time'}</Text>
+                  {/* The day, as a little sticker. */}
+                  <View style={{ width: 60, alignItems: 'center', backgroundColor: STICKERS.sunshine.bg, borderRadius: 10, paddingVertical: 6, boxShadow: '0px 3px 8px rgba(14,19,24,0.12)', transform: [{ rotate: '-3deg' }] }}>
+                    <Text variant="caption" color={STICKERS.sunshine.fg} style={{ fontWeight: '700' }}>{item.day === today ? 'Today' : formatDate(item.day)}</Text>
+                    <Text variant="caption" color={STICKERS.sunshine.fg}>{timeRange(item)?.split(' – ')[0] ?? 'Any time'}</Text>
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text variant="label" numberOfLines={1}>{item.title}</Text>
@@ -291,23 +293,29 @@ export default function TripOverview() {
       }>
       {/* Header */}
       <View testID="trip-overview" style={{ gap: space.md }}>
-        <TripCover seed={trip.id} path={trip.cover_path} theme={trip.theme} place={tripPlacePhoto(trip)} height={190}>
-          {status.countdown ? (
-            <View style={{ position: 'absolute', top: space.md, left: space.md, backgroundColor: t.surface, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 6, boxShadow: t.shadow }}>
-              <Text variant="label">{status.kind === 'upcoming' ? '✈️ ' : '📍 '}{status.countdown}</Text>
-            </View>
-          ) : null}
-          {isOrganizer && !trip.cover_path && active ? (
-            <Pressable
-              onPress={() => router.push(`/trip/${id}/settings`)}
-              accessibilityRole="button"
-              style={{ position: 'absolute', right: space.md, bottom: space.md, backgroundColor: t.surface, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 6, flexDirection: 'row', gap: 6, alignItems: 'center' }}>
-              <Icon name="camera" size={16} color={t.text} />
-              <Text variant="caption" style={{ fontWeight: '600' }}>Add a cover photo</Text>
-            </Pressable>
-          ) : null}
-        </TripCover>
-        <View style={{ gap: 4 }}>
+        {/* The cover as a photo print, stamped with where the trip goes. */}
+        <View style={{ paddingTop: city ? 12 : 0 }}>
+          <PrintFrame tilt={-1} pad={8}>
+            <TripCover seed={trip.id} path={trip.cover_path} theme={trip.theme} place={tripPlacePhoto(trip)} height={190} rounded={3}>
+              {status.countdown ? (
+                <View style={{ position: 'absolute', top: space.md, left: space.md }}>
+                  <StickerChip label={`${status.kind === 'upcoming' ? '✈️ ' : '📍 '}${status.countdown}`} colours={statusSticker(status.kind, t)} tilt={-4} size={14} />
+                </View>
+              ) : null}
+              {isOrganizer && !trip.cover_path && active ? (
+                <Pressable
+                  onPress={() => router.push(`/trip/${id}/settings`)}
+                  accessibilityRole="button"
+                  style={{ position: 'absolute', right: space.md, bottom: space.md, backgroundColor: t.surface, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 6, flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+                  <Icon name="camera" size={16} color={t.text} />
+                  <Text variant="caption" style={{ fontWeight: '600' }}>Add a cover photo</Text>
+                </Pressable>
+              ) : null}
+            </TripCover>
+          </PrintFrame>
+          {city ? <Stamp title={city} subtitle={dates} style={{ position: 'absolute', top: 0, right: 2 }} /> : null}
+        </View>
+        <View style={{ gap: 6 }}>
           <StatusPill kind={status.kind} label={status.label} />
           <Text variant="title" numberOfLines={2}>{trip.name}</Text>
           <Text muted>{[trip.destination, dates ?? 'No dates yet', `Money in ${base}`].filter(Boolean).join(' · ')}</Text>
@@ -375,10 +383,10 @@ export default function TripOverview() {
       {/* Quick actions for this part of the trip */}
       {!active ? <Banner tone="info" icon="calendar">That’s a wrap! This trip has ended, and everything’s still here to look back on and settle up.</Banner> : null}
       {layout.actions.length ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }} testID={`overview-actions-${status.kind}`}>
-          {layout.actions.map((key) => {
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md, paddingVertical: space.xs }} testID={`overview-actions-${status.kind}`}>
+          {layout.actions.map((key, i) => {
             const a = actions[key];
-            return <QuickAction key={key} icon={a.icon} label={a.label} color={tones[a.tone].color} soft={tones[a.tone].soft} onPress={() => router.push(a.href)} testID={a.testID} />;
+            return <QuickAction key={key} icon={a.icon} label={a.label} color={tone(a.tone).fg} soft={tone(a.tone).soft} tilt={stickerTilt(i)} onPress={() => router.push(a.href)} testID={a.testID} />;
           })}
         </View>
       ) : null}
@@ -403,9 +411,10 @@ export default function TripOverview() {
       <Stack gap={space.sm}>
         <SectionTitle>Trip HQ</SectionTitle>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-          <SectionTile icon="calendar" title="Plan" detail={`${itinerary.data?.length ?? stats?.stops ?? 0} plans`} onPress={() => router.push(`/trip/${id}/plan`)} />
+          <SectionTile i={0} icon="calendar" title="Plan" detail={`${itinerary.data?.length ?? stats?.stops ?? 0} plans`} onPress={() => router.push(`/trip/${id}/plan`)} />
           {trip.date_window_start || (!trip.starts_on && isOrganizer && active) ? (
             <SectionTile
+              i={1}
               icon="calendar"
               title="Dates"
               detail={trip.starts_on ? dates ?? 'Set' : trip.date_window_start ? 'Picking dates' : 'Find dates that work'}
@@ -413,6 +422,7 @@ export default function TripOverview() {
             />
           ) : null}
           <SectionTile
+            i={2}
             icon="ticket"
             title="Bookings"
             detail={bookings.data?.length ? `${bookings.data.length} ${bookings.data.length === 1 ? 'booking' : 'bookings'}` : 'Flights, stays, tickets'}
@@ -420,14 +430,16 @@ export default function TripOverview() {
             onPress={() => router.push(`/trip/${id}/bookings`)}
           />
           <SectionTile
+            i={3}
             icon="bed"
             title="Rooms"
             detail={stays.data?.stays.length ? `${stays.data.stays.length} ${stays.data.stays.length === 1 ? 'stay' : 'stays'}` : 'Who sleeps where'}
             sub={myBedMissing ? 'Pick your bed' : undefined}
             onPress={() => router.push(`/trip/${id}/stays`)}
           />
-          <SectionTile icon="idea" title="Bucket list" detail={`${ideas.data?.length ?? 0} ideas`} onPress={() => router.push(`/trip/${id}/ideas`)} />
+          <SectionTile i={4} icon="idea" title="Bucket list" detail={`${ideas.data?.length ?? 0} ideas`} onPress={() => router.push(`/trip/${id}/ideas`)} />
           <SectionTile
+            i={5}
             icon="poll"
             title="Polls"
             detail={`${(polls.data ?? []).filter((p) => pollIsOpen(p)).length} open`}
@@ -435,34 +447,40 @@ export default function TripOverview() {
             onPress={() => router.push(`/trip/${id}/polls`)}
           />
           <SectionTile
+            i={6}
             icon="sparkles"
             title="Trip Fun"
             detail="Scrapbook, passport, hunt, awards & more"
             sub={challenges.data?.length ? `${challenges.data.filter((c) => c.challenge_entries.length).length} of ${challenges.data.length} challenges done` : undefined}
             onPress={() => router.push(`/trip/${id}/fun`)}
           />
-          <SectionTile icon="map" title="Map" detail={`${places.data?.length ?? 0} places pinned`} onPress={() => router.push(`/trip/${id}/map`)} />
+          <SectionTile i={7} icon="map" title="Map" detail={`${places.data?.length ?? 0} places pinned`} onPress={() => router.push(`/trip/${id}/map`)} />
           <SectionTile
+            i={8}
             icon="wallet"
             title="Money"
             detail={spent ? `${formatMoney(spent, base)} spent` : 'No bills yet (enjoy it)'}
             sub={myNet > 0 ? `You're owed ${formatMoney(myNet, base)}` : myNet < 0 ? `You owe ${formatMoney(-myNet, base)}` : spent ? 'You’re all square' : undefined}
             onPress={() => router.push(`/trip/${id}/bills`)}
           />
-          <SectionTile icon="people" title="People" detail={`${members.length} on the trip`} onPress={() => router.push(`/trip/${id}/people`)} />
-          <SectionTile icon="comment" title="Ask about this trip" detail="What’s still open, and questions for the AI" onPress={() => router.push(`/trip/${id}/ask`)} />
+          <SectionTile i={9} icon="people" title="People" detail={`${members.length} on the trip`} onPress={() => router.push(`/trip/${id}/people`)} />
+          <SectionTile i={10} icon="comment" title="Ask about this trip" detail="What’s still open, and questions for the AI" onPress={() => router.push(`/trip/${id}/ask`)} />
         </View>
       </Stack>
     </Screen>
   );
 }
 
-function SectionTile({ icon, title, detail, sub, onPress }: { icon: IconName; title: string; detail: string; sub?: string; onPress: () => void }) {
+function SectionTile({ i, icon, title, detail, sub, onPress }: { i: number; icon: IconName; title: string; detail: string; sub?: string; onPress: () => void }) {
   const t = useTheme();
+  // Each tile gets the next sticker colour, so Trip HQ reads like a board of notes.
+  const { fg, soft } = tints(t)[i % 4];
   return (
     <Card onPress={onPress} style={{ flexBasis: 150, flexGrow: 1, gap: 6 }} accessibilityLabel={`${title}: ${detail}${sub ? `, ${sub}` : ''}`}>
       <Row gap={space.sm}>
-        <Icon name={icon} size={18} color={t.primary} />
+        <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: soft, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name={icon} size={16} color={fg} />
+        </View>
         <Text variant="label">{title}</Text>
       </Row>
       <Text variant="caption" muted>{detail}</Text>
