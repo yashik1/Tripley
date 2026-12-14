@@ -45,11 +45,11 @@ export function sunDay(now: number, { lat, lng }: Place, dayOffset = 0): SunDay 
 
 export type SunPhase = 'sunrise' | 'daylight' | 'golden' | 'dusk' | 'night';
 export const PHASE_LABEL: Record<SunPhase, string> = {
-  sunrise: 'Sunrise',
-  daylight: 'Daylight',
+  sunrise: 'Sun’s coming up',
+  daylight: 'Broad daylight',
   golden: 'Golden hour',
-  dusk: 'Dusk',
-  night: 'Night',
+  dusk: 'Sundowner time',
+  night: 'Night owl hours',
 };
 
 /** Which part of the day it is at a place. */

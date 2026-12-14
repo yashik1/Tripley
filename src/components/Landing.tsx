@@ -16,15 +16,15 @@ import { MapArt, useNow } from './TripHero';
 import { Banner, Button, Glass, Row, Stack, Text } from './ui';
 
 const FEATURES: { icon: IconName; title: string; body: string }[] = [
-  { icon: 'location', title: 'Your crew, on the map', body: 'See friends while the trip is on. Sharing is always optional and you can pause it whenever you like.' },
-  { icon: 'pin', title: 'Arrival alerts and pins', body: 'Pin hotels and meeting points, then get an arrival alert when your friends reach them.' },
-  { icon: 'navigate', title: 'Find a lost friend', body: 'A simple direction arrow helps you reconnect in busy streets, markets and festivals.' },
-  { icon: 'bills', title: 'Split bills item by item', body: 'Share each item fairly, including tax, tips, discounts and different currencies.' },
-  { icon: 'balances', title: 'Settle up in a tap', body: 'See who owes what and keep payments clear without awkward group chats.' },
-  { icon: 'wallet', title: 'Cash kitty', body: 'Pool money for taxis, snacks and little adventures. Tripley keeps the tally.' },
-  { icon: 'refresh', title: 'Travel in any currency', body: 'Save bills in local currency with the exchange rate locked on the day.' },
-  { icon: 'cloudOff', title: 'Works offline', body: 'Keep plans and add expenses when the signal disappears. Sync when you reconnect.' },
-  { icon: 'link', title: 'Bring everyone along', body: 'Invite friends with a link or QR code. Joining is quick, even in a browser.' },
+  { icon: 'location', title: 'Your crew, on the map', body: 'See where everyone’s at while the trip’s on. Sharing is always your call, and you can pause it any time.' },
+  { icon: 'pin', title: 'Arrival alerts and pins', body: 'Pin the hotel or the meeting spot and get a ping when your friends roll in.' },
+  { icon: 'navigate', title: 'Find a lost friend', body: 'Lost someone at the market or the festival? A simple arrow points you back to them.' },
+  { icon: 'bills', title: 'Split bills item by item', body: 'Who had the lobster? Split each item fairly, with tax, tips, discounts and currencies sorted.' },
+  { icon: 'balances', title: 'Settle up in a tap', body: 'See who owes what, minus the awkward “so… about that dinner” texts.' },
+  { icon: 'wallet', title: 'Cash kitty', body: 'Chip in for taxis, snacks and little adventures. Tripley keeps the tally, so nobody has to.' },
+  { icon: 'refresh', title: 'Travel in any currency', body: 'Pesos, baht or euros: each bill locks in that day’s exchange rate.' },
+  { icon: 'cloudOff', title: 'Works offline', body: 'No signal on the mountain? Keep planning and adding bills. It all syncs when you’re back.' },
+  { icon: 'link', title: 'Bring everyone along', body: 'Share a link or a QR code. Friends can hop in straight from a browser, no download needed.' },
 ];
 
 const DESTINATIONS = [
@@ -36,7 +36,7 @@ const DESTINATIONS = [
 const STEPS = [
   { title: 'Dream it up', body: 'Start with a place, a date or just a group chat full of ideas.' },
   { title: 'Make the call together', body: 'Compare ideas, vote on plans and get everyone on the same page.' },
-  { title: 'Go make it happen', body: 'Keep the map, itinerary, bookings and shared expenses together.' },
+  { title: 'Go make it happen', body: 'Map, plans, bookings and money in one place. Now go!' },
 ];
 
 function Section({ children, alt }: { children: ReactNode; alt?: boolean }) {
@@ -47,7 +47,7 @@ function Section({ children, alt }: { children: ReactNode; alt?: boolean }) {
 /** A small label above a heading, in the mono face. */
 function Eyebrow({ children }: { children: ReactNode }) {
   const t = useTheme();
-  return <Text variant="caption" color={t.primary} style={{ fontFamily: FONT.mono, fontWeight: '600', fontSize: 12, letterSpacing: 1 }}>{children}</Text>;
+  return <Text color={t.primary} style={{ fontWeight: '600', fontSize: 15 }}>{children}</Text>;
 }
 
 export function Landing() {
@@ -85,21 +85,21 @@ export function Landing() {
           <View style={[styles.hero, { flexDirection: wide ? 'row' : 'column', backgroundColor: t.surface, borderColor: t.border }]}>
             {/* Side by side on wide screens; stacked on phones, where the text takes the height it needs. */}
             <View style={[{ flexShrink: 0, padding: wide ? 38 : 25, justifyContent: 'center', gap: 18 }, wide && { flex: 1 }]}>
-              <Eyebrow>THE GROUP TRAVEL PLAYBOOK</Eyebrow>
+              <Eyebrow>Group trips, minus the chaos</Eyebrow>
               <Text style={[headline, { color: t.text }]}>Good trips are better <Text style={[headline, { color: t.primary }]}>together.</Text></Text>
-              <Text muted style={{ fontSize: 17, lineHeight: 26 }}>From the first “where should we go?” to the last shared photo. Make the plan, bring your people and get out there.</Text>
+              <Text muted style={{ fontSize: 17, lineHeight: 26 }}>From the first “where should we go?” to the last “send me that photo!” Make the plan, round up your people and go.</Text>
               <Row gap={space.sm} style={{ flexWrap: 'wrap', marginTop: 4 }}>
-                {signedIn ? <><Button title="Explore my trips" onPress={myTrips} testID="hero-trips" /><Button title="Start a trip" kind="secondary" onPress={() => router.push('/trips/new')} /></> : <><Button title={accounts ? 'Start exploring — it’s free' : 'Get started'} onPress={signUp} testID="hero-signup" /><Button title="I’m already a member" kind="secondary" onPress={logIn} testID="hero-login" /></>}
+                {signedIn ? <><Button title="Explore my trips" onPress={myTrips} testID="hero-trips" /><Button title="Start a trip" kind="secondary" onPress={() => router.push('/trips/new')} /></> : <><Button title={accounts ? 'Start exploring — it’s free' : 'Get started'} onPress={signUp} testID="hero-signup" /><Button title="I’ve got an account" kind="secondary" onPress={logIn} testID="hero-login" /></>}
               </Row>
-              <Text variant="caption" faint>Made for real-life adventures. Free to get started.</Text>
+              <Text variant="caption" faint>Free to start. Zero spreadsheets required.</Text>
             </View>
             {/* The streets, lit like it is outside right now (this device's clock). */}
             <View style={[styles.heroImageWrap, { minHeight: wide ? 480 : 310 }]}>
               <MapArt seed="tripley-landing" now={now} place={null} route={mapTheme.primary} />
               <Glass theme={mapTheme} style={styles.photoLabel}>
-                <Text variant="caption" color={mapTheme.textMuted} style={{ fontFamily: FONT.mono, fontWeight: '600', fontSize: 12, letterSpacing: 1 }}>LESS PLANNING CHAOS</Text>
+                <Text variant="caption" color={mapTheme.textMuted} style={{ fontWeight: '600', fontSize: 13 }}>Less planning chaos</Text>
                 <Text style={{ fontFamily: FONT.sans, color: mapTheme.text, fontSize: 26, fontWeight: '600', lineHeight: 31, letterSpacing: -0.6 }}>More “remember when?”</Text>
-                <Text color={mapTheme.textMuted} style={{ fontSize: 14 }}>One shared space for the whole journey.</Text>
+                <Text color={mapTheme.textMuted} style={{ fontSize: 14 }}>One shared space for the whole adventure.</Text>
               </Glass>
             </View>
           </View>
@@ -107,9 +107,9 @@ export function Landing() {
 
         <Section alt>
           <View style={{ gap: 10, marginBottom: 24 }}>
-            <Eyebrow>YOUR NEXT CHAPTER</Eyebrow>
+            <Eyebrow>Need a little inspo?</Eyebrow>
             <Text variant="title" style={{ fontSize: 34, letterSpacing: -1 }}>Where could your crew go?</Text>
-            <Text muted style={{ fontSize: 16 }}>A little inspiration for the group chat.</Text>
+            <Text muted style={{ fontSize: 16 }}>Fuel for the group chat.</Text>
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
             {DESTINATIONS.map((d, i) => <View key={d.name} style={{ flex: 1, minWidth: width < 650 ? '100%' : 190, height: 245, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: t.surfaceAlt }}>
@@ -127,7 +127,7 @@ export function Landing() {
         <Section>
           <View style={{ flexDirection: wide ? 'row' : 'column', gap: 36, alignItems: 'flex-start' }}>
             <View style={{ flex: 1, gap: 12 }}>
-              <Eyebrow>THE WHOLE TRIP, IN SYNC</Eyebrow>
+              <Eyebrow>Everyone on the same page</Eyebrow>
               <Text variant="title" style={{ fontSize: 35, letterSpacing: -1 }}>The group chat has met its match.</Text>
               <Text muted style={{ fontSize: 16, lineHeight: 25 }}>No more scattered screenshots, mystery payments or “wait, what time are we leaving?” Keep the details together so you can focus on being there.</Text>
             </View>
@@ -139,7 +139,7 @@ export function Landing() {
 
         <Section alt>
           <View style={{ gap: 10, marginBottom: 24 }}>
-            <Eyebrow>BUILT FOR THE WAY FRIENDS TRAVEL</Eyebrow>
+            <Eyebrow>Built for trips with friends</Eyebrow>
             <Text variant="title" style={{ fontSize: 34, letterSpacing: -1 }}>Everything clicks into place.</Text>
             <Text muted style={{ fontSize: 16 }}>Thoughtful tools for the messy, brilliant reality of group travel.</Text>
           </View>
@@ -156,12 +156,12 @@ export function Landing() {
 
         <Section>
           <View style={{ gap: 10, marginBottom: 26 }}>
-            <Eyebrow>THREE STEPS. BIG MEMORIES.</Eyebrow>
+            <Eyebrow>Three steps. Big memories.</Eyebrow>
             <Text variant="title" style={{ fontSize: 34, letterSpacing: -1 }}>From “what if?” to “we did that.”</Text>
           </View>
           <View style={{ flexDirection: wide ? 'row' : 'column', gap: 14 }}>
             {STEPS.map((s, i) => <View key={s.title} style={{ flex: 1, padding: 21, borderRadius: 18, backgroundColor: t.surface, borderWidth: 1, borderColor: t.border, gap: 12 }}>
-              <Text style={{ fontFamily: FONT.mono, color: t.primary, fontWeight: '600', fontSize: 13, letterSpacing: 1 }}>STEP 0{i + 1}</Text>
+              <Text style={{ color: t.primary, fontWeight: '600', fontSize: 15 }}>Step {i + 1}</Text>
               <Text variant="heading" style={{ fontSize: 20 }}>{s.title}</Text>
               <Text muted>{s.body}</Text>
             </View>)}
@@ -170,10 +170,10 @@ export function Landing() {
 
         <Section alt>
           <View style={{ alignItems: 'center', gap: 16, paddingVertical: 16 }}>
-            <Text style={{ fontFamily: FONT.mono, fontSize: 12, fontWeight: '600', letterSpacing: 1.5, color: t.primary }}>YOUR PEOPLE. YOUR PLACES. YOUR STORY.</Text>
+            <Eyebrow>Your people. Your places. Your story.</Eyebrow>
             <Text variant="title" center style={{ fontSize: wide ? 42 : 33, letterSpacing: -1 }}>The best part is going together.</Text>
-            <Text muted center style={{ fontSize: 16, maxWidth: 560 }}>Bring your crew onto Tripley and spend less time organizing the trip — and more time actually living it.</Text>
-            {signedIn ? <Button title="Go to my trips" onPress={myTrips} style={{ paddingHorizontal: 24 }} /> : <Row gap={space.sm} style={{ flexWrap: 'wrap', justifyContent: 'center' }}><Button title={accounts ? 'Create your free account' : 'Get started'} onPress={signUp} testID="footer-signup" /><Button title="I have an account" kind="secondary" onPress={logIn} /></Row>}
+            <Text muted center style={{ fontSize: 16, maxWidth: 560 }}>Bring your crew onto Tripley. Less herding cats, more making memories.</Text>
+            {signedIn ? <Button title="Go to my trips" onPress={myTrips} style={{ paddingHorizontal: 24 }} /> : <Row gap={space.sm} style={{ flexWrap: 'wrap', justifyContent: 'center' }}><Button title={accounts ? 'Create your free account' : 'Get started'} onPress={signUp} testID="footer-signup" /><Button title="I’ve got an account" kind="secondary" onPress={logIn} /></Row>}
           </View>
         </Section>
 

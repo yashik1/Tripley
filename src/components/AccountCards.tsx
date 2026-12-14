@@ -314,7 +314,7 @@ export function AppearanceCard() {
       </Row>
       {appearance === 'sun' ? (
         <Text variant="caption" muted testID="appearance-sun-hint">
-          Light by day and dark at night, by the sun where your trip is. Without a trip, by your own clock.
+          Bright while the sun’s up, dark once it sets, wherever your trip is. No trip yet? We go by your own clock.
         </Text>
       ) : null}
       <Text variant="label" muted>Colour</Text>

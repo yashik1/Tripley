@@ -55,7 +55,7 @@ async function signUp(page, name, email) {
     const ana = await person(browser);
     await signUp(ana, 'Ana Costa', `ana.engage.${stamp}@example.com`);
     await ana.getByTestId('onboarding').waitFor({ timeout: 20000 });
-    expect(await ana.getByText('Plan your first trip together').isVisible(), 'onboarding explains the first steps');
+    expect(await ana.getByText('Your first adventure starts here').isVisible(), 'onboarding explains the first steps');
     expect((await ana.getByTestId('new-trip').count()) === 1, 'one clear "create your first trip" button');
 
     console.log('2. A destination idea pre-fills a new trip');

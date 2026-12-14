@@ -9,7 +9,6 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
 
-import { FONT } from '@/fonts';
 import { cityMap } from '@/lib/city-map';
 import { formatDateRange } from '@/lib/format';
 import { daylightScheme, isPlace, mapLight, nextSunEvent, PHASE_LABEL, skyPosition, sunDay, sunPhase, type Place } from '@/lib/sun';
@@ -114,19 +113,19 @@ function SunRow({ now, place, city, tz, t }: { now: number; place: Place; city: 
   const where = city ? ` in ${city}` : '';
   const times =
     day.kind === 'normal'
-      ? `Rise ${clockAt(day.sunrise, tz) ?? '–'} · Set ${clockAt(day.sunset, tz) ?? '–'}`
+      ? `Sun up ${clockAt(day.sunrise, tz) ?? '–'} · down ${clockAt(day.sunset, tz) ?? '–'}`
       : day.kind === 'polar-day'
-        ? 'Midnight sun: no sunset today'
-        : 'Polar night: no sunrise today';
+        ? 'Midnight sun: the sun skips bedtime today'
+        : 'Polar night: the sun’s taking the day off';
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }} testID="featured-sun">
       <SkyArc now={now} place={place} t={t} />
       <View style={{ flex: 1, gap: 2 }}>
-        <Text variant="label" color={t.text} numberOfLines={1}>{`${PHASE_LABEL[phase]}${where}`}</Text>
-        <Text variant="caption" color={t.textMuted} numberOfLines={1} style={{ fontFamily: FONT.mono, fontSize: 12 }}>{times}</Text>
+        <Text variant="label" color={t.text} numberOfLines={2}>{`${PHASE_LABEL[phase]}${where}`}</Text>
+        <Text variant="caption" color={t.textMuted} numberOfLines={1}>{times}</Text>
         {next ? (
           <Text variant="caption" color={t.textMuted} numberOfLines={1}>
-            {`${next.kind === 'sunset' ? 'Sunset' : 'Sunrise'} in ${duration(next.at - now)}`}
+            {`${next.kind === 'sunset' ? 'Sunset show' : 'Sun’s back'} in ${duration(next.at - now)}`}
           </Text>
         ) : null}
       </View>
@@ -171,8 +170,8 @@ export function TripHero({
       <MapArt seed={trip.id} now={now} place={place} route={t.primary} />
       {clock && (city || tz) ? (
         <Glass theme={t} style={{ position: 'absolute', top: space.md, left: space.md, paddingVertical: 6, paddingHorizontal: 10, borderRadius: radius.sm }}>
-          <Text variant="caption" color={t.text} style={{ fontFamily: FONT.mono, fontSize: 12 }} testID="featured-local-time">
-            {`${clock} in ${city ?? tz!.split('/').pop()!.replace(/_/g, ' ')}`}
+          <Text variant="caption" color={t.text} style={{ fontWeight: '600' }} testID="featured-local-time">
+            {`It’s ${clock} in ${city ?? tz!.split('/').pop()!.replace(/_/g, ' ')}`}
           </Text>
         </Glass>
       ) : null}
@@ -180,12 +179,12 @@ export function TripHero({
         <Row gap={space.sm} align="flex-start" style={{ justifyContent: 'space-between' }}>
           <Text variant="title" color={t.text} numberOfLines={2} style={{ fontSize: 28, lineHeight: 32, flex: 1 }}>{trip.name}</Text>
           {countdown ? (
-            <Text variant="label" color={t.primary} testID="featured-countdown" style={{ fontFamily: FONT.mono, fontSize: 13, marginTop: 4 }}>
+            <Text variant="label" color={t.primary} testID="featured-countdown" style={{ fontSize: 14, marginTop: 6 }}>
               {countdown}
             </Text>
           ) : null}
         </Row>
-        <Text variant="caption" color={t.textMuted} numberOfLines={2} style={{ fontFamily: FONT.mono, fontSize: 12, marginTop: -space.xs }}>{meta}</Text>
+        <Text variant="caption" color={t.textMuted} numberOfLines={2} style={{ marginTop: -space.xs }}>{meta}</Text>
         {place ? <SunRow now={now} place={place} city={city} tz={tz} t={t} /> : null}
         {children}
       </Glass>

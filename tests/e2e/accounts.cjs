@@ -99,7 +99,7 @@ async function latestEmailTo(address) {
     await a.getByTestId('signup-password').fill(ana.pw);
     await shot(a, 'sign-up');
     await a.getByTestId('signup-submit').click();
-    await a.getByText('Hi Ana').waitFor({ timeout: 15000 });
+    await a.getByText('Hey Ana!').waitFor({ timeout: 15000 });
     expect(!(await a.getByText('Save your account').count()), 'signed in to trips, no guest warning');
     await a.getByTestId('new-trip').click();
     await a.getByTestId('trip-name').fill('Lisbon long weekend');

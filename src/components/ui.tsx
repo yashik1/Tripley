@@ -606,7 +606,7 @@ export function LoadingOr({ error, what, onRetry, back }: { error: unknown; what
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <Row style={{ justifyContent: 'space-between', marginTop: space.sm }}>
-      <Text variant="label" muted accessibilityRole="header" style={styles.sectionTitle}>
+      <Text variant="label" accessibilityRole="header" style={styles.sectionTitle}>
         {children}
       </Text>
       {action}
@@ -657,7 +657,7 @@ const styles = StyleSheet.create({
   footer: { padding: space.lg, borderTopWidth: StyleSheet.hairlineWidth, gap: space.sm },
   card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: 20, gap: space.md },
   glass: { borderRadius: radius.lg, borderWidth: 1, padding: space.lg, gap: space.md, overflow: 'hidden' },
-  sectionTitle: { fontFamily: FONT.mono, textTransform: 'uppercase', letterSpacing: 1, fontSize: 12, fontWeight: '600', flexShrink: 1 },
+  sectionTitle: { fontSize: 17, lineHeight: 22, fontWeight: '600', letterSpacing: -0.2, flexShrink: 1 },
   button: {
     minHeight: 48,
     borderRadius: radius.md,

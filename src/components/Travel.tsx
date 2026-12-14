@@ -11,7 +11,6 @@ import { Linking, Pressable, View, type StyleProp, type ViewStyle } from 'react-
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
-import { FONT } from '@/fonts';
 import { usePhotoUrl } from '@/lib/queries';
 import type { TripStatusKind } from '@/lib/trip-status';
 import { themeInfo } from '@/lib/trip-themes';
@@ -381,7 +380,7 @@ export function StatusPill({ kind, label }: { kind: TripStatusKind; label: strin
   const [bg, fg] = colors[kind];
   return (
     <View style={{ alignSelf: 'flex-start', backgroundColor: bg, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 }}>
-      <Text variant="caption" color={fg} style={{ fontFamily: FONT.mono, fontSize: 12, fontWeight: '600' }}>{label}</Text>
+      <Text variant="caption" color={fg} style={{ fontSize: 12, fontWeight: '600' }}>{label}</Text>
     </View>
   );
 }

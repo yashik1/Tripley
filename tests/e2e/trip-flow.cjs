@@ -68,7 +68,7 @@ async function signIn(page, local, name) {
     await maya.getByTestId('phone-input').waitFor();
     await shot(maya, 'sign-in');
     await signIn(maya, '5550000001', 'Maya');
-    await maya.getByText('Hi Maya').waitFor();
+    await maya.getByText('Hey Maya!').waitFor();
     await maya.getByTestId('new-trip').click();
     await maya.getByTestId('trip-name').fill('Goa trip');
     await maya.getByLabel(/^Currency /).click();
@@ -103,14 +103,14 @@ async function signIn(page, local, name) {
     console.log('3. Lee signs up; Maya invites Lee by phone; Lee accepts in the app');
     await lee.goto(`${BASE}/sign-in`);
     await signIn(lee, '5550000003', 'Lee');
-    await lee.getByText('Hi Lee').waitFor();
+    await lee.getByText('Hey Lee!').waitFor();
     await maya.getByTestId('phone-input').fill('5550000003');
     await maya.getByTestId('send-invite').click();
     await maya.getByText(/Invitation sent/).waitFor();
     expect(true, 'in-app invitation sent by phone number');
-    await lee.getByText('Invitations').waitFor({ timeout: 15000 }).catch(async () => {
+    await lee.getByText('You’re invited!').waitFor({ timeout: 15000 }).catch(async () => {
       await lee.reload();
-      await lee.getByText('Invitations').waitFor();
+      await lee.getByText('You’re invited!').waitFor();
     });
     await shot(lee, 'invitation');
     await lee.getByText('Join trip').click();

@@ -62,13 +62,13 @@ export function Dashboard() {
   const status = featured ? tripStatus(featured, today) : null;
   const welcome = !featured
     ? all.length
-      ? 'Where to next? Start planning your next trip.'
-      : 'Plan trips together, share the moments, and split the bills fairly.'
+      ? 'Where to next? The world isn’t going to explore itself.'
+      : 'Plan it together, snap the moments, split the bills without the drama.'
     : status?.kind === 'ongoing'
-      ? `You're on ${featured.name}${status.countdown ? ` (${status.countdown.toLowerCase()})` : ''}. Have a great day!`
+      ? `You're on ${featured.name}${status.countdown ? ` (${status.countdown.toLowerCase()})` : ''}. Go make some memories!`
       : status?.kind === 'upcoming'
-        ? `${status.daysToGo === 1 ? '1 day' : `${status.daysToGo} days`} until ${featured.name}. Let's get ready!`
-        : `${featured.name} is taking shape. Pick some dates when you're ready.`;
+        ? `${status.daysToGo === 1 ? '1 sleep' : `${status.daysToGo} sleeps`} until ${featured.name}. Time to get excited!`
+        : `${featured.name} is taking shape. Pick some dates and make it official.`;
 
   const refresh = () => {
     trips.refetch();
@@ -121,7 +121,7 @@ export function Dashboard() {
           </Pressable>
           <View style={{ flex: 1 }}>
             <Text variant="caption" muted>{greeting(new Date().getHours())}</Text>
-            <Text variant="title" numberOfLines={1} style={{ fontSize: 26, lineHeight: 32 }}>Hi {name}</Text>
+            <Text variant="title" numberOfLines={1} style={{ fontSize: 26, lineHeight: 32 }}>Hey {name}!</Text>
           </View>
           <Pressable
             accessibilityRole="button"
@@ -157,7 +157,7 @@ export function Dashboard() {
 
         {(invitations.data ?? []).length > 0 ? (
           <Stack gap={space.sm}>
-            <SectionTitle>Invitations</SectionTitle>
+            <SectionTitle>You’re invited!</SectionTitle>
             {invitations.data!.map((inv) => (
               <Card key={inv.invitation_id}>
                 <Row gap={space.md}>
@@ -201,7 +201,7 @@ export function Dashboard() {
 
             {/* C. Quick actions */}
             <Stack gap={space.sm}>
-              <SectionTitle>Quick actions</SectionTitle>
+              <SectionTitle>Jump right in</SectionTitle>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
                 <QuickAction icon="add" label="Create a trip" color={t.primary} soft={t.primarySoft} onPress={() => router.push('/trips/new')} testID="new-trip" />
                 <QuickAction icon="ticket" label="Join a trip" color={t.coralText} soft={t.coralSoft} onPress={() => router.push('/join')} testID="join-trip-code" />
@@ -217,7 +217,7 @@ export function Dashboard() {
             {/* D. Recent activity: the group's posts, or notifications before anyone has posted */}
             {(recent.data ?? []).length > 0 ? (
               <Stack gap={space.sm}>
-                <SectionTitle action={<Button title="Notifications" kind="ghost" small onPress={() => router.push('/notifications')} />}>Recent activity</SectionTitle>
+                <SectionTitle action={<Button title="Notifications" kind="ghost" small onPress={() => router.push('/notifications')} />}>What the crew’s been up to</SectionTitle>
                 <Card style={{ paddingVertical: space.xs, gap: 0 }} testID="recent-activity">
                   {recent.data!.map((p, i) => (
                     <ActivityRow key={p.id} post={p} me={me} showTrip={all.length > 1} first={i === 0} />
@@ -226,7 +226,7 @@ export function Dashboard() {
               </Stack>
             ) : (notifications.data ?? []).length > 0 ? (
               <Stack gap={space.sm}>
-                <SectionTitle action={<Button title="See all" kind="ghost" small onPress={() => router.push('/notifications')} />}>Recent activity</SectionTitle>
+                <SectionTitle action={<Button title="See all" kind="ghost" small onPress={() => router.push('/notifications')} />}>What the crew’s been up to</SectionTitle>
                 <Card style={{ paddingVertical: space.xs, gap: 0 }}>
                   {notifications.data!.slice(0, 5).map((n, i) => (
                     <Pressable
@@ -253,9 +253,9 @@ export function Dashboard() {
             {/* The rest of your trips, in sections */}
             {(
               [
-                ['On now and upcoming', groups.onNow, 'trips-on-now'],
-                ['Planning', groups.planning, 'trips-planning'],
-                ['Past trips', groups.past, 'trips-past'],
+                ['On now & coming up', groups.onNow, 'trips-on-now'],
+                ['In the works', groups.planning, 'trips-planning'],
+                ['Been there, done that', groups.past, 'trips-past'],
               ] as const
             ).map(([title, list, testID]) =>
               list.length > 0 ? (
@@ -302,23 +302,23 @@ function FeaturedTrip({ trip, stats }: { trip: TripWithCount; stats?: TripStats 
         <Row gap={space.sm} style={{ justifyContent: 'space-between' }}>
           <Row gap={space.sm} style={{ flexShrink: 1 }}>
             <AvatarStack people={people(trip)} total={count} />
-            <Text variant="caption" muted numberOfLines={1} style={{ flexShrink: 1 }}>{count === 1 ? 'Just you so far' : `${count} travellers`}</Text>
+            <Text variant="caption" muted numberOfLines={1} style={{ flexShrink: 1 }}>{count === 1 ? 'Party of one (for now)' : `${count} travellers`}</Text>
           </Row>
           <StatusPill kind={status.kind} label={status.label} />
         </Row>
         {status.kind !== 'completed' ? (
           <View style={{ gap: 6 }}>
             <Row style={{ justifyContent: 'space-between' }}>
-              <Text variant="label">Planning</Text>
+              <Text variant="label">Trip prep</Text>
               <Text variant="label" muted style={{ fontFamily: FONT.mono }} testID="featured-progress">{progress.percent}%</Text>
             </Row>
-            <ProgressBar value={progress.percent} color={t.primary} height={4} label={`Planning ${progress.done} of ${progress.steps.length} done`} />
+            <ProgressBar value={progress.percent} color={t.primary} height={4} label={`Trip prep: ${progress.done} of ${progress.steps.length} sorted`} />
             <Text variant="caption" muted>
-              {next ? `${progress.done} of ${progress.steps.length} done · Next: ${next.label.toLowerCase()}` : 'Everything’s set. Enjoy the trip!'}
+              {next ? `${progress.done} of ${progress.steps.length} sorted · Up next: ${next.label.toLowerCase()}` : 'All sorted. Go have the best time!'}
             </Text>
           </View>
         ) : null}
-        <Button title="Open trip" icon="trip" onPress={open} testID="open-featured-trip" />
+        <Button title="Jump into the trip" icon="trip" onPress={open} testID="open-featured-trip" />
       </View>
     </Card>
   );
@@ -339,7 +339,7 @@ function Reminders({ trip, stats, me }: { trip: TripWithCount; stats?: TripStats
     items.push({
       key: 'rsvp',
       icon: 'calendar',
-      text: unanswered.length === 1 ? `Say if you're coming to "${unanswered[0].title}"` : `Say if you're coming to ${unanswered.length} plans`,
+      text: unanswered.length === 1 ? `Are you in? ${unanswered[0].title}` : `Are you in? ${unanswered.length} plans need your answer`,
       onPress: () => router.push(`/trip/${trip.id}/plan`),
       color: t.primary,
       soft: t.primarySoft,
@@ -350,7 +350,7 @@ function Reminders({ trip, stats, me }: { trip: TripWithCount; stats?: TripStats
     items.push({
       key: 'poll',
       icon: 'poll',
-      text: toVote.length === 1 ? `Vote: ${toVote[0].question}` : `Vote in ${toVote.length} polls`,
+      text: toVote.length === 1 ? `Vote: ${toVote[0].question}` : `${toVote.length} polls want your vote`,
       onPress: () => router.push(`/trip/${trip.id}/polls`),
       color: t.coralText,
       soft: t.coralSoft,
@@ -363,7 +363,7 @@ function Reminders({ trip, stats, me }: { trip: TripWithCount; stats?: TripStats
     items.push({ key: 'stay', icon: 'pin', text: "Pin where you're staying", onPress: () => router.push(`/trip/${trip.id}/map`), color: t.coralText, soft: t.coralSoft });
   }
   if (stats && Number(stats.stops) === 0 && (itinerary.data ?? []).length === 0) {
-    items.push({ key: 'plan', icon: 'idea', text: 'Add the first plan to the itinerary', onPress: () => router.push(`/trip/${trip.id}/plan/new`), color: t.sky, soft: t.skySoft });
+    items.push({ key: 'plan', icon: 'idea', text: 'Add the first plan. Brunch counts!', onPress: () => router.push(`/trip/${trip.id}/plan/new`), color: t.sky, soft: t.skySoft });
   }
   if (items.length === 0) return null;
   return (
@@ -432,9 +432,9 @@ function Onboarding() {
   const t = useTheme();
   const now = useNow();
   const steps: { icon: IconName; title: string; body: string; color: string; soft: string }[] = [
-    { icon: 'trip', title: 'Start a trip', body: 'Give it a name, pick the currency and dates.', color: t.primary, soft: t.primarySoft },
-    { icon: 'personAdd', title: 'Invite your friends', body: 'Share one link on WhatsApp or by text.', color: t.coralText, soft: t.coralSoft },
-    { icon: 'map', title: 'Plan, share and split', body: 'A live map, a shared plan, and bills split fairly.', color: t.yellowText, soft: t.yellowSoft },
+    { icon: 'trip', title: 'Start a trip', body: 'Name it something legendary, then pick the dates and currency.', color: t.primary, soft: t.primarySoft },
+    { icon: 'personAdd', title: 'Invite your friends', body: 'Drop one link in the group chat, on WhatsApp or by text.', color: t.coralText, soft: t.coralSoft },
+    { icon: 'map', title: 'Plan, share and split', body: 'A live map, a shared plan and bills split fair and square.', color: t.yellowText, soft: t.yellowSoft },
   ];
   return (
     <Card raised style={{ padding: 0, gap: 0, overflow: 'hidden' }} testID="onboarding">
@@ -443,8 +443,8 @@ function Onboarding() {
       </View>
       <View style={{ padding: space.lg, gap: space.lg }}>
         <View style={{ gap: 4 }}>
-          <Text variant="title" style={{ fontSize: 24, lineHeight: 30 }}>Plan your first trip together</Text>
-          <Text muted>Everything your group needs in one place, before, during and after the trip.</Text>
+          <Text variant="title" style={{ fontSize: 24, lineHeight: 30 }}>Your first adventure starts here</Text>
+          <Text muted>Plans, maps, votes and money in one place. Goodbye, 300-message group chat.</Text>
         </View>
         {steps.map((s, i) => (
           <Row key={s.title} gap={space.md} align="flex-start">
