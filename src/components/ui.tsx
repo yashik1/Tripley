@@ -5,6 +5,7 @@ import { Image } from 'expo-image';
 import { Children, useContext, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -20,6 +21,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
+import { FONT } from '@/fonts';
 import { errorMessage, isNetworkError } from '@/lib/errors';
 import { colorFor, radius, space, useTheme, type Theme } from '@/theme';
 import { ContentSheet, PageBackdrop, ScreenBackdropContext } from './Backdrop';
@@ -134,6 +136,35 @@ export function Card({
   );
 }
 
+/**
+ * A frosted panel, for things that sit over the map. Pass `theme` when the
+ * panel follows something other than the app's theme (the sun at a trip's
+ * destination, on the home map).
+ */
+export function Glass({
+  children,
+  style,
+  theme,
+  testID,
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  theme?: Theme;
+  testID?: string;
+}) {
+  const own = useTheme();
+  const t = theme ?? own;
+  return (
+    <View
+      testID={testID}
+      style={[styles.glass, frost, { backgroundColor: t.glass, borderColor: t.glassBorder, boxShadow: t.scheme === 'light' ? t.shadow : 'none' }, style]}>
+      {children}
+    </View>
+  );
+}
+// The web blurs what's behind a glass panel; phones show it slightly see-through.
+const frost = Platform.OS === 'web' ? ({ backdropFilter: 'blur(18px) saturate(1.2)' } as unknown as ViewStyle) : null;
+
 export function Divider() {
   const t = useTheme();
   return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: t.border }} />;
@@ -188,12 +219,13 @@ export function Text({
 }
 
 const textStyles = StyleSheet.create({
-  title: { fontSize: 30, lineHeight: 36, fontWeight: '800', letterSpacing: -0.8 },
-  heading: { fontSize: 19, lineHeight: 25, fontWeight: '700', letterSpacing: -0.3 },
-  body: { fontSize: 16, lineHeight: 22 },
-  label: { fontSize: 14, fontWeight: '600' },
-  caption: { fontSize: 13, lineHeight: 18 },
-  money: { fontSize: 17, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  title: { fontFamily: FONT.sans, fontSize: 30, lineHeight: 36, fontWeight: '600', letterSpacing: -0.9 },
+  heading: { fontFamily: FONT.sans, fontSize: 19, lineHeight: 25, fontWeight: '600', letterSpacing: -0.3 },
+  body: { fontFamily: FONT.sans, fontSize: 16, lineHeight: 22 },
+  label: { fontFamily: FONT.sans, fontSize: 14, fontWeight: '600' },
+  caption: { fontFamily: FONT.sans, fontSize: 13, lineHeight: 18 },
+  // Amounts in the mono face, so digits line up.
+  money: { fontFamily: FONT.mono, fontSize: 16, fontWeight: '600', fontVariant: ['tabular-nums'], letterSpacing: -0.2 },
 });
 
 // ------------------------------------------------------------------ controls
@@ -364,7 +396,7 @@ export function Chip({
           opacity: pressed ? 0.8 : 1,
         },
       ]}>
-      <RNText style={{ color: selected ? (color ? '#fff' : t.primaryText) : t.text, fontSize: 14, fontWeight: selected ? '600' : '500' }}>{label}</RNText>
+      <RNText style={{ fontFamily: FONT.sans, color: selected ? (color ? '#fff' : t.primaryText) : t.text, fontSize: 14, fontWeight: selected ? '600' : '500' }}>{label}</RNText>
     </Pressable>
   );
 }
@@ -391,7 +423,7 @@ export function Segmented<T extends string>({
             accessibilityState={{ selected: active }}
             onPress={() => onChange(o.value)}
             style={[styles.segment, active && { backgroundColor: t.primary, boxShadow: t.glow }]}>
-            <RNText style={{ color: active ? t.primaryText : t.textMuted, fontWeight: active ? '700' : '500' }}>{o.label}</RNText>
+            <RNText style={{ fontFamily: FONT.sans, color: active ? t.primaryText : t.textMuted, fontWeight: active ? '600' : '500' }}>{o.label}</RNText>
           </Pressable>
         );
       })}
@@ -440,7 +472,7 @@ export function Avatar({
       {url ? (
         <Image source={{ uri: url }} style={{ width: size, height: size }} />
       ) : (
-        <RNText style={{ color: '#fff', fontWeight: '700', fontSize: size * 0.38 }}>{initials(name)}</RNText>
+        <RNText style={{ fontFamily: FONT.sans, color: '#fff', fontWeight: '600', fontSize: size * 0.38 }}>{initials(name)}</RNText>
       )}
     </View>
   );
@@ -570,16 +602,13 @@ export function LoadingOr({ error, what, onRetry, back }: { error: unknown; what
   return error ? <LoadError what={what} error={error} onRetry={onRetry} back={back} /> : <Loading />;
 }
 
+/** A quiet label above a group, in the mono face (like the labels on the map). */
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
-  const t = useTheme();
   return (
     <Row style={{ justifyContent: 'space-between', marginTop: space.sm }}>
-      <Row gap={space.sm} style={{ flexShrink: 1 }}>
-        <View style={{ width: 4, height: 14, borderRadius: 2, backgroundColor: t.primary }} />
-        <Text variant="label" muted style={{ textTransform: 'uppercase', letterSpacing: 0.8, fontSize: 12, fontWeight: '700', flexShrink: 1 }}>
-          {children}
-        </Text>
-      </Row>
+      <Text variant="label" muted accessibilityRole="header" style={styles.sectionTitle}>
+        {children}
+      </Text>
       {action}
     </Row>
   );
@@ -626,18 +655,21 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, gap: 20, width: '100%', alignSelf: 'center' },
   padded: { paddingHorizontal: 22, paddingVertical: 24 },
   footer: { padding: space.lg, borderTopWidth: StyleSheet.hairlineWidth, gap: space.sm },
-  card: { borderRadius: radius.xl, borderWidth: StyleSheet.hairlineWidth, padding: 20, gap: space.md },
+  card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: 20, gap: space.md },
+  glass: { borderRadius: radius.lg, borderWidth: 1, padding: space.lg, gap: space.md, overflow: 'hidden' },
+  sectionTitle: { fontFamily: FONT.mono, textTransform: 'uppercase', letterSpacing: 1, fontSize: 12, fontWeight: '600', flexShrink: 1 },
   button: {
     minHeight: 48,
-    borderRadius: radius.pill,
+    borderRadius: radius.md,
     paddingHorizontal: space.lg,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
   },
   buttonSmall: { minHeight: 36, paddingHorizontal: space.md },
-  buttonText: { fontSize: 16, fontWeight: '700' },
+  buttonText: { fontFamily: FONT.sans, fontSize: 16, fontWeight: '600' },
   input: {
+    fontFamily: FONT.sans,
     minHeight: 48,
     borderRadius: radius.md,
     borderWidth: 1,
@@ -645,9 +677,9 @@ const styles = StyleSheet.create({
     paddingVertical: space.sm,
     fontSize: 16,
   },
-  chip: { paddingHorizontal: space.md, paddingVertical: 9, borderRadius: radius.pill, borderWidth: 1 },
-  segmented: { flexDirection: 'row', borderRadius: radius.pill, padding: 3 },
-  segment: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: radius.pill },
+  chip: { paddingHorizontal: space.md, paddingVertical: 9, borderRadius: radius.sm, borderWidth: 1 },
+  segmented: { flexDirection: 'row', borderRadius: radius.md, padding: 3 },
+  segment: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 11 },
   banner: { borderRadius: radius.lg, padding: space.lg },
   empty: { alignItems: 'center', justifyContent: 'center', gap: space.md, padding: space.xl },
   emptyIcon: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },

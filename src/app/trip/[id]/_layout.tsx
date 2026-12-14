@@ -1,4 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useMemo } from 'react';
 import { View } from 'react-native';
 
 import { IconButton, LoadError, Row } from '@/components/ui';
@@ -8,7 +9,9 @@ import { tripPlacePhoto } from '@/lib/place-photo';
 import { usePhotoUrl, useTrip, useTripRealtime } from '@/lib/queries';
 import { TripIdContext } from '@/lib/trip-context';
 import { themeInfo } from '@/lib/trip-themes';
-import { space, TripPaletteContext, useTheme } from '@/theme';
+import { FONT } from '@/fonts';
+import { isPlace } from '@/lib/sun';
+import { space, TripPaletteContext, TripPlaceContext, useTheme } from '@/theme';
 
 // Deep links (notifications, /trip/x/invite) open on top of the trip tabs.
 export const unstable_settings = { initialRouteName: '(tabs)' };
@@ -21,6 +24,13 @@ export default function TripLayout() {
 
   // A trip with a theme uses that theme's colours on every trip screen.
   const tripPalette = themeInfo(trip.data?.theme)?.palette ?? null;
+  // With the Sun appearance, the trip is light or dark by the sun where it's going.
+  const lat = trip.data?.destination_lat;
+  const lng = trip.data?.destination_lng;
+  const place = useMemo(() => {
+    const p = { lat, lng };
+    return isPlace(p) ? p : null;
+  }, [lat, lng]);
   // And its photo (an uploaded cover, else the famous photo of the destination) is the page background.
   const cover = usePhotoUrl(trip.data?.cover_path);
   const backdrop = cover.data ?? (trip.data ? tripPlacePhoto(trip.data)?.url : null) ?? null;
@@ -40,6 +50,7 @@ export default function TripLayout() {
   return (
     <TripIdContext.Provider value={id}>
     <TripPaletteContext.Provider value={tripPalette}>
+    <TripPlaceContext.Provider value={place}>
     <ScreenBackdropContext.Provider value={backdrop}>
     <View style={{ flex: 1 }}>
     <OfflineNote updatedAt={trip.dataUpdatedAt || undefined} />
@@ -47,7 +58,7 @@ export default function TripLayout() {
       screenOptions={{
         headerStyle: { backgroundColor: t.surface },
         headerTintColor: t.text,
-        headerTitleStyle: { fontWeight: '600' },
+        headerTitleStyle: { fontFamily: FONT.sans, fontWeight: '600' },
         headerShadowVisible: false,
         contentStyle: { backgroundColor: t.bg },
         headerBackButtonDisplayMode: 'minimal',
@@ -116,6 +127,7 @@ export default function TripLayout() {
     </Stack>
     </View>
     </ScreenBackdropContext.Provider>
+    </TripPlaceContext.Provider>
     </TripPaletteContext.Provider>
     </TripIdContext.Provider>
   );

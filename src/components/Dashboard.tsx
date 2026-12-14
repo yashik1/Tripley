@@ -12,6 +12,8 @@ import { Pressable, RefreshControl, View } from 'react-native';
 import { Brand } from '@/components/AuthLayout';
 import { Icon, type IconName } from '@/components/Icon';
 import { AvatarStack, Postcard, ProgressBar, QuickAction, Skeleton, StatusPill, TripCover } from '@/components/Travel';
+import { MapArt, TripHero, useNow } from '@/components/TripHero';
+import { FONT } from '@/fonts';
 import { Avatar, Banner, Button, Card, Row, Screen, SectionTitle, Stack, Text } from '@/components/ui';
 import { tripPlacePhoto } from '@/lib/place-photo';
 import { respondToInvitation } from '@/lib/api';
@@ -29,7 +31,7 @@ import { featuredTrip, greeting, groupTrips, isArchived, planningSteps, tripStat
 import { packingStep } from '@/lib/preparation';
 import type { TripStats, TripWithCount } from '@/lib/types';
 import { useAuth } from '@/providers/AuthProvider';
-import { radius, space, useTheme } from '@/theme';
+import { radius, space, useSunHomePlace, useTheme } from '@/theme';
 
 export function Dashboard() {
   const t = useTheme();
@@ -96,6 +98,8 @@ export function Dashboard() {
   };
 
   const goTripOr = (path: string) => (featured ? router.push(`/trip/${featured.id}/${path}`) : router.push('/trips/new'));
+  // With the Sun appearance, the app outside a trip follows the sun where this trip is going.
+  useSunHomePlace(featured ? { lat: featured.destination_lat, lng: featured.destination_lng } : null);
 
   return (
     <>
@@ -110,35 +114,35 @@ export function Dashboard() {
       <Screen refreshControl={<RefreshControl refreshing={trips.isRefetching} onRefresh={refresh} />}>
         <AnalyticsPrompt />
         {/* A. Welcome */}
-        <Card raised style={{ backgroundColor: t.primarySoft, borderColor: 'transparent', boxShadow: 'none' }}>
+        <View style={{ gap: space.sm }}>
         <Row gap={space.md} align="center">
           <Pressable accessibilityRole="button" accessibilityLabel="Your profile" onPress={() => router.push('/profile')} testID="home-profile">
-            <Avatar id={me || 'me'} name={profile?.display_name || '?'} url={profile?.avatar_url} size={48} ring={t.primarySoft} />
+            <Avatar id={me || 'me'} name={profile?.display_name || '?'} url={profile?.avatar_url} size={44} />
           </Pressable>
           <View style={{ flex: 1 }}>
             <Text variant="caption" muted>{greeting(new Date().getHours())}</Text>
-            <Text variant="title" numberOfLines={1}>Hi {name} 👋</Text>
+            <Text variant="title" numberOfLines={1} style={{ fontSize: 26, lineHeight: 32 }}>Hi {name}</Text>
           </View>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={unread ? `Notifications, ${unread} unread` : 'Notifications'}
             onPress={() => router.push('/notifications')}
             testID="home-bell"
-            style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center', boxShadow: t.shadow }}>
+            style={{ width: 44, height: 44, borderRadius: radius.md, backgroundColor: t.surface, borderWidth: 1, borderColor: t.border, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="bell" size={22} color={t.text} />
             {unread > 0 ? (
               <View
                 style={{
                   position: 'absolute', top: 4, right: 4, minWidth: 18, height: 18, borderRadius: 9,
-                  backgroundColor: t.coral, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4,
+                  backgroundColor: t.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4,
                 }}>
-                <Text variant="caption" color={t.text} style={{ fontSize: 10, lineHeight: 12, fontWeight: '800' }}>{unread > 9 ? '9+' : unread}</Text>
+                <Text variant="caption" color={t.primaryText} style={{ fontSize: 10, lineHeight: 12, fontWeight: '700' }}>{unread > 9 ? '9+' : unread}</Text>
               </View>
             ) : null}
           </Pressable>
         </Row>
-        <Text muted style={{ marginTop: -space.sm }}>{welcome}</Text>
-        </Card>
+        <Text muted>{welcome}</Text>
+        </View>
 
         {isGuest(user) ? (
           <Banner
@@ -290,39 +294,25 @@ function FeaturedTrip({ trip, stats }: { trip: TripWithCount; stats?: TripStats 
   const progress = planningSteps(trip, stats, [packingStep(stats)]);
   const next = progress.steps.find((s) => !s.done);
   const count = trip.trip_members?.[0]?.count ?? 1;
-  const dates = formatDateRange(trip.starts_on, trip.ends_on);
   const open = () => router.push(`/trip/${trip.id}/overview`);
   return (
     <Card raised style={{ padding: 0, gap: 0, overflow: 'hidden' }} testID="featured-trip">
-      <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`Open ${trip.name}`}>
-        <TripCover seed={trip.id} path={trip.cover_path} theme={trip.theme} place={tripPlacePhoto(trip)} height={168} rounded={0}>
-          {status.countdown ? (
-            <View style={{ position: 'absolute', top: space.md, left: space.md, backgroundColor: t.surface, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 6, boxShadow: t.shadow }}>
-              <Text variant="label" color={t.text} testID="featured-countdown">
-                {status.kind === 'upcoming' ? '✈️ ' : '📍 '}
-                {status.countdown}
-              </Text>
-            </View>
-          ) : null}
-        </TripCover>
-      </Pressable>
+      <TripHero trip={trip} countdown={status.countdown} onOpen={open} />
       <View style={{ padding: space.lg, gap: space.md }}>
-        <View style={{ gap: 4 }}>
+        <Row gap={space.sm} style={{ justifyContent: 'space-between' }}>
+          <Row gap={space.sm} style={{ flexShrink: 1 }}>
+            <AvatarStack people={people(trip)} total={count} />
+            <Text variant="caption" muted numberOfLines={1} style={{ flexShrink: 1 }}>{count === 1 ? 'Just you so far' : `${count} travellers`}</Text>
+          </Row>
           <StatusPill kind={status.kind} label={status.label} />
-          <Text variant="title" style={{ fontSize: 24, lineHeight: 30 }} numberOfLines={2}>{trip.name}</Text>
-          <Text muted numberOfLines={1}>{[trip.destination, dates ?? 'No dates yet'].filter(Boolean).join(' · ')}</Text>
-        </View>
-        <Row gap={space.sm}>
-          <AvatarStack people={people(trip)} total={count} />
-          <Text variant="caption" muted>{count === 1 ? 'Just you so far' : `${count} travellers`}</Text>
         </Row>
         {status.kind !== 'completed' ? (
           <View style={{ gap: 6 }}>
             <Row style={{ justifyContent: 'space-between' }}>
-              <Text variant="label">Planning progress</Text>
-              <Text variant="label" color={t.primary} testID="featured-progress">{progress.percent}%</Text>
+              <Text variant="label">Planning</Text>
+              <Text variant="label" muted style={{ fontFamily: FONT.mono }} testID="featured-progress">{progress.percent}%</Text>
             </Row>
-            <ProgressBar value={progress.percent} label={`Planning ${progress.done} of ${progress.steps.length} done`} />
+            <ProgressBar value={progress.percent} color={t.primary} height={4} label={`Planning ${progress.done} of ${progress.steps.length} done`} />
             <Text variant="caption" muted>
               {next ? `${progress.done} of ${progress.steps.length} done · Next: ${next.label.toLowerCase()}` : 'Everything’s set. Enjoy the trip!'}
             </Text>
@@ -440,6 +430,7 @@ export function TripCard({ trip, stats, me }: { trip: TripWithCount; stats?: Tri
 
 function Onboarding() {
   const t = useTheme();
+  const now = useNow();
   const steps: { icon: IconName; title: string; body: string; color: string; soft: string }[] = [
     { icon: 'trip', title: 'Start a trip', body: 'Give it a name, pick the currency and dates.', color: t.primary, soft: t.primarySoft },
     { icon: 'personAdd', title: 'Invite your friends', body: 'Share one link on WhatsApp or by text.', color: t.coralText, soft: t.coralSoft },
@@ -448,7 +439,7 @@ function Onboarding() {
   return (
     <Card raised style={{ padding: 0, gap: 0, overflow: 'hidden' }} testID="onboarding">
       <View style={{ height: 150 }}>
-        <Postcard seed="tripley-welcome" emoji="✈️" />
+        <MapArt seed="tripley-welcome" now={now} place={null} route={t.primary} />
       </View>
       <View style={{ padding: space.lg, gap: space.lg }}>
         <View style={{ gap: 4 }}>

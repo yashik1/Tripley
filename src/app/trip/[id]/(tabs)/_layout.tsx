@@ -2,6 +2,7 @@ import { Tabs } from 'expo-router/tabs';
 import { Platform, useWindowDimensions } from 'react-native';
 
 import { Icon } from '@/components/Icon';
+import { FONT } from '@/fonts';
 import { SIDEBAR_MIN_WIDTH, TripSidebar } from '@/components/TripSidebar';
 import { useTripId } from '@/lib/trip-context';
 import { useTheme } from '@/theme';
@@ -23,7 +24,7 @@ export default function TripTabs() {
         tabBarActiveTintColor: t.primary,
         tabBarInactiveTintColor: t.textMuted,
         tabBarStyle: { backgroundColor: t.surface, borderTopColor: t.border, borderTopWidth: 1, height: 72, paddingTop: 9, paddingBottom: Platform.OS === 'ios' ? 20 : 9, elevation: 0 },
-        tabBarLabelStyle: { fontWeight: '700', fontSize: 11, letterSpacing: 0.1 },
+        tabBarLabelStyle: { fontFamily: FONT.sans, fontWeight: '600', fontSize: 11, letterSpacing: 0.1 },
         sceneStyle: { backgroundColor: t.bg },
       }}>
       <Tabs.Screen name="overview" options={{ title: 'Overview', tabBarIcon: ({ color }) => <Icon name="home" color={color as string} size={22} /> }} />

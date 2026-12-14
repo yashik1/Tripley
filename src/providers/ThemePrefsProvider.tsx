@@ -1,9 +1,9 @@
 /**
- * Your appearance (System, Light or Dark) and colour palette.
+ * Your appearance (System, Light, Dark or Sun) and colour palette.
  *
  * Saved on your profile, so every device you sign in on matches, and kept on
  * this device too, so the app opens in your colours before the profile has
- * loaded (on the web, from the very first frame). Signed out: System and Lavender.
+ * loaded (on the web, from the very first frame). Signed out: Light and Lime.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
@@ -18,7 +18,9 @@ import {
   isAppearancePref,
   isPaletteKey,
   ThemePrefsContext,
+  useResolvedScheme,
   useTheme,
+  useThemePrefs,
   type ThemePrefs,
 } from '@/theme';
 
@@ -89,6 +91,21 @@ const subscribe = (l: () => void) => {
 };
 const snapshot = () => saved;
 
+/** Native pickers, alerts and the keyboard follow your choice too (with Sun, the sun's). */
+function NativeChrome() {
+  const { appearance } = useThemePrefs();
+  const scheme = useResolvedScheme();
+  useEffect(() => {
+    if (web) return;
+    try {
+      Appearance.setColorScheme(appearance === 'system' ? 'unspecified' : scheme);
+    } catch {
+      // Older platforms without an override: the app's own colours still follow.
+    }
+  }, [appearance, scheme]);
+  return null;
+}
+
 /** On the web: the page background, form controls and browser bar follow the theme. */
 function WebChrome() {
   const t = useTheme();
@@ -150,16 +167,6 @@ export function ThemePrefsProvider({ children }: { children: ReactNode }) {
           : DEFAULT_PREFS;
   const { appearance, palette } = current;
 
-  // Native pickers, alerts and the keyboard follow your choice too.
-  useEffect(() => {
-    if (web) return;
-    try {
-      Appearance.setColorScheme(appearance === 'system' ? 'unspecified' : appearance);
-    } catch {
-      // Older platforms without an override: the app's own colours still follow.
-    }
-  }, [appearance]);
-
   const value = useMemo<ThemePrefs>(() => {
     const apply = (patch: Partial<ThemeChoice>) => {
       if (!uid) return;
@@ -179,6 +186,7 @@ export function ThemePrefsProvider({ children }: { children: ReactNode }) {
   return (
     <ThemePrefsContext.Provider value={value}>
       <WebChrome />
+      <NativeChrome />
       {children}
     </ThemePrefsContext.Provider>
   );

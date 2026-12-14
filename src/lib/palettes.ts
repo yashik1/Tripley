@@ -3,20 +3,20 @@
  * tested on their own): the light and dark base colours and the palettes.
  */
 
-// Tripley's default travel palette: bright lavender surfaces, deep ink text,
-// and clear coral, sky and sunshine accents. The lavender button colour keeps
-// white text readable (WCAG AA); the lighter tint is used for quiet highlights.
+// Tripley's base look: cool graphite neutrals, like a city map at night and
+// by day, with deep ink text. Colour comes from the palette (Lime by default)
+// and from coral, sky and sunshine accents, used sparingly.
 export const light = {
   scheme: 'light' as 'light' | 'dark',
-  bg: '#F7F5FD',
+  bg: '#F2F4F5',
   surface: '#FFFFFF',
-  surfaceAlt: '#F3F0FC',
+  surfaceAlt: '#EAEEF0',
   /** Text fields and pickers. */
   field: '#FFFFFF',
-  border: '#E5DFF2',
-  text: '#211B36',
-  textMuted: '#5B5572',
-  textFaint: '#706987',
+  border: '#D8DEE3',
+  text: '#0E1318',
+  textMuted: '#4A555F',
+  textFaint: '#5C6873',
   primary: '#117C78',
   primaryPressed: '#0D6663',
   primaryText: '#FFFFFF',
@@ -36,26 +36,29 @@ export const light = {
   successSoft: '#DDF3E5',
   warning: '#A36A0F',
   warningSoft: '#FCEFD6',
-  overlay: 'rgba(17,38,58,0.45)',
+  overlay: 'rgba(14,19,24,0.45)',
   /** Soft elevation for cards (CSS box-shadow syntax, supported on iOS, Android and web). */
-  shadow: '0px 1px 2px rgba(17,38,58,0.06), 0px 8px 20px rgba(17,38,58,0.08)',
-  shadowRaised: '0px 2px 4px rgba(17,38,58,0.07), 0px 14px 32px rgba(17,38,58,0.12)',
-  /** A soft glow in the brand colour under main buttons (set per palette by buildTheme). */
-  glow: '',
+  shadow: '0px 1px 2px rgba(14,19,24,0.05), 0px 8px 24px rgba(14,19,24,0.07)',
+  shadowRaised: '0px 2px 4px rgba(14,19,24,0.06), 0px 16px 36px rgba(14,19,24,0.12)',
+  /** A crisp shadow under main buttons (neutral: no coloured glow). */
+  glow: '0px 1px 2px rgba(14,19,24,0.18)',
+  /** Frosted panels over the map (src/components/ui.tsx Glass). */
+  glass: 'rgba(255,255,255,0.78)',
+  glassBorder: 'rgba(14,19,24,0.09)',
 };
 
-// Dark: a deep page with cards that clearly stand out, visible borders, bright
-// text and a bright brand colour, so the app doesn't look flat at night.
+// Dark: a near-black page like the night map, with cards that clearly stand
+// out, visible borders and bright text.
 export const dark: typeof light = {
   scheme: 'dark',
-  bg: '#0E0C1C',
-  surface: '#262340',
-  surfaceAlt: '#332F52',
-  field: '#332F52',
-  border: '#4C4769',
-  text: '#F8F6FF',
-  textMuted: '#C4BEDB',
-  textFaint: '#A9A2C3',
+  bg: '#080A0D',
+  surface: '#1E252D',
+  surfaceAlt: '#27303A',
+  field: '#27303A',
+  border: '#3A4550',
+  text: '#F2F5F7',
+  textMuted: '#AAB4BE',
+  textFaint: '#8D99A4',
   primary: '#35D8C4',
   primaryPressed: '#2BC0AE',
   primaryText: '#03201D',
@@ -78,7 +81,9 @@ export const dark: typeof light = {
   overlay: 'rgba(0,0,0,0.6)',
   shadow: '0px 1px 2px rgba(0,0,0,0.4), 0px 8px 24px rgba(0,0,0,0.28)',
   shadowRaised: '0px 2px 4px rgba(0,0,0,0.4), 0px 14px 36px rgba(0,0,0,0.5)',
-  glow: '',
+  glow: '0px 1px 2px rgba(0,0,0,0.5)',
+  glass: 'rgba(16,22,29,0.72)',
+  glassBorder: 'rgba(255,255,255,0.10)',
 };
 
 /** Brand colours for places with no theme (map markers, app icon, manifest). */
@@ -105,10 +110,10 @@ export function tints(t: Theme): { fg: string; soft: string }[] {
 
 /**
  * Colour palettes: the brand colour for buttons, links, highlights and
- * progress. Everything else (backgrounds, text, coral, yellow, sky) stays the
+ * progress. Lime is the default. Everything else (backgrounds, text, coral, yellow, sky) stays the
  * same. Every palette passes WCAG AA in light and dark (tests/unit/theme.test.ts).
  */
-export type PaletteKey = 'teal' | 'ocean' | 'sunset' | 'forest' | 'lavender' | 'midnight' | 'berry';
+export type PaletteKey = 'lime' | 'teal' | 'ocean' | 'sunset' | 'forest' | 'lavender' | 'midnight' | 'berry';
 type Accent = Pick<Theme, 'primary' | 'primaryPressed' | 'primaryText' | 'primarySoft' | 'accent'>;
 const accent = (primary: string, primaryPressed: string, primaryText: string, primarySoft: string, accentColour: string): Accent => ({
   primary,
@@ -119,6 +124,8 @@ const accent = (primary: string, primaryPressed: string, primaryText: string, pr
 });
 
 export const PALETTES: Record<PaletteKey, { label: string; light: Accent; dark: Accent }> = {
+  // The night map's signal colour: electric lime at night, deep moss green by day.
+  lime: { label: 'Lime', light: accent('#3D6B00', '#325800', '#FFFFFF', '#E5EFD3', '#5E9B0F'), dark: accent('#C8FF4D', '#B6EE3A', '#0A0F05', '#233016', '#C8FF4D') },
   teal: { label: 'Teal', light: accent('#117C78', '#0D6663', '#FFFFFF', '#E0F4F0', '#14B8A6'), dark: accent('#35D8C4', '#2BC0AE', '#03201D', '#103F3A', '#5EEAD4') },
   ocean: { label: 'Ocean', light: accent('#1D5FBF', '#174D9C', '#FFFFFF', '#E6EEFB', '#3B82F6'), dark: accent('#6AA8FF', '#4F8FEF', '#04162E', '#15294A', '#6AA8FF') },
   sunset: { label: 'Sunset', light: accent('#B9420E', '#97350B', '#FFFFFF', '#FDEDE2', '#F97316'), dark: accent('#FF9A5C', '#F07F3C', '#2A1204', '#3D2414', '#FF9A5C') },
@@ -130,23 +137,17 @@ export const PALETTES: Record<PaletteKey, { label: string; light: Accent; dark: 
 export const PALETTE_KEYS = Object.keys(PALETTES) as PaletteKey[];
 export const isPaletteKey = (v: unknown): v is PaletteKey => typeof v === 'string' && Object.prototype.hasOwnProperty.call(PALETTES, v);
 
-export type AppearancePref = 'system' | 'light' | 'dark';
-export const isAppearancePref = (v: unknown): v is AppearancePref => v === 'system' || v === 'light' || v === 'dark';
-
-/** #RRGGBB as rgba() with an alpha. */
-function withAlpha(hex: string, alpha: number): string {
-  const n = parseInt(hex.slice(1), 16);
-  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${alpha})`;
-}
+/** System, Light, Dark, or Sun: light by day and dark at night where your trip is (src/lib/sun.ts). */
+export type AppearancePref = 'system' | 'light' | 'dark' | 'sun';
+export const isAppearancePref = (v: unknown): v is AppearancePref => v === 'system' || v === 'light' || v === 'dark' || v === 'sun';
 
 const built = new Map<string, Theme>();
 /** The full set of colours for a scheme and palette (the same object each time, so it's safe in hook deps). */
-export function buildTheme(scheme: 'light' | 'dark', palette: PaletteKey = 'teal'): Theme {
+export function buildTheme(scheme: 'light' | 'dark', palette: PaletteKey = 'lime'): Theme {
   const key = `${scheme}:${palette}`;
   let theme = built.get(key);
   if (!theme) {
-    const colours = PALETTES[palette][scheme];
-    theme = { ...(scheme === 'dark' ? dark : light), ...colours, glow: `0px 6px 20px ${withAlpha(colours.primary, scheme === 'dark' ? 0.32 : 0.28)}` };
+    theme = { ...(scheme === 'dark' ? dark : light), ...PALETTES[palette][scheme] };
     built.set(key, theme);
   }
   return theme;

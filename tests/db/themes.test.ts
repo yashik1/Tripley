@@ -1,6 +1,7 @@
 /**
- * Themes (migration 20261203000000_themes): your appearance and colour on
- * your profile, and a trip's theme (organizer only; templates keep it).
+ * Themes (migrations 20261203000000_themes and 20261224000000_night_map_look):
+ * your appearance and colour on your profile, and a trip's theme (organizer
+ * only; templates keep it).
  *
  * Run: npm run test:db   (needs the postgresql-16 server binaries)
  */
@@ -25,9 +26,15 @@ afterAll(async () => {
 });
 
 describe('your appearance', () => {
-  it('starts as System and Teal', async () => {
+  it('starts as System and Lime', async () => {
     const r = await db.query('select appearance, palette from public.profiles where id = $1', [ana]);
-    expect(r.rows[0]).toEqual({ appearance: 'system', palette: 'teal' });
+    expect(r.rows[0]).toEqual({ appearance: 'system', palette: 'lime' });
+  });
+
+  it('Sun and Lime can be chosen, and the earlier colours still can', async () => {
+    await as(db, stranger, (q) => q(`update public.profiles set appearance = 'sun', palette = 'teal' where id = $1`, [stranger]));
+    const r = await db.query('select appearance, palette from public.profiles where id = $1', [stranger]);
+    expect(r.rows[0]).toEqual({ appearance: 'sun', palette: 'teal' });
   });
 
   it('you change your own; nobody else can', async () => {

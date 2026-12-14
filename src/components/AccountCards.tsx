@@ -292,8 +292,8 @@ export function InviteFriendsCard({ guest }: { guest: boolean }) {
 }
 
 /**
- * How the app looks for you: System, Light or Dark, and a colour. Saved to
- * your account, so every device you sign in on matches.
+ * How the app looks for you: System, Light, Dark or Sun, and a colour. Saved
+ * to your account, so every device you sign in on matches.
  */
 export function AppearanceCard() {
   const t = useTheme();
@@ -302,6 +302,7 @@ export function AppearanceCard() {
     { value: 'system', label: 'System' },
     { value: 'light', label: 'Light' },
     { value: 'dark', label: 'Dark' },
+    { value: 'sun', label: 'Sun' },
   ];
   return (
     <Card testID="appearance">
@@ -311,6 +312,11 @@ export function AppearanceCard() {
           <Chip key={m.value} label={m.label} selected={appearance === m.value} onPress={() => setAppearance(m.value)} testID={`appearance-${m.value}`} />
         ))}
       </Row>
+      {appearance === 'sun' ? (
+        <Text variant="caption" muted testID="appearance-sun-hint">
+          Light by day and dark at night, by the sun where your trip is. Without a trip, by your own clock.
+        </Text>
+      ) : null}
       <Text variant="label" muted>Colour</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }} accessibilityRole="radiogroup">
         {PALETTE_KEYS.map((k) => {

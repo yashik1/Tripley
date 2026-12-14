@@ -3,9 +3,11 @@ import '@/location/task';
 
 import { QueryClient } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
+import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, router, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, type ReactNode } from 'react';
+import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Button, Loading, Screen, Stack as Column, Text } from '@/components/ui';
@@ -16,6 +18,7 @@ import { persistOptions } from '@/lib/device-data';
 import { registerServiceWorker } from '@/lib/pwa';
 import { useNotificationsRealtime } from '@/lib/queries';
 import { useOutboxSync } from '@/lib/use-outbox-sync';
+import { FONT, FONT_FAMILIES } from '@/fonts';
 import { configureNotificationHandling, registerForPush } from '@/notifications/push';
 import { AuthProvider, useAuth } from '@/providers/AuthProvider';
 import { SharingProvider } from '@/providers/SharingProvider';
@@ -57,12 +60,16 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 }
 
 export default function RootLayout() {
+  // On phones the splash stays up until the fonts are in (or failed: then the
+  // system font). On the web the page shows at once and the fonts swap in.
+  const [fontsLoaded, fontError] = useFonts(FONT_FAMILIES);
+  const fontsReady = fontsLoaded || !!fontError || Platform.OS === 'web';
   return (
     <SafeAreaProvider>
       <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
         <AuthProvider>
           <ThemePrefsProvider>
-            <AppNavigator />
+            <AppNavigator fontsReady={fontsReady} />
           </ThemePrefsProvider>
         </AuthProvider>
       </PersistQueryClientProvider>
@@ -98,7 +105,7 @@ function SignedInServices({ userId, children }: { userId: string | null; childre
   return <SharingProvider userId={userId}>{children}</SharingProvider>;
 }
 
-function AppNavigator() {
+function AppNavigator({ fontsReady }: { fontsReady: boolean }) {
   const { ready, session, profile } = useAuth();
   const t = useTheme();
   const pathname = usePathname();
@@ -110,21 +117,21 @@ function AppNavigator() {
   }, [pathname]);
 
   useEffect(() => {
-    if (ready) SplashScreen.hideAsync().catch(() => undefined);
-  }, [ready]);
+    if (ready && fontsReady) SplashScreen.hideAsync().catch(() => undefined);
+  }, [ready, fontsReady]);
 
   const signedIn = !!session;
   const needsName = signedIn && !!profile && !profile.display_name.trim();
   const navTheme = t.scheme === 'dark' ? DarkTheme : DefaultTheme;
 
-  if (!ready) return <Loading />;
+  if (!ready || !fontsReady) return <Loading />;
 
   const stack = (
     <Stack
       screenOptions={{
         headerStyle: { backgroundColor: t.surface },
         headerTintColor: t.text,
-        headerTitleStyle: { fontWeight: '700', fontSize: 17 },
+        headerTitleStyle: { fontFamily: FONT.sans, fontWeight: '600', fontSize: 17 },
         headerShadowVisible: false,
         contentStyle: { backgroundColor: t.bg },
         headerBackButtonDisplayMode: 'minimal',

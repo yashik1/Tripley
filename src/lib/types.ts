@@ -1,5 +1,6 @@
 import type { BillCategory } from './budget';
 import type { PaymentHandles } from './payment-links';
+import type { AppearancePref, PaletteKey } from './palettes';
 
 export type Profile = {
   id: string;
@@ -9,9 +10,9 @@ export type Profile = {
   payment_handles: PaymentHandles;
   notification_prefs?: NotificationPrefs;
   show_achievements?: boolean;
-  /** How the app looks for you: System, Light or Dark, and a colour palette. */
-  appearance?: 'system' | 'light' | 'dark';
-  palette?: 'teal' | 'ocean' | 'sunset' | 'forest' | 'lavender' | 'midnight' | 'berry';
+  /** How the app looks for you: System, Light, Dark or Sun, and a colour palette. */
+  appearance?: AppearancePref;
+  palette?: PaletteKey;
 };
 
 export type Account = {
