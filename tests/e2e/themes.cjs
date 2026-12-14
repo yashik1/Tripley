@@ -2,6 +2,7 @@
  * Themes, end to end on the web.
  *   Your appearance (Dark) and colour (Berry): applied at once, kept after a
  *   reload, and the same on another device signed in to your account.
+ *   Light is the default, even on a device in dark mode.
  *   A trip theme (Beach): set by the organizer, it gives the trip its own
  *   colours (Ocean, over your Berry) and cover art, and suggests packing,
  *   scavenger-hunt and bucket-list ideas. Others see it but can't change it.
@@ -37,8 +38,8 @@ function expect(cond, m) {
   ok(m);
 }
 const errors = [];
-async function person(browser) {
-  const ctx = await browser.newContext({ viewport: { width: 420, height: 900 }, colorScheme: 'light' });
+async function person(browser, colorScheme = 'light') {
+  const ctx = await browser.newContext({ viewport: { width: 420, height: 900 }, colorScheme });
   await ctx.route('https://photon.komoot.io/**', (r) => r.fulfill({ json: { type: 'FeatureCollection', features: [] }, headers: { 'access-control-allow-origin': '*' } }));
   const page = await ctx.newPage();
   page.on('dialog', (d) => d.accept());
@@ -72,6 +73,11 @@ async function waitForBg(locator, colour, what) {
     const email = `ana.themes.${stamp}@example.com`;
     await signUp(ana, 'Ana Costa', email);
     expect((await bodyBg(ana)) === LIGHT_BG, 'the app starts light on a light device');
+    const dee = await person(browser, 'dark');
+    await signUp(dee, 'Dee Night', `dee.themes.${stamp}@example.com`);
+    await dee.waitForTimeout(1500);
+    expect((await bodyBg(dee)) === LIGHT_BG, 'a new account on a dark-mode device starts light too (Light is the default)');
+    await dee.context().close();
     await ana.goto(`${BASE}/profile`);
     await ana.getByTestId('appearance').waitFor({ timeout: 15000 });
     await ana.getByTestId('appearance-dark').click();

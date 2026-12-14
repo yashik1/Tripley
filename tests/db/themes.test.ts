@@ -1,10 +1,14 @@
 /**
- * Themes (migrations 20261203000000_themes and 20261224000000_night_map_look):
+ * Themes (migrations 20261203000000_themes, 20261224000000_night_map_look and
+ * 20261225000000_light_by_default):
  * your appearance and colour on your profile, and a trip's theme (organizer
  * only; templates keep it).
  *
  * Run: npm run test:db   (needs the postgresql-16 server binaries)
  */
+import fs from 'node:fs';
+import path from 'node:path';
+
 import type { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -26,9 +30,28 @@ afterAll(async () => {
 });
 
 describe('your appearance', () => {
-  it('starts as System and Lime', async () => {
+  it('starts as Light and Lime', async () => {
     const r = await db.query('select appearance, palette from public.profiles where id = $1', [ana]);
-    expect(r.rows[0]).toEqual({ appearance: 'system', palette: 'lime' });
+    expect(r.rows[0]).toEqual({ appearance: 'light', palette: 'lime' });
+  });
+
+  it('accounts still on System move to Light; Dark stays, and deleted accounts are left alone', async () => {
+    const onSystem = await createUser(db, 'Sys');
+    const onDark = await createUser(db, 'Dee');
+    const gone = await createUser(db, 'Gone');
+    await db.query(`update public.profiles set appearance = 'system' where id = any($1)`, [[onSystem, gone]]);
+    await db.query(`update public.profiles set appearance = 'dark' where id = $1`, [onDark]);
+    await db.query('update public.profiles set deleted_at = now() where id = $1', [gone]);
+    const sql = fs.readFileSync(path.resolve(__dirname, '../../supabase/migrations/20261225000000_light_by_default.sql'), 'utf8');
+    await db.query(sql);
+    const r = await db.query('select id, appearance from public.profiles where id = any($1)', [[onSystem, onDark, gone]]);
+    const by = Object.fromEntries(r.rows.map((x: { id: string; appearance: string }) => [x.id, x.appearance]));
+    expect(by).toEqual({ [onSystem]: 'light', [onDark]: 'dark', [gone]: 'system' });
+  });
+
+  it('System can still be chosen', async () => {
+    await as(db, ben, (q) => q(`update public.profiles set appearance = 'system' where id = $1`, [ben]));
+    expect((await db.query('select appearance from public.profiles where id = $1', [ben])).rows[0].appearance).toBe('system');
   });
 
   it('Sun and Lime can be chosen, and the earlier colours still can', async () => {

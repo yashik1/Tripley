@@ -47,18 +47,19 @@ export const light = {
   glassBorder: 'rgba(14,19,24,0.09)',
 };
 
-// Dark: a near-black page like the night map, with cards that clearly stand
-// out, visible borders and bright text.
+// Dark (for anyone who picks it; Light is the default): a deep navy page,
+// never black, with cards that clearly stand out, visible borders and bright
+// text.
 export const dark: typeof light = {
   scheme: 'dark',
-  bg: '#080A0D',
-  surface: '#1E252D',
-  surfaceAlt: '#27303A',
-  field: '#27303A',
-  border: '#3A4550',
-  text: '#F2F5F7',
-  textMuted: '#AAB4BE',
-  textFaint: '#8D99A4',
+  bg: '#1E2946',
+  surface: '#2C3A61',
+  surfaceAlt: '#36456E',
+  field: '#36456E',
+  border: '#56689C',
+  text: '#F5F7FC',
+  textMuted: '#C9D1E3',
+  textFaint: '#ADB8D0',
   primary: '#35D8C4',
   primaryPressed: '#2BC0AE',
   primaryText: '#03201D',
@@ -78,12 +79,12 @@ export const dark: typeof light = {
   successSoft: '#133B26',
   warning: '#F2B24C',
   warningSoft: '#403016',
-  overlay: 'rgba(0,0,0,0.6)',
+  overlay: 'rgba(10,14,28,0.6)',
   shadow: '0px 1px 2px rgba(0,0,0,0.4), 0px 8px 24px rgba(0,0,0,0.28)',
   shadowRaised: '0px 2px 4px rgba(0,0,0,0.4), 0px 14px 36px rgba(0,0,0,0.5)',
   glow: '0px 1px 2px rgba(0,0,0,0.5)',
-  glass: 'rgba(16,22,29,0.72)',
-  glassBorder: 'rgba(255,255,255,0.10)',
+  glass: 'rgba(30,41,70,0.74)',
+  glassBorder: 'rgba(255,255,255,0.14)',
 };
 
 /** Brand colours for places with no theme (map markers, app icon, manifest). */

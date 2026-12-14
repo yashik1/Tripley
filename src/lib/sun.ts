@@ -119,11 +119,11 @@ type Look = 'night' | 'dawn' | 'day' | 'golden' | 'dusk';
 
 /** The map's colours at each part of the day; in between, they blend. */
 export const MAP_LOOKS: Record<Look, MapLight> = {
-  night: { land: '#0B0F14', water: '#0F1C27', park: '#0F1A14', major: '#1D2731', minor: '#141B23', lights: 1, glow: 0.55 },
-  dawn: { land: '#2A2838', water: '#36456A', park: '#2C3833', major: '#4B4660', minor: '#38354A', lights: 0.5, glow: 0.3 },
+  night: { land: '#1C2A4C', water: '#1A3A6E', park: '#1D3B40', major: '#3A4E7E', minor: '#2A3B63', lights: 1, glow: 0.55 },
+  dawn: { land: '#4A4570', water: '#5672A8', park: '#4B5E60', major: '#6C6696', minor: '#5A5582', lights: 0.5, glow: 0.3 },
   day: { land: '#E7EBEE', water: '#BCD6E8', park: '#CFE2C5', major: '#FFFFFF', minor: '#F5F7F8', lights: 0, glow: 0 },
   golden: { land: '#EED8C3', water: '#C4C3D8', park: '#D6CFA8', major: '#FFF4E6', minor: '#F5E5D3', lights: 0.1, glow: 0.1 },
-  dusk: { land: '#3A2B3B', water: '#33405F', park: '#322F2E', major: '#5A4559', minor: '#463748', lights: 0.7, glow: 0.4 },
+  dusk: { land: '#4D3762', water: '#41598F', park: '#44434F', major: '#73577F', minor: '#5E486D', lights: 0.7, glow: 0.4 },
 };
 
 /** Blend two #RRGGBB colours (t = 0 is a, 1 is b). */

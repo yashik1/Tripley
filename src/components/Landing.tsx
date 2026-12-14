@@ -198,5 +198,5 @@ const styles = StyleSheet.create({
   heroImageWrap: { flex: 1, minWidth: 0, overflow: 'hidden', position: 'relative', justifyContent: 'flex-end' },
   photoLabel: { position: 'absolute', left: 16, right: 16, bottom: 16, gap: 6 },
   destinationShade: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(7,18,27,0.12)' },
-  destinationNumber: { position: 'absolute', top: 14, left: 14, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: 'rgba(8,10,13,0.72)' },
+  destinationNumber: { position: 'absolute', top: 14, left: 14, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: 'rgba(30,41,70,0.8)' },
 });
