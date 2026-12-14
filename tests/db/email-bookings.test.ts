@@ -8,7 +8,7 @@
 import type { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { as, createTrip, createUser, startDb } from './helpers';
+import { as, createTrip, createUser, startDb, YEAR } from './helpers';
 
 let db: Client;
 let ana: string, ben: string, cleo: string, lisbon: string, rome: string;
@@ -18,7 +18,7 @@ const inbox = (who: string, trip: string, fn = 'my_trip_inbox') => as(db, who, (
 let m = 0;
 const claim = (token: string, message = `<msg-${++m}@mail.example>`, limit = 20) =>
   as(db, 'service_role', (q) => q('select public.email_inbox_claim($1, $2, $3) as c', [token, message, limit])).then((r) => r.rows[0].c as Claim);
-const flight = { kind: 'flight', title: 'TP1350 Lisbon → Porto', provider: 'TAP', reference: 'ABC123', start_day: '2026-12-01', start_time: '08:05', end_day: '2026-12-01', end_time: '09:10', from_place: 'Lisbon LIS', to_place: 'Porto OPO', address: null, notes: 'Seat 14A' };
+const flight = { kind: 'flight', title: 'TP1350 Lisbon → Porto', provider: 'TAP', reference: 'ABC123', start_day: `${YEAR}-12-01`, start_time: '08:05', end_day: `${YEAR}-12-01`, end_time: '09:10', from_place: 'Lisbon LIS', to_place: 'Porto OPO', address: null, notes: 'Seat 14A' };
 const save = (user: string, trip: string, booking: unknown, doc: string | null = null) =>
   as(db, 'service_role', (q) => q('select public.save_email_booking($1, $2, $3, $4, $5, $6) as r', [user, trip, JSON.stringify(booking), doc, doc ? 'TP1350.pdf' : null, doc ? 2048 : null])).then(
     (r) => r.rows[0].r as { booking_id: string; document: boolean },
@@ -31,7 +31,7 @@ beforeAll(async () => {
   cleo = await createUser(db, 'Cleo');
   lisbon = await createTrip(db, ana, [ben], 'Lisbon');
   rome = await createTrip(db, cleo, [], 'Rome');
-  await db.query(`update public.trips set starts_on = '2026-12-01', ends_on = '2026-12-04', destination = 'Lisbon, Portugal' where id = $1`, [lisbon]);
+  await db.query(`update public.trips set starts_on = '${YEAR}-12-01', ends_on = '${YEAR}-12-04', destination = 'Lisbon, Portugal' where id = $1`, [lisbon]);
 });
 
 afterAll(async () => {
@@ -81,7 +81,7 @@ describe('addresses', () => {
 
 describe('an email arrives', () => {
   it('a known address: whose it is, and the trip’s place and dates for the AI', async () => {
-    expect(await claim(await inbox(ana, lisbon))).toEqual({ status: 'ok', trip_id: lisbon, user_id: ana, context: 'Lisbon, Portugal, 2026-12-01 to 2026-12-04' });
+    expect(await claim(await inbox(ana, lisbon))).toEqual({ status: 'ok', trip_id: lisbon, user_id: ana, context: `Lisbon, Portugal, ${YEAR}-12-01 to ${YEAR}-12-04` });
   });
 
   it('an unknown or malformed address gets nothing', async () => {
@@ -192,7 +192,7 @@ describe('what was read is saved', () => {
   });
 
   it('a draft stays out of the calendar until it is checked', async () => {
-    const { booking_id } = await save(ana, lisbon, { ...flight, title: 'Draft train', start_day: '2026-12-03', end_day: '2026-12-03' });
+    const { booking_id } = await save(ana, lisbon, { ...flight, title: 'Draft train', start_day: `${YEAR}-12-03`, end_day: `${YEAR}-12-03` });
     const token = (await as(db, ana, (q) => q('select public.my_calendar_link() as t'))).rows[0].t as string;
     const titles = async () => ((await as(db, null, (q) => q('select public.calendar_feed($1) as f', [token]))).rows[0].f as { title: string }[]).map((e) => e.title);
     expect(await titles()).not.toContain('Draft train');

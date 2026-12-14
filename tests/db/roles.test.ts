@@ -7,7 +7,7 @@
 import type { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { as, createTrip, createUser, startDb } from './helpers';
+import { as, createTrip, createUser, startDb, YEAR } from './helpers';
 
 let db: Client;
 let owner: string, co: string, ben: string, cleo: string, outsider: string, trip: string;
@@ -44,7 +44,7 @@ describe('co-organizers', () => {
   it('a co-organizer edits the trip and tidies others’ things, like the organizer', async () => {
     expect((await as(db, co, (q) => q(`update public.trips set name = 'Kyoto & Osaka' where id = $1`, [trip]))).rowCount).toBe(1);
     expect((await as(db, ben, (q) => q(`update public.trips set name = 'Nope' where id = $1`, [trip]))).rowCount).toBe(0);
-    const stop = (await as(db, ben, (q) => q(`insert into public.itinerary_items (trip_id, day, title) values ($1, '2026-12-02', 'Fushimi Inari') returning id`, [trip]))).rows[0].id;
+    const stop = (await as(db, ben, (q) => q(`insert into public.itinerary_items (trip_id, day, title) values ($1, '${YEAR}-12-02', 'Fushimi Inari') returning id`, [trip]))).rows[0].id;
     expect((await as(db, co, (q) => q(`update public.itinerary_items set title = 'Fushimi Inari at dawn' where id = $1`, [stop]))).rowCount).toBe(1);
     expect((await as(db, cleo, (q) => q(`update public.itinerary_items set title = 'Mine now' where id = $1`, [stop]))).rowCount).toBe(0);
   });
@@ -94,8 +94,8 @@ describe('duplicating a trip', () => {
   let copy: string;
 
   beforeAll(async () => {
-    await as(db, cleo, (q) => q(`update public.trips set starts_on = '2026-12-01', ends_on = '2026-12-05', destination = 'Kyoto, Japan', timezone = 'Asia/Tokyo', budget_minor = 120000 where id = $1`, [trip]));
-    await as(db, cleo, (q) => q(`insert into public.itinerary_items (trip_id, day, title, starts_at, kind, cost_minor, cost_currency) values ($1, '2026-12-03', 'Tea ceremony', '15:00', 'event', 3000, 'JPY')`, [trip]));
+    await as(db, cleo, (q) => q(`update public.trips set starts_on = '${YEAR}-12-01', ends_on = '${YEAR}-12-05', destination = 'Kyoto, Japan', timezone = 'Asia/Tokyo', budget_minor = 120000 where id = $1`, [trip]));
+    await as(db, cleo, (q) => q(`insert into public.itinerary_items (trip_id, day, title, starts_at, kind, cost_minor, cost_currency) values ($1, '${YEAR}-12-03', 'Tea ceremony', '15:00', 'event', 3000, 'JPY')`, [trip]));
     await as(db, ben, (q) => q(`insert into public.trip_suggestions (trip_id, category, name) values ($1, 'food', 'Nishiki market')`, [trip]));
     await as(db, ben, (q) => q(`insert into public.trip_tasks (trip_id, kind, title) values ($1, 'group', 'Buy JR passes')`, [trip]));
     await as(db, ben, (q) => q(`insert into public.trip_tasks (trip_id, kind, title) values ($1, 'packing', 'Ben’s socks')`, [trip]));
@@ -103,13 +103,13 @@ describe('duplicating a trip', () => {
   });
 
   it('anyone on the trip starts their own copy: the plan moved to the new dates, ideas, tasks, their own packing', async () => {
-    copy = (await as(db, ben, (q) => q(`select public.duplicate_trip($1, '2027-04-01', 'Kyoto again') as id`, [trip]))).rows[0].id;
+    copy = (await as(db, ben, (q) => q(`select public.duplicate_trip($1, '${YEAR + 1}-04-01', 'Kyoto again') as id`, [trip]))).rows[0].id;
     const t = (await db.query('select name, organizer_id, starts_on::text, ends_on::text, destination, timezone, budget_minor, base_currency from public.trips where id = $1', [copy])).rows[0];
-    expect(t).toEqual({ name: 'Kyoto again', organizer_id: ben, starts_on: '2027-04-01', ends_on: '2027-04-05', destination: 'Kyoto, Japan', timezone: 'Asia/Tokyo', budget_minor: '120000', base_currency: 'EUR' });
+    expect(t).toEqual({ name: 'Kyoto again', organizer_id: ben, starts_on: `${YEAR + 1}-04-01`, ends_on: `${YEAR + 1}-04-05`, destination: 'Kyoto, Japan', timezone: 'Asia/Tokyo', budget_minor: '120000', base_currency: 'EUR' });
     const stops = (await db.query('select day::text, title, kind, cost_minor from public.itinerary_items where trip_id = $1 order by day, title', [copy])).rows;
     expect(stops).toEqual([
-      { day: '2027-04-02', title: 'Fushimi Inari at dawn', kind: null, cost_minor: null },
-      { day: '2027-04-03', title: 'Tea ceremony', kind: 'event', cost_minor: '3000' },
+      { day: `${YEAR + 1}-04-02`, title: 'Fushimi Inari at dawn', kind: null, cost_minor: null },
+      { day: `${YEAR + 1}-04-03`, title: 'Tea ceremony', kind: 'event', cost_minor: '3000' },
     ]);
     expect((await db.query('select name from public.trip_suggestions where trip_id = $1', [copy])).rows.map((r) => r.name)).toEqual(['Nishiki market']);
     expect((await db.query('select kind, title, done from public.trip_tasks where trip_id = $1 order by kind, title', [copy])).rows).toEqual([
@@ -124,9 +124,9 @@ describe('duplicating a trip', () => {
   });
 
   it('not from a trip you’re not on, and not into the past', async () => {
-    await expect(as(db, outsider, (q) => q(`select public.duplicate_trip($1, '2027-04-01')`, [trip]))).rejects.toThrow(/Trip not found/);
+    await expect(as(db, outsider, (q) => q(`select public.duplicate_trip($1, '${YEAR + 1}-04-01')`, [trip]))).rejects.toThrow(/Trip not found/);
     await expect(as(db, ben, (q) => q(`select public.duplicate_trip($1, '2020-01-01')`, [trip]))).rejects.toThrow(/start day from today/);
-    const named = (await as(db, co, (q) => q(`select public.duplicate_trip($1, '2027-05-01') as id`, [trip]))).rows[0].id;
+    const named = (await as(db, co, (q) => q(`select public.duplicate_trip($1, '${YEAR + 1}-05-01') as id`, [trip]))).rows[0].id;
     expect((await db.query('select name from public.trips where id = $1', [named])).rows[0].name).toBe('Copy of Kyoto & Osaka');
   });
 });

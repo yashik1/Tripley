@@ -7,12 +7,12 @@
 import type { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { as, connect, createTrip, createUser, startDb } from './helpers';
+import { as, connect, createTrip, createUser, startDb, YEAR } from './helpers';
 
 let db: Client;
 let ana: string, ben: string, cleo: string, stranger: string;
 let trip: string;
-const DAY = '2026-12-02';
+const DAY = `${YEAR}-12-02`;
 const ids: Record<string, string> = {};
 
 const add = (who: string, title: string, day = DAY) =>
@@ -31,7 +31,7 @@ beforeAll(async () => {
   cleo = await createUser(db, 'Cleo');
   stranger = await createUser(db, 'Stranger');
   trip = await createTrip(db, ana, [ben, cleo], 'Lisbon');
-  await db.query(`update public.trips set starts_on = '2026-12-01', ends_on = '2026-12-05' where id = $1`, [trip]);
+  await db.query(`update public.trips set starts_on = '${YEAR}-12-01', ends_on = '${YEAR}-12-05' where id = $1`, [trip]);
   for (const [who, title] of [
     [ben, 'Castle'],
     [ben, 'Tram 28'],
@@ -40,7 +40,7 @@ beforeAll(async () => {
   ] as const) {
     ids[title] = await add(who, title);
   }
-  ids['Beach'] = await add(cleo, 'Beach', '2026-12-03');
+  ids['Beach'] = await add(cleo, 'Beach', `${YEAR}-12-03`);
 });
 
 afterAll(async () => {

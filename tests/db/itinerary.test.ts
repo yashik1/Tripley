@@ -7,7 +7,7 @@
 import type { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { as, createTrip, createUser, startDb } from './helpers';
+import { as, createTrip, createUser, startDb, YEAR } from './helpers';
 
 let db: Client;
 let maya: string, sam: string, lee: string, stranger: string;
@@ -35,7 +35,7 @@ beforeAll(async () => {
   lee = await createUser(db, 'Lee');
   stranger = await createUser(db, 'Stranger');
   trip = await createTrip(db, maya, [sam, lee], 'Lisbon');
-  await db.query(`update public.trips set starts_on = '2026-12-01', ends_on = '2026-12-05' where id = $1`, [trip]);
+  await db.query(`update public.trips set starts_on = '${YEAR}-12-01', ends_on = '${YEAR}-12-05' where id = $1`, [trip]);
 });
 
 afterAll(async () => {
@@ -44,19 +44,19 @@ afterAll(async () => {
 
 describe('stops', () => {
   it('any member adds a stop; the server records who added it', async () => {
-    const s = await add(sam, { trip_id: trip, day: '2026-12-02', title: '  Tram 28 ', starts_at: '10:00', ends_at: '11:30', place_name: 'Martim Moniz', lat: 38.7167, lng: -9.1359 });
+    const s = await add(sam, { trip_id: trip, day: `${YEAR}-12-02`, title: '  Tram 28 ', starts_at: '10:00', ends_at: '11:30', place_name: 'Martim Moniz', lat: 38.7167, lng: -9.1359 });
     expect(s.title).toBe('Tram 28');
     expect(s.created_by).toBe(sam);
     expect(s.updated_by).toBeNull();
   });
 
   it('can’t pretend someone else added it', async () => {
-    await expect(add(sam, { trip_id: trip, day: '2026-12-02', title: 'x', created_by: maya })).rejects.toThrow(/permission denied/);
+    await expect(add(sam, { trip_id: trip, day: `${YEAR}-12-02`, title: 'x', created_by: maya })).rejects.toThrow(/permission denied/);
   });
 
   it('only members see the plan; strangers can’t add to it', async () => {
     expect((await as(db, stranger, (q) => q('select * from public.itinerary_items'))).rows).toEqual([]);
-    await expect(add(stranger, { trip_id: trip, day: '2026-12-02', title: 'Crash the party' })).rejects.toThrow(/row-level security/);
+    await expect(add(stranger, { trip_id: trip, day: `${YEAR}-12-02`, title: 'Crash the party' })).rejects.toThrow(/row-level security/);
     await expect(as(db, null, (q) => q('select * from public.itinerary_items'))).rejects.toThrow(/permission denied/);
   });
 
@@ -71,17 +71,17 @@ describe('stops', () => {
       [{ title: 'Long notes', notes: 'x'.repeat(1001) }, /check constraint/],
     ];
     for (const [fields, err] of bad) {
-      await expect(add(lee, { trip_id: trip, day: '2026-12-02', ...fields })).rejects.toThrow(err);
+      await expect(add(lee, { trip_id: trip, day: `${YEAR}-12-02`, ...fields })).rejects.toThrow(err);
     }
-    await expect(add(lee, { trip_id: trip, day: '2026-12-09', title: 'After the trip' })).rejects.toThrow(/within the trip/);
+    await expect(add(lee, { trip_id: trip, day: `${YEAR}-12-09`, title: 'After the trip' })).rejects.toThrow(/within the trip/);
   });
 
   it('new stops slot in by start time; untimed ones go at the end', async () => {
-    await add(maya, { trip_id: trip, day: '2026-12-02', title: 'Dinner', starts_at: '20:00' });
-    await add(lee, { trip_id: trip, day: '2026-12-02', title: 'Breakfast', starts_at: '08:30' });
-    await add(lee, { trip_id: trip, day: '2026-12-02', title: 'Buy souvenirs' });
-    await add(sam, { trip_id: trip, day: '2026-12-02', title: 'Lunch', starts_at: '13:00' });
-    expect(await dayList('2026-12-02')).toEqual(['Breakfast', 'Tram 28', 'Lunch', 'Dinner', 'Buy souvenirs']);
+    await add(maya, { trip_id: trip, day: `${YEAR}-12-02`, title: 'Dinner', starts_at: '20:00' });
+    await add(lee, { trip_id: trip, day: `${YEAR}-12-02`, title: 'Breakfast', starts_at: '08:30' });
+    await add(lee, { trip_id: trip, day: `${YEAR}-12-02`, title: 'Buy souvenirs' });
+    await add(sam, { trip_id: trip, day: `${YEAR}-12-02`, title: 'Lunch', starts_at: '13:00' });
+    expect(await dayList(`${YEAR}-12-02`)).toEqual(['Breakfast', 'Tram 28', 'Lunch', 'Dinner', 'Buy souvenirs']);
   });
 
   it('the person who added it, or the organizer, edits and moves it; others can’t', async () => {
@@ -95,18 +95,18 @@ describe('stops', () => {
     expect(edited.rows[0].updated_by).toBe(maya); // organizer, and the last editor is recorded
 
     await as(db, sam, (q) => q('select public.move_itinerary_item($1, true)', [lunch]));
-    expect(await dayList('2026-12-02')).toEqual(['Breakfast', 'Lunch at Time Out Market', 'Tram 28', 'Dinner', 'Buy souvenirs']);
+    expect(await dayList(`${YEAR}-12-02`)).toEqual(['Breakfast', 'Lunch at Time Out Market', 'Tram 28', 'Dinner', 'Buy souvenirs']);
     await as(db, sam, (q) => q('select public.move_itinerary_item($1, false)', [lunch]));
     await as(db, sam, (q) => q('select public.move_itinerary_item($1, false)', [lunch]));
-    expect(await dayList('2026-12-02')).toEqual(['Breakfast', 'Tram 28', 'Dinner', 'Lunch at Time Out Market', 'Buy souvenirs']);
+    expect(await dayList(`${YEAR}-12-02`)).toEqual(['Breakfast', 'Tram 28', 'Dinner', 'Lunch at Time Out Market', 'Buy souvenirs']);
     await expect(as(db, stranger, (q) => q('select public.move_itinerary_item($1, true)', [lunch]))).rejects.toThrow(/not found/);
   });
 
   it('moving a stop to another day puts it in time order there', async () => {
     const dinner = (await db.query(`select id from public.itinerary_items where title = 'Dinner'`)).rows[0].id;
-    await add(maya, { trip_id: trip, day: '2026-12-03', title: 'Late show', starts_at: '22:00' });
-    await as(db, maya, (q) => q(`update public.itinerary_items set day = '2026-12-03' where id = $1`, [dinner]));
-    expect(await dayList('2026-12-03')).toEqual(['Dinner', 'Late show']);
+    await add(maya, { trip_id: trip, day: `${YEAR}-12-03`, title: 'Late show', starts_at: '22:00' });
+    await as(db, maya, (q) => q(`update public.itinerary_items set day = '${YEAR}-12-03' where id = $1`, [dinner]));
+    expect(await dayList(`${YEAR}-12-03`)).toEqual(['Dinner', 'Late show']);
   });
 
   it('a stop can’t be moved to another trip, and removal is limited', async () => {
@@ -201,7 +201,7 @@ describe('comments', () => {
 describe('when the trip has ended', () => {
   it('the plan is read-only', async () => {
     await as(db, maya, (q) => q('update public.trips set ended_at = now() where id = $1', [trip]));
-    await expect(add(maya, { trip_id: trip, day: '2026-12-04', title: 'Too late' })).rejects.toThrow(/row-level security/);
+    await expect(add(maya, { trip_id: trip, day: `${YEAR}-12-04`, title: 'Too late' })).rejects.toThrow(/row-level security/);
     const tram = (await db.query(`select id from public.itinerary_items where title = 'Tram 28'`)).rows[0].id;
     await expect(as(db, lee, (q) => q(`select public.set_itinerary_rsvp($1, 'maybe')`, [tram]))).rejects.toThrow(/ended/);
     await expect(as(db, sam, (q) => q(`update public.itinerary_items set title = 'x' where id = $1`, [tram]))).rejects.toThrow(/row-level security/);

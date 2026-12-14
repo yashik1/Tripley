@@ -6,7 +6,7 @@
 import type { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { as, createTrip, createUser, startDb } from './helpers';
+import { as, createTrip, createUser, startDb, YEAR } from './helpers';
 
 let db: Client;
 let ana: string, ben: string, cleo: string, lisbon: string, rome: string;
@@ -23,17 +23,17 @@ beforeAll(async () => {
   cleo = await createUser(db, 'Cleo');
   lisbon = await createTrip(db, ana, [ben], 'Lisbon');
   rome = await createTrip(db, cleo, [], 'Rome');
-  await db.query(`update public.trips set starts_on = '2026-12-01', ends_on = '2026-12-04', destination = 'Lisbon, Portugal' where id = $1`, [lisbon]);
-  await db.query(`update public.trips set starts_on = '2027-01-10', ends_on = '2027-01-12' where id = $1`, [rome]);
+  await db.query(`update public.trips set starts_on = '${YEAR}-12-01', ends_on = '${YEAR}-12-04', destination = 'Lisbon, Portugal' where id = $1`, [lisbon]);
+  await db.query(`update public.trips set starts_on = '${YEAR + 1}-01-10', ends_on = '${YEAR + 1}-01-12' where id = $1`, [rome]);
   await as(db, ana, (q) =>
-    q(`insert into public.itinerary_items (trip_id, day, title, starts_at, ends_at, place_name) values ($1, '2026-12-02', 'Oceanário', '10:00', '12:00', 'Oceanário de Lisboa')`, [lisbon]),
+    q(`insert into public.itinerary_items (trip_id, day, title, starts_at, ends_at, place_name) values ($1, '${YEAR}-12-02', 'Oceanário', '10:00', '12:00', 'Oceanário de Lisboa')`, [lisbon]),
   );
-  await as(db, ana, (q) => q(`insert into public.itinerary_items (trip_id, day, title) values ($1, '2026-12-03', 'Free day')`, [lisbon]));
+  await as(db, ana, (q) => q(`insert into public.itinerary_items (trip_id, day, title) values ($1, '${YEAR}-12-03', 'Free day')`, [lisbon]));
   await as(db, ana, (q) =>
-    q(`insert into public.trip_bookings (trip_id, kind, title, reference, start_day, start_time, end_day, end_time, from_place, to_place) values ($1, 'flight', 'TP1350', 'ABC123', '2026-12-01', '08:05', '2026-12-01', '09:10', 'London LHR', 'Lisbon LIS')`, [lisbon]),
+    q(`insert into public.trip_bookings (trip_id, kind, title, reference, start_day, start_time, end_day, end_time, from_place, to_place) values ($1, 'flight', 'TP1350', 'ABC123', '${YEAR}-12-01', '08:05', '${YEAR}-12-01', '09:10', 'London LHR', 'Lisbon LIS')`, [lisbon]),
   );
-  await as(db, ben, (q) => q(`insert into public.trip_bookings (trip_id, kind, title, start_day, private) values ($1, 'stay', 'Ben''s secret hostel', '2026-12-01', true)`, [lisbon]));
-  await as(db, cleo, (q) => q(`insert into public.itinerary_items (trip_id, day, title) values ($1, '2027-01-10', 'Colosseum')`, [rome]));
+  await as(db, ben, (q) => q(`insert into public.trip_bookings (trip_id, kind, title, start_day, private) values ($1, 'stay', 'Ben''s secret hostel', '${YEAR}-12-01', true)`, [lisbon]));
+  await as(db, cleo, (q) => q(`insert into public.itinerary_items (trip_id, day, title) values ($1, '${YEAR + 1}-01-10', 'Colosseum')`, [rome]));
 });
 
 afterAll(async () => {
@@ -57,9 +57,9 @@ describe('calendar links', () => {
   it('signed out, the token alone gets the owner’s trips, stops and bookings', async () => {
     const events = await feed(await link(ana));
     expect(events.map((e) => `${e.kind}:${e.title}`)).toEqual(['trip:Lisbon', 'booking:TP1350', 'stop:Oceanário', 'stop:Free day']);
-    expect(events.find((e) => e.title === 'Oceanário')).toMatchObject({ start_day: '2026-12-02', start_time: '10:00', end_time: '12:00', location: 'Oceanário de Lisboa', trip_name: 'Lisbon' });
+    expect(events.find((e) => e.title === 'Oceanário')).toMatchObject({ start_day: `${YEAR}-12-02`, start_time: '10:00', end_time: '12:00', location: 'Oceanário de Lisboa', trip_name: 'Lisbon' });
     expect(events.find((e) => e.title === 'TP1350')).toMatchObject({ start_time: '08:05', end_time: '09:10', location: 'London LHR → Lisbon LIS', reference: 'ABC123' });
-    expect(events.find((e) => e.kind === 'trip')).toMatchObject({ start_day: '2026-12-01', end_day: '2026-12-04', location: 'Lisbon, Portugal' });
+    expect(events.find((e) => e.kind === 'trip')).toMatchObject({ start_day: `${YEAR}-12-01`, end_day: `${YEAR}-12-04`, location: 'Lisbon, Portugal' });
   });
 
   it('someone’s private booking is only in their own calendar', async () => {

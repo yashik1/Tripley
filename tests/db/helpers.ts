@@ -87,3 +87,10 @@ export async function createTrip(c: Client, organizer: string, members: string[]
 }
 
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * The year sample trips are set in: next year, so they never count as over.
+ * The server stops edits one day after a trip ends, so fixed dates broke
+ * these tests as soon as the dates passed.
+ */
+export const YEAR = new Date().getUTCFullYear() + 1;
