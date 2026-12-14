@@ -149,6 +149,7 @@ const visible = (page, text) => page.locator(`text=${JSON.stringify(text)} >> vi
     await ana.getByTestId('challenge-Find the best view in town').getByTestId('challenge-enter').click();
     await upload(ana, 'post-add-photo');
     await ana.getByTestId('post-body').fill('Miradouro da Senhora do Monte');
+    // Posting waits while the picked photo is still being prepared (the button is disabled until it's in).
     await ana.getByTestId('post-submit').click();
     // Expo Router returns to the previous screen with client-side history; it
     // does not necessarily emit a document load event for Playwright to await.

@@ -6,7 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router, Stack as RouterStack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Pressable, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, View } from 'react-native';
 
 import { FoundNote, PlaceField } from '@/components/PlaceField';
 import { placeEmoji } from '@/components/TripMap.types';
@@ -42,6 +42,8 @@ export default function NewPost() {
   const [found, setFound] = useState<GeoResult | null>(null);
   const near = useSearchNear(id);
   const [busy, setBusy] = useState<string | null>(null);
+  // True while a picked photo is still being prepared: Post waits until it's in.
+  const [picking, setPicking] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const options: { value: Kind; label: string }[] = [
@@ -53,15 +55,19 @@ export default function NewPost() {
 
   const addPhoto = async () => {
     setError(null);
+    setPicking(true);
     try {
       const uri = await pickPhoto(false);
       if (uri) setPhotos((p) => [...p, uri].slice(0, MAX_PHOTOS));
     } catch (e) {
       setError(errorMessage(e));
+    } finally {
+      setPicking(false);
     }
   };
 
   const post = async () => {
+    if (picking) return;
     setError(null);
     if ((kind === 'update' || kind === 'announcement') && !body.trim()) return setError('Write something first.');
     if (kind === 'photos' && photos.length === 0) return setError('Add at least one photo.');
@@ -98,7 +104,7 @@ export default function NewPost() {
   };
 
   return (
-    <Screen footer={<Button title={busy ?? (kind === 'announcement' ? 'Announce' : 'Post')} icon="send" onPress={post} loading={!!busy} testID="post-submit" />}>
+    <Screen footer={<Button title={picking ? 'Adding the photo…' : busy ?? (kind === 'announcement' ? 'Announce' : 'Post')} icon="send" onPress={post} loading={!!busy} disabled={picking} testID="post-submit" />}>
       <RouterStack.Screen options={{ title: params.challenge ? 'Challenge entry' : 'New post' }} />
       <Segmented<Kind> options={options} value={kind} onChange={setKind} />
       <Field
@@ -185,7 +191,16 @@ export default function NewPost() {
                 </Pressable>
               </View>
             ))}
-            {photos.length < MAX_PHOTOS ? (
+            {picking ? (
+              // Tapping stops waiting (in case a browser never says the file dialog was closed).
+              <Pressable
+                onPress={() => setPicking(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Adding the photo. Tap to stop waiting."
+                style={{ width: 92, height: 92, borderRadius: radius.md, backgroundColor: t.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+                <ActivityIndicator color={t.primary} />
+              </Pressable>
+            ) : photos.length < MAX_PHOTOS ? (
               <Pressable
                 onPress={addPhoto}
                 accessibilityRole="button"
