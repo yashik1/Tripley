@@ -16,6 +16,9 @@ const IOS_BUNDLE_ID = process.env.TRIPLEY_BUNDLE_ID || brand.iosBundleId;
 // from the file variable GOOGLE_SERVICES_JSON; locally, a file in the repo
 // root (git-ignored). Without it the app builds, just without Android push.
 const GOOGLE_SERVICES_FILE = process.env.GOOGLE_SERVICES_JSON || (existsSync('./google-services.json') ? './google-services.json' : undefined);
+// The EAS project (README, "Native apps"). Over-the-air updates come from it,
+// so without it they're switched off.
+const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID;
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
@@ -26,6 +29,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   icon: './assets/images/icon.png',
   scheme: brand.scheme,
   userInterfaceStyle: 'automatic',
+  // Over-the-air updates (`eas update`). A phone only takes an update built
+  // for the same native code: the fingerprint changes when a native module or
+  // native setting changes, and then the phones need a new build instead.
+  runtimeVersion: { policy: 'fingerprint' },
+  updates: EAS_PROJECT_ID ? { url: `https://u.expo.dev/${EAS_PROJECT_ID}` } : { enabled: false },
   ios: {
     bundleIdentifier: IOS_BUNDLE_ID,
     supportsTablet: false,
@@ -130,6 +138,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   extra: {
     appDomain: APP_DOMAIN,
-    eas: process.env.EAS_PROJECT_ID ? { projectId: process.env.EAS_PROJECT_ID } : undefined,
+    eas: EAS_PROJECT_ID ? { projectId: EAS_PROJECT_ID } : undefined,
   },
 });

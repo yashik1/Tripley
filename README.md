@@ -181,7 +181,7 @@ In the Supabase dashboard:
 | `EXPO_PUBLIC_MAP_STYLE_URL` | Optional; defaults to OpenFreeMap |
 | `EXPO_PUBLIC_REVENUECAT_IOS_KEY` / `_ANDROID_KEY` / `_WEB_KEY` | RevenueCat public SDK keys |
 | `TRIPLEY_BUNDLE_ID` | Overrides the app id from `brand.json` (`app.tripley` today) for one build |
-| `EAS_PROJECT_ID` | From `npx eas-cli init` (needed for push notifications) |
+| `EAS_PROJECT_ID` | From `npx eas-cli init` (needed for push notifications and phone updates) |
 
 ### 4. Run it
 
@@ -339,6 +339,13 @@ Accounts were checked the same way after they launched (21 of 21 passed): signin
 2. `npx eas-cli@latest build --profile development --platform all` and install the builds on a real iPhone and Android phone.
 3. Check on each: sign-in, the live map with the app closed (background location), notifications, photo upload, the date and time pickers, deleting an account.
 4. Store builds: `--profile production`, then `npx eas-cli@latest submit`. Apple needs a paid developer account; Google Play a developer account.
+5. Phone updates without a new build. Each build listens on its profile's channel (`development`, `preview` or `production`). Once a phone has a build that includes `expo-updates`, publish JavaScript and design changes to it with, for example:
+
+   ```bash
+   npx eas-cli@latest update --channel preview --environment preview --message "What changed"
+   ```
+
+   The app downloads the update when it opens and shows it the next time it opens. An update only reaches builds with the same native code (`runtimeVersion` uses the fingerprint policy): after a new native module or a native setting change, the phones need a new build instead.
 
 ```bash
 npm test                 # split engine, balances, currency, pay links (Vitest)
