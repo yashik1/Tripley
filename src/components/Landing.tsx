@@ -1,19 +1,18 @@
 import { Link, router, useLocalSearchParams } from 'expo-router';
 import { useRef, type ComponentRef, type ReactNode } from 'react';
-import { Image } from 'expo-image';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, useWindowDimensions, View, type TextStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FONT } from '@/fonts';
 import { hasAuth } from '@/lib/auth-methods';
+import { paperOf, STEP_STICKERS, STICKERS } from '@/lib/landing-colours';
 import { useAuth } from '@/providers/AuthProvider';
-import { daylightScheme } from '@/lib/sun';
-import { buildTheme, radius, space, tints, useTheme, useThemePrefs } from '@/theme';
+import { radius, space, tints, useTheme } from '@/theme';
 import { Brand } from './AuthLayout';
 import { Icon, type IconName } from './Icon';
+import { PaperDots, PostcardCollage, SceneAmalfi, SceneKyoto, SceneLisbon } from './LandingArt';
 import { LegalLinks } from './Legal';
-import { MapArt, useNow } from './TripHero';
-import { Banner, Button, Glass, Row, Stack, Text } from './ui';
+import { Banner, Button, Row, Stack, Text } from './ui';
 
 const FEATURES: { icon: IconName; title: string; body: string }[] = [
   { icon: 'location', title: 'Your crew, on the map', body: 'See where everyone’s at while the trip’s on. Sharing is always your call, and you can pause it any time.' },
@@ -28,9 +27,9 @@ const FEATURES: { icon: IconName; title: string; body: string }[] = [
 ];
 
 const DESTINATIONS = [
-  { name: 'Lisbon', note: 'Colourful streets & late nights', image: 'https://images.unsplash.com/photo-1555881400-74d7aca5b8e5?w=900&q=85' },
-  { name: 'Kyoto', note: 'Quiet mornings & hidden lanes', image: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=900&q=85' },
-  { name: 'Amalfi Coast', note: 'Sea air & spontaneous stops', image: 'https://images.unsplash.com/photo-1533587851505-d119e13fa0d7?w=900&q=85' },
+  { name: 'Lisbon', note: 'Colourful streets & late nights', tag: 'City break', Scene: SceneLisbon },
+  { name: 'Kyoto', note: 'Quiet mornings & hidden lanes', tag: 'Slow travel', Scene: SceneKyoto },
+  { name: 'Amalfi Coast', note: 'Sea air & spontaneous stops', tag: 'Road trip', Scene: SceneAmalfi },
 ];
 
 const STEPS = [
@@ -41,17 +40,18 @@ const STEPS = [
 
 function Section({ children, alt }: { children: ReactNode; alt?: boolean }) {
   const t = useTheme();
-  return <View style={{ backgroundColor: alt ? t.surface : t.bg, paddingVertical: 54, paddingHorizontal: space.lg }}><View style={styles.container}>{children}</View></View>;
+  return <View style={{ backgroundColor: alt ? t.surface : paperOf(t).bg, paddingVertical: 54, paddingHorizontal: space.lg }}><View style={styles.container}>{children}</View></View>;
 }
 
-/** A small label above a heading, in the mono face. */
+/** A small label above a heading, in coral. */
 function Eyebrow({ children }: { children: ReactNode }) {
   const t = useTheme();
-  return <Text color={t.primary} style={{ fontWeight: '600', fontSize: 15 }}>{children}</Text>;
+  return <Text color={t.coralText} style={{ fontWeight: '600', fontSize: 15 }}>{children}</Text>;
 }
 
 export function Landing() {
   const t = useTheme();
+  const paper = paperOf(t);
   const { session } = useAuth();
   const { deleted } = useLocalSearchParams<{ deleted?: string }>();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -63,47 +63,46 @@ export function Landing() {
   const signUp = () => router.push(accounts ? '/sign-up' : '/sign-in');
   const logIn = () => router.push('/sign-in');
   const myTrips = () => router.dismissTo('/');
-  const now = useNow();
-  const { palette } = useThemePrefs();
-  // The panel over the map is lit like the map: light by day, dark at night.
-  const mapTheme = buildTheme(daylightScheme(now, null), palette);
-  const headline = { fontFamily: FONT.sans, fontSize: wide ? 58 : 42, lineHeight: wide ? 62 : 47, fontWeight: '600', letterSpacing: -2 } as const;
+  const headline = { fontFamily: FONT.sans, fontSize: wide ? 58 : 42, lineHeight: wide ? 64 : 48, fontWeight: '600', letterSpacing: -2 } as const;
+  // The postcards take about half the row on wide screens and the full width on phones.
+  const inner = Math.min(width - space.lg * 2, 1160);
+  const collage = Math.round(wide ? Math.min(600, inner * 0.52) : Math.min(600, inner));
+  // A hand-drawn coral squiggle under "together." (a wavy underline on the web; a plain one on phones).
+  const squiggle = (Platform.OS === 'web'
+    ? { textDecorationLine: 'underline', textDecorationStyle: 'wavy', textDecorationColor: t.coral, textDecorationThickness: '4px', textUnderlineOffset: wide ? '14px' : '10px' }
+    : { textDecorationLine: 'underline', textDecorationColor: t.coral }) as unknown as TextStyle;
 
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: t.bg }}>
+    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: paper.bg }}>
       <ScrollView ref={scroll} contentContainerStyle={{ flexGrow: 1 }}>
-        <View style={{ paddingHorizontal: space.lg, paddingVertical: 14, backgroundColor: t.bg }}>
-          <Row style={[styles.container, { justifyContent: 'space-between', alignItems: 'center' }]}>
-            <Brand onPress={() => scroll.current?.scrollTo({ y: 0, animated: true })} />
-            {signedIn ? <Button title="My trips" icon="trip" small onPress={myTrips} testID="nav-trips" /> : <Row gap={space.sm}><Button title="Log in" kind="secondary" small onPress={logIn} testID="nav-login" />{accounts ? <Button title="Join Tripley" small onPress={signUp} testID="nav-signup" /> : null}</Row>}
-          </Row>
-        </View>
+        {/* Warm paper with a dot grid behind the header and the hero. */}
+        <View style={{ backgroundColor: paper.bg, overflow: 'hidden' }}>
+          <PaperDots color={paper.dot} id="landing-hero-dots" />
+          <View style={{ paddingHorizontal: space.lg, paddingVertical: 14 }}>
+            <Row style={[styles.container, { justifyContent: 'space-between', alignItems: 'center' }]}>
+              <Brand onPress={() => scroll.current?.scrollTo({ y: 0, animated: true })} />
+              {signedIn ? <Button title="My trips" icon="trip" small onPress={myTrips} testID="nav-trips" /> : <Row gap={space.sm}><Button title="Log in" kind="secondary" small onPress={logIn} testID="nav-login" />{accounts ? <Button title="Join Tripley" small onPress={signUp} testID="nav-signup" /> : null}</Row>}
+            </Row>
+          </View>
 
-        {deleted === '1' && !signedIn ? <View style={{ paddingHorizontal: space.lg, paddingTop: space.lg }}><View style={styles.container} testID="account-deleted"><Banner tone="success" title="Your account was deleted" icon="check">Your sign-in details, posts and photos are gone. Thanks for travelling with Tripley.</Banner></View></View> : null}
+          {deleted === '1' && !signedIn ? <View style={{ paddingHorizontal: space.lg, paddingTop: space.lg }}><View style={styles.container} testID="account-deleted"><Banner tone="success" title="Your account was deleted" icon="check">Your sign-in details, posts and photos are gone. Thanks for travelling with Tripley.</Banner></View></View> : null}
 
-        <Section>
-          <View style={[styles.hero, { flexDirection: wide ? 'row' : 'column', backgroundColor: t.surface, borderColor: t.border }]}>
-            {/* Side by side on wide screens; stacked on phones, where the text takes the height it needs. */}
-            <View style={[{ flexShrink: 0, padding: wide ? 38 : 25, justifyContent: 'center', gap: 18 }, wide && { flex: 1 }]}>
-              <Eyebrow>Group trips, minus the chaos</Eyebrow>
-              <Text style={[headline, { color: t.text }]}>Good trips are better <Text style={[headline, { color: t.primary }]}>together.</Text></Text>
-              <Text muted style={{ fontSize: 17, lineHeight: 26 }}>From the first “where should we go?” to the last “send me that photo!” Make the plan, round up your people and go.</Text>
-              <Row gap={space.sm} style={{ flexWrap: 'wrap', marginTop: 4 }}>
-                {signedIn ? <><Button title="Explore my trips" onPress={myTrips} testID="hero-trips" /><Button title="Start a trip" kind="secondary" onPress={() => router.push('/trips/new')} /></> : <><Button title={accounts ? 'Start exploring — it’s free' : 'Get started'} onPress={signUp} testID="hero-signup" /><Button title="I’ve got an account" kind="secondary" onPress={logIn} testID="hero-login" /></>}
-              </Row>
-              <Text variant="caption" faint>Free to start. Zero spreadsheets required.</Text>
-            </View>
-            {/* The streets, lit like it is outside right now (this device's clock). */}
-            <View style={[styles.heroImageWrap, { minHeight: wide ? 480 : 310 }]}>
-              <MapArt seed="tripley-landing" now={now} place={null} route={mapTheme.primary} />
-              <Glass theme={mapTheme} style={styles.photoLabel}>
-                <Text variant="caption" color={mapTheme.textMuted} style={{ fontWeight: '600', fontSize: 13 }}>Less planning chaos</Text>
-                <Text style={{ fontFamily: FONT.sans, color: mapTheme.text, fontSize: 26, fontWeight: '600', lineHeight: 31, letterSpacing: -0.6 }}>More “remember when?”</Text>
-                <Text color={mapTheme.textMuted} style={{ fontSize: 14 }}>One shared space for the whole adventure.</Text>
-              </Glass>
+          <View style={{ paddingHorizontal: space.lg, paddingTop: wide ? 36 : 20, paddingBottom: wide ? 72 : 44 }}>
+            {/* Side by side on wide screens; stacked on phones, text first. */}
+            <View style={[styles.container, { flexDirection: wide ? 'row' : 'column', alignItems: 'center', gap: wide ? 48 : 32 }]}>
+              <View style={[{ gap: 18, alignSelf: 'stretch', justifyContent: 'center' }, wide && { flex: 1 }]}>
+                <Eyebrow>Group trips, minus the chaos</Eyebrow>
+                <Text style={[headline, { color: t.text }]}>Good trips are better <Text style={[headline, squiggle, { color: t.primary }]}>together.</Text></Text>
+                <Text muted style={{ fontSize: 17, lineHeight: 26, maxWidth: 520 }}>From the first “where should we go?” to the last “send me that photo!” Make the plan, round up your people and go.</Text>
+                <Row gap={space.sm} style={{ flexWrap: 'wrap', marginTop: 4 }}>
+                  {signedIn ? <><Button title="Explore my trips" onPress={myTrips} testID="hero-trips" /><Button title="Start a trip" kind="secondary" onPress={() => router.push('/trips/new')} /></> : <><Button title={accounts ? 'Start exploring — it’s free' : 'Get started'} onPress={signUp} testID="hero-signup" /><Button title="I’ve got an account" kind="secondary" onPress={logIn} testID="hero-login" /></>}
+                </Row>
+                <Text variant="caption" faint>Free to start. Zero spreadsheets required.</Text>
+              </View>
+              <PostcardCollage width={collage} />
             </View>
           </View>
-        </Section>
+        </View>
 
         <Section alt>
           <View style={{ gap: 10, marginBottom: 24 }}>
@@ -111,16 +110,25 @@ export function Landing() {
             <Text variant="title" style={{ fontSize: 34, letterSpacing: -1 }}>Where could your crew go?</Text>
             <Text muted style={{ fontSize: 16 }}>Fuel for the group chat.</Text>
           </View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
-            {DESTINATIONS.map((d, i) => <View key={d.name} style={{ flex: 1, minWidth: width < 650 ? '100%' : 190, height: 245, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: t.surfaceAlt }}>
-              <Image source={{ uri: d.image }} contentFit="cover" style={StyleSheet.absoluteFill} transition={250} />
-              <View style={styles.destinationShade} />
-              <View style={{ position: 'absolute', left: 18, right: 18, bottom: 18, gap: 4 }}>
-                <Text style={{ fontFamily: FONT.sans, color: '#FFFFFF', fontSize: 25, fontWeight: '600', letterSpacing: -0.5 }}>{d.name}</Text>
-                <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: 13 }}>{d.note}</Text>
-              </View>
-              <View style={styles.destinationNumber}><Text style={{ fontFamily: FONT.mono, color: '#F2F5F7', fontWeight: '600', fontSize: 12 }}>0{i + 1}</Text></View>
-            </View>)}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
+            {DESTINATIONS.map(({ name, note, tag, Scene }, i) => {
+              const tint = tints(t)[i + 1];
+              return (
+                <View key={name} style={{ flex: 1, minWidth: width < 650 ? '100%' : 190, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: t.surface, borderWidth: 1, borderColor: t.border, boxShadow: t.shadow }}>
+                  <View style={{ height: 190 }}>
+                    <Scene id={`dest-${i}`} />
+                    <View style={styles.destinationNumber}><Text style={{ fontFamily: FONT.mono, color: STICKERS.number.fg, fontWeight: '600', fontSize: 12 }}>0{i + 1}</Text></View>
+                  </View>
+                  <View style={{ padding: 18, gap: 4 }}>
+                    <Text style={{ fontFamily: FONT.sans, color: t.text, fontSize: 22, fontWeight: '600', letterSpacing: -0.4 }}>{name}</Text>
+                    <Text muted style={{ fontSize: 14 }}>{note}</Text>
+                    <View style={{ alignSelf: 'flex-start', marginTop: 8, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: tint.soft }}>
+                      <Text style={{ color: tint.fg, fontWeight: '600', fontSize: 12 }}>{tag}</Text>
+                    </View>
+                  </View>
+                </View>
+              );
+            })}
           </View>
         </Section>
 
@@ -132,7 +140,17 @@ export function Landing() {
               <Text muted style={{ fontSize: 16, lineHeight: 25 }}>No more scattered screenshots, mystery payments or “wait, what time are we leaving?” Keep the details together so you can focus on being there.</Text>
             </View>
             <View style={{ flex: 1.2, flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-              {['Shared plans & maps', 'Group votes & decisions', 'Bookings & documents', 'Live location by choice', 'Expenses & settle-ups', 'Albums & trip memories'].map((label, i) => <View key={label} style={{ width: '48%', minHeight: 82, padding: 14, borderRadius: 16, backgroundColor: t.surface, borderWidth: 1, borderColor: t.border, justifyContent: 'space-between' }}><Icon name={(['location', 'pin', 'link', 'navigate', 'balances', 'trip'] as IconName[])[i]} color={t.primary} size={20} /><Text style={{ fontWeight: '600', color: t.text }}>{label}</Text></View>)}
+              {['Shared plans & maps', 'Group votes & decisions', 'Bookings & documents', 'Live location by choice', 'Expenses & settle-ups', 'Albums & trip memories'].map((label, i) => {
+                const tint = tints(t)[i % 4];
+                return (
+                  <View key={label} style={{ width: '48%', minHeight: 92, padding: 14, borderRadius: 16, backgroundColor: t.surface, borderWidth: 1, borderColor: paper.line, justifyContent: 'space-between', gap: 10 }}>
+                    <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: tint.soft, alignItems: 'center', justifyContent: 'center' }}>
+                      <Icon name={(['location', 'pin', 'link', 'navigate', 'balances', 'trip'] as IconName[])[i]} color={tint.fg} size={19} />
+                    </View>
+                    <Text style={{ fontWeight: '600', color: t.text }}>{label}</Text>
+                  </View>
+                );
+              })}
             </View>
           </View>
         </Section>
@@ -145,7 +163,7 @@ export function Landing() {
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -7 }}>
             {FEATURES.map((f, i) => <View key={f.title} style={{ width: `${100 / cols}%`, padding: 7 }}>
-              <View style={{ flex: 1, minHeight: 190, backgroundColor: t.bg, borderRadius: 18, padding: 19, gap: 12, borderWidth: 1, borderColor: t.border }}>
+              <View style={{ flex: 1, minHeight: 190, backgroundColor: paper.bg, borderRadius: 18, padding: 19, gap: 12, borderWidth: 1, borderColor: paper.line }}>
                 <View style={{ width: 43, height: 43, borderRadius: 14, backgroundColor: tints(t)[i % 4].soft, alignItems: 'center', justifyContent: 'center' }}><Icon name={f.icon} size={21} color={tints(t)[i % 4].fg} /></View>
                 <Text variant="heading">{f.title}</Text>
                 <Text muted>{f.body}</Text>
@@ -160,8 +178,10 @@ export function Landing() {
             <Text variant="title" style={{ fontSize: 34, letterSpacing: -1 }}>From “what if?” to “we did that.”</Text>
           </View>
           <View style={{ flexDirection: wide ? 'row' : 'column', gap: 14 }}>
-            {STEPS.map((s, i) => <View key={s.title} style={{ flex: 1, padding: 21, borderRadius: 18, backgroundColor: t.surface, borderWidth: 1, borderColor: t.border, gap: 12 }}>
-              <Text style={{ color: t.primary, fontWeight: '600', fontSize: 15 }}>Step {i + 1}</Text>
+            {STEPS.map((s, i) => <View key={s.title} style={{ flex: 1, padding: 21, borderRadius: 18, backgroundColor: t.surface, borderWidth: 1, borderColor: paper.line, gap: 12 }}>
+              <View style={{ alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999, backgroundColor: STEP_STICKERS[i].bg, transform: [{ rotate: STEP_STICKERS[i].rotate }], boxShadow: '0px 4px 12px rgba(14,19,24,0.12)' }}>
+                <Text style={{ color: STEP_STICKERS[i].fg, fontWeight: '700', fontSize: 14 }}>Step {i + 1}</Text>
+              </View>
               <Text variant="heading" style={{ fontSize: 20 }}>{s.title}</Text>
               <Text muted>{s.body}</Text>
             </View>)}
@@ -194,9 +214,5 @@ export function Landing() {
 
 const styles = StyleSheet.create({
   container: { width: '100%', maxWidth: 1160, alignSelf: 'center' },
-  hero: { width: '100%', maxWidth: 1160, alignSelf: 'center', overflow: 'hidden', borderRadius: radius.lg, borderWidth: 1 },
-  heroImageWrap: { flex: 1, minWidth: 0, overflow: 'hidden', position: 'relative', justifyContent: 'flex-end' },
-  photoLabel: { position: 'absolute', left: 16, right: 16, bottom: 16, gap: 6 },
-  destinationShade: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(7,18,27,0.12)' },
-  destinationNumber: { position: 'absolute', top: 14, left: 14, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: 'rgba(30,41,70,0.8)' },
+  destinationNumber: { position: 'absolute', top: 14, left: 14, borderRadius: 7, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: STICKERS.number.bg },
 });
