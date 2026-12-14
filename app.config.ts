@@ -16,14 +16,17 @@ const IOS_BUNDLE_ID = process.env.TRIPLEY_BUNDLE_ID || brand.iosBundleId;
 // from the file variable GOOGLE_SERVICES_JSON; locally, a file in the repo
 // root (git-ignored). Without it the app builds, just without Android push.
 const GOOGLE_SERVICES_FILE = process.env.GOOGLE_SERVICES_JSON || (existsSync('./google-services.json') ? './google-services.json' : undefined);
-// The EAS project (README, "Native apps"). Over-the-air updates come from it,
-// so without it they're switched off.
-const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID;
+// The Expo (EAS) project that phone builds and updates belong to:
+// @yashik1/claude-tirpley on expo.dev (README, "Native apps"). EAS checks that
+// the slug here matches that project's, so it's set apart from brand.slug,
+// which names downloads. Set both variables to build under another project.
+const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID || '778d81a4-7815-422e-9481-3afbac90e8c3';
+const EAS_PROJECT_SLUG = process.env.EAS_PROJECT_SLUG || 'claude-tirpley';
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: APP_NAME,
-  slug: brand.slug,
+  slug: EAS_PROJECT_SLUG,
   version: '1.0.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
@@ -33,7 +36,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   // for the same native code: the fingerprint changes when a native module or
   // native setting changes, and then the phones need a new build instead.
   runtimeVersion: { policy: 'fingerprint' },
-  updates: EAS_PROJECT_ID ? { url: `https://u.expo.dev/${EAS_PROJECT_ID}` } : { enabled: false },
+  updates: { url: `https://u.expo.dev/${EAS_PROJECT_ID}` },
   ios: {
     bundleIdentifier: IOS_BUNDLE_ID,
     supportsTablet: false,
@@ -138,6 +141,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   extra: {
     appDomain: APP_DOMAIN,
-    eas: EAS_PROJECT_ID ? { projectId: EAS_PROJECT_ID } : undefined,
+    eas: { projectId: EAS_PROJECT_ID },
   },
 });

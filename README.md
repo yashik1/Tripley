@@ -181,7 +181,7 @@ In the Supabase dashboard:
 | `EXPO_PUBLIC_MAP_STYLE_URL` | Optional; defaults to OpenFreeMap |
 | `EXPO_PUBLIC_REVENUECAT_IOS_KEY` / `_ANDROID_KEY` / `_WEB_KEY` | RevenueCat public SDK keys |
 | `TRIPLEY_BUNDLE_ID` | Overrides the app id from `brand.json` (`app.tripley` today) for one build |
-| `EAS_PROJECT_ID` | From `npx eas-cli init` (needed for push notifications and phone updates) |
+| `EAS_PROJECT_ID`, `EAS_PROJECT_SLUG` | The Expo project for phone builds, updates and push. Default: `@yashik1/claude-tirpley` (set in `app.config.ts`); set both to use another project |
 
 ### 4. Run it
 
@@ -335,7 +335,7 @@ Accounts were checked the same way after they launched (21 of 21 passed): signin
 
 **Native apps.** CI proves the app's code bundles for iPhone and Android and that the native projects generate, but not that they compile, install or run. That needs EAS and your accounts:
 
-1. `npx eas-cli@latest login`, then `npx eas-cli@latest init` (sets the project id; put it in `EAS_PROJECT_ID`).
+1. `npx eas-cli@latest login`. The app is linked to the Expo project `@yashik1/claude-tirpley` in `app.config.ts`. Its preview environment on expo.dev needs the same `EXPO_PUBLIC_*` values as the Railway `web` service.
 2. `npx eas-cli@latest build --profile development --platform all` and install the builds on a real iPhone and Android phone.
 3. Check on each: sign-in, the live map with the app closed (background location), notifications, photo upload, the date and time pickers, deleting an account.
 4. Store builds: `--profile production`, then `npx eas-cli@latest submit`. Apple needs a paid developer account; Google Play a developer account.
