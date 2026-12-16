@@ -6,7 +6,7 @@
  * screen readers (the text beside it says the same thing).
  */
 import type { ReactNode } from 'react';
-import { Platform, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, Line, LinearGradient, Path, Polygon, Rect, Stop } from 'react-native-svg';
 
 import { FONT } from '@/fonts';
@@ -206,16 +206,6 @@ export function PostcardCollage({ width, testID = 'postcards' }: { width: number
 }
 
 // ------------------------------------------------------------------ shared pieces
-
-/**
- * A hand-drawn coral squiggle under a word: a wavy underline on the web, a
- * plain one on phones (they don't draw wavy lines).
- */
-export function squiggle(color: string, offset: number, thickness = 4): TextStyle {
-  return (Platform.OS === 'web'
-    ? { textDecorationLine: 'underline', textDecorationStyle: 'wavy', textDecorationColor: color, textDecorationThickness: `${thickness}px`, textUnderlineOffset: `${offset}px` }
-    : { textDecorationLine: 'underline', textDecorationColor: color }) as unknown as TextStyle;
-}
 
 /** A slight tilt for the i-th sticker in a row, so they look stuck on by hand. */
 export const stickerTilt = (i: number) => [-2, 1.5, -1, 2, -1.5][i % 5];

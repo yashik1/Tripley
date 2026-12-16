@@ -14,7 +14,7 @@ import { Pressable, RefreshControl, View } from 'react-native';
 import { Brand } from '@/components/AuthLayout';
 import { Icon, type IconName } from '@/components/Icon';
 import { PaperDots } from '@/components/Paper';
-import { PostcardCollage, PrintFrame, squiggle, Stamp, StickerChip, stickerTilt } from '@/components/PostcardArt';
+import { PostcardCollage, PrintFrame, Stamp, StickerChip, stickerTilt } from '@/components/PostcardArt';
 import { AvatarStack, Postcard, ProgressBar, QuickAction, Skeleton, StatusPill, TripCover } from '@/components/Travel';
 import { cityOf, TripHero } from '@/components/TripHero';
 import { FONT } from '@/fonts';
@@ -130,9 +130,8 @@ export function Dashboard() {
           </Pressable>
           <View style={{ flex: 1 }}>
             <Text variant="caption" color={t.coralText} style={{ fontWeight: '600' }}>{greeting(new Date().getHours())}</Text>
-            {/* Room below the line so the squiggle under the name isn't cut off. */}
-            <Text variant="title" numberOfLines={1} style={{ fontSize: 26, lineHeight: 32, paddingBottom: 6 }}>
-              Hey <Text variant="title" style={[{ fontSize: 26, lineHeight: 32 }, squiggle(t.coral, 6, 3)]}>{name}</Text>!
+            <Text variant="title" numberOfLines={1} style={{ fontSize: 26, lineHeight: 32 }}>
+              Hey <Text variant="title" color={t.primary} style={{ fontSize: 26, lineHeight: 32 }}>{name}</Text>!
             </Text>
           </View>
           <Pressable
@@ -477,8 +476,8 @@ function Onboarding() {
       </View>
       <View style={{ padding: space.lg, gap: space.lg }}>
         <View style={{ gap: 4 }}>
-          <Text variant="title" style={{ fontSize: 24, lineHeight: 30, paddingBottom: 4 }}>
-            Your first <Text variant="title" style={[{ fontSize: 24, lineHeight: 30 }, squiggle(t.coral, 6, 3)]}>adventure</Text> starts here
+          <Text variant="title" style={{ fontSize: 24, lineHeight: 30 }}>
+            Your first <Text variant="title" color={t.primary} style={{ fontSize: 24, lineHeight: 30 }}>adventure</Text> starts here
           </Text>
           <Text muted>Plans, maps, votes and money in one place. Goodbye, 300-message group chat.</Text>
         </View>
