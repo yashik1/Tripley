@@ -9,7 +9,8 @@ What changed, newest first. Details are in each commit; the plan is in `IMPLEMEN
 - The "Why Spasso" page moved to `/why-spasso`; `/why-tripley` sends people there.
 - Shared trip pictures download as `spasso-story.jpg` / `spasso-square.jpg`.
 - The database's own messages (the stale-location reminder, the referral month of Pro, the Trip Fun Pro message, the admin page errors) say Spasso (`20261226000000_spasso_name.sql`).
-- Unchanged on purpose: the Android package and iOS bundle id (`app.tripley`), the link scheme, storage keys on people's phones, and the Railway project names.
+- The Android package and iOS bundle id are now `app.spasso`. On a phone it's a new app: install the Spasso build and remove the old Tripley one.
+- Unchanged on purpose: the link scheme, storage keys on people's phones, and the Railway project names.
 
 ## 3 December 2026: ask about this trip
 

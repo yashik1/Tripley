@@ -338,7 +338,7 @@ max_frequency = "5s"
 # `twitter`, `x`, `slack_oidc`, `spotify`, `workos`, `zoom`.
 [auth.external.apple]
 enabled = false
-# Comma-separated: your Services ID (web) and the iOS bundle id (native), e.g. "app.tripley.web,app.tripley"
+# Comma-separated: your Services ID (web) and the iOS bundle id (native), e.g. "app.spasso.web,app.spasso"
 client_id = "env(APPLE_CLIENT_IDS)"
 # DO NOT commit your OAuth provider secret to git. Use environment variable substitution instead:
 secret = "env(SUPABASE_AUTH_EXTERNAL_APPLE_SECRET)"

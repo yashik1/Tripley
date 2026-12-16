@@ -4,7 +4,7 @@ A personal Play developer account created after November 2023 must run a closed 
 
 ## Before the first upload (can't be changed later)
 
-1. **Pick the final name and app id.** The Android package (`brand.json` → `androidPackage`, today `app.tripley`) is fixed forever once uploaded. If the app will be renamed, rename first: `node scripts/rename.cjs --name <Name> --domain <domain> --package <com.example.app>` (see README, "Renaming the app").
+1. **Pick the final name and app id.** The Android package (`brand.json` → `androidPackage`, today `app.spasso`) is fixed forever once uploaded. If the app will be renamed, rename first: `node scripts/rename.cjs --name <Name> --domain <domain> --package <com.example.app>` (see README, "Renaming the app").
 2. **Expo project:** `npx eas-cli@latest init` links the app to an EAS project (adds `extra.eas.projectId`).
 
 ## Build and upload

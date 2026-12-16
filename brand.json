@@ -2,8 +2,8 @@
   "name": "Spasso",
   "slug": "spasso",
   "scheme": "tripley",
-  "androidPackage": "app.tripley",
-  "iosBundleId": "app.tripley",
+  "androidPackage": "app.spasso",
+  "iosBundleId": "app.spasso",
   "domain": "tripley.app",
   "tagline": "Where group plans turn into easy memories"
 }

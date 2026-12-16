@@ -164,7 +164,7 @@ In the Supabase dashboard:
    - **Phone:** enable, SMS provider **Twilio Verify** (Account SID, Auth Token, Verify Service SID).
    - **Email:** enable. In **Email Templates → Magic Link**, include `{{ .Token }}` so people get a 6-digit code.
    - **Google:** client ID + secret from Google Cloud.
-   - **Apple:** Services ID (web) and your bundle ID `app.tripley` (native) as client IDs, plus the secret key.
+   - **Apple:** Services ID (web) and your bundle ID `app.spasso` (native) as client IDs, plus the secret key.
    - Turn on **manual identity linking** if you want people to add email/Google to a phone account.
 2. **Authentication → URL configuration:** Site URL `https://YOUR_DOMAIN`, redirect URLs `tripley://**` and `https://YOUR_DOMAIN/**`.
 3. **Push notifications:** nothing to set up in the dashboard. A trigger (migration `20261207000000_push_delivery.sql`) asks `send-push` for each new notification through `pg_net`, at the address in `PUSH_FUNCTION_URL` (set on the service that runs the migrations; see "Push notifications" below). A dashboard webhook with `x-webhook-secret: <PUSH_WEBHOOK_SECRET>` still works instead.
@@ -180,7 +180,7 @@ In the Supabase dashboard:
 | `EXPO_PUBLIC_APP_DOMAIN` | Your domain, e.g. `tripley.app` (invite links: `https://<domain>/join/<code>`) |
 | `EXPO_PUBLIC_MAP_STYLE_URL` | Optional; defaults to OpenFreeMap |
 | `EXPO_PUBLIC_REVENUECAT_IOS_KEY` / `_ANDROID_KEY` / `_WEB_KEY` | RevenueCat public SDK keys |
-| `TRIPLEY_BUNDLE_ID` | Overrides the app id from `brand.json` (`app.tripley` today) for one build |
+| `TRIPLEY_BUNDLE_ID` | Overrides the app id from `brand.json` (`app.spasso` today) for one build |
 | `EAS_PROJECT_ID`, `EAS_PROJECT_SLUG` | The Expo project for phone builds, updates and push. Default: `@yashik1/claude-tirpley` (set in `app.config.ts`); set both to use another project |
 
 ### 4. Run it
