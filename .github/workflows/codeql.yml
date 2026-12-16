@@ -1,6 +1,8 @@
 # Static analysis of the app, web server, scripts and edge functions
 # (JavaScript and TypeScript) with GitHub CodeQL. Results appear under the
-# repository's Security → Code scanning. Free for public repositories.
+# repository's Security → Code scanning. Free for public repositories; a
+# private one needs GitHub Advanced Security, so analysis is skipped while the
+# repository is private (the upload would fail) and runs again if it's public.
 name: CodeQL
 
 on:
@@ -15,8 +17,26 @@ permissions:
   contents: read
 
 jobs:
+  # Asked of the API: scheduled runs don't carry the repository in the event.
+  visibility:
+    name: Repository visibility
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      private: ${{ steps.check.outputs.private }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          private=$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)
+          echo "private=$private" >> "$GITHUB_OUTPUT"
+          if [ "$private" = true ]; then echo "::notice::Private repository: CodeQL needs GitHub Advanced Security here, so it's skipped."; fi
+
   analyze:
     name: Analyze (JavaScript and TypeScript)
+    needs: visibility
+    if: ${{ needs.visibility.outputs.private == 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
