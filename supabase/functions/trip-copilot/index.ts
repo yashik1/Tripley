@@ -3,7 +3,7 @@
 // POST { trip_id: "<uuid>", request_id: "<uuid>", question: "What's left to book?" }
 // with the user's Authorization header. Reads the trip as the user (so only
 // what they may see, and only the fields listed in _shared/trip-copilot.ts),
-// reserves one AI request from the monthly allowance, asks the AI (Tripley's
+// reserves one AI request from the monthly allowance, asks the AI (Spasso's
 // own Ollama model by default, see _shared/ai.ts) for a short answer and at
 // most five suggested stops as structured JSON, and returns { answer,
 // scans_left }. A slow answer replies 202 { status: "working" } and finishes

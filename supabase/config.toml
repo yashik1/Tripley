@@ -263,7 +263,7 @@ enabled = true
 # If enabled, users need to confirm their phone number before signing in.
 enable_confirmations = false
 # Template for sending OTP to users
-template = "Your Tripley code is {{ .Code }}"
+template = "Your Spasso code is {{ .Code }}"
 # Controls the minimum amount of time that must pass before sending another sms otp.
 max_frequency = "60s"
 
@@ -290,7 +290,7 @@ max_frequency = "60s"
 # uri = "pg-functions://<database>/<schema>/<hook_name>"
 
 # Configure one of the supported SMS providers: `twilio`, `twilio_verify`, `messagebird`, `textlocal`, `vonage`.
-# Tripley uses Twilio Verify (handles SMS sender registration in most countries).
+# Spasso uses Twilio Verify (handles SMS sender registration in most countries).
 [auth.sms.twilio_verify]
 enabled = true
 account_sid = "env(TWILIO_ACCOUNT_SID)"
@@ -433,7 +433,7 @@ enabled = true
 # and column/key alignment. Set to "null" to emit raw, unformatted SQL.
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}"
 
-# --- Tripley edge functions ---------------------------------------------------
+# --- Spasso edge functions ---------------------------------------------------
 # scan-receipt is called by signed-in users (JWT checked by the platform).
 [functions.scan-receipt]
 verify_jwt = true

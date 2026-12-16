@@ -257,6 +257,6 @@ describe('plan drafts', () => {
   it('needs Pro', async () => {
     const res = await handlePlanDraft(post({ trip_id: TRIP, request_id: REQ }), deps({ reserve: async () => ({ status: 'pro_required' }) }));
     expect(res.status).toBe(402);
-    expect((await res.json()).error.message).toBe('AI plan drafts are part of Tripley Pro.');
+    expect((await res.json()).error.message).toBe('AI plan drafts are part of Spasso Pro.');
   });
 });

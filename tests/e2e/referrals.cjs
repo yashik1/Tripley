@@ -68,7 +68,7 @@ async function signUp(page, name, email, from = '/sign-up') {
     for (const [who, page] of [['Ana', ana], ['Ben', ben]]) {
       await page.goto(`${BASE}/profile`);
       await page.getByText(/A gift from inviting friends/).waitFor({ timeout: 20000 });
-      ok(`${who} has Tripley Pro for a month`);
+      ok(`${who} has Spasso Pro for a month`);
     }
     await ana.goto(`${BASE}/notifications`);
     await ana.getByText(/thanks to you\. You both get a month of Pro/).first().waitFor({ timeout: 15000 });

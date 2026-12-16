@@ -309,11 +309,11 @@ export default function TripMapScreen() {
           </Row>
         ) : null}
         {!sharing.supportsBackground ? null : sharing.status === 'background' && sharingOn ? (
-          <Text variant="caption" faint>Sharing even when Tripley is closed, {sharingUntilLabel(myMembership?.sharing_until)}.</Text>
+          <Text variant="caption" faint>Sharing even when Spasso is closed, {sharingUntilLabel(myMembership?.sharing_until)}.</Text>
         ) : null}
         {sharing.supportsBackground && sharingOn ? (
           <Text variant="caption" color={t.primary} onPress={() => router.push('/battery-help')} testID="battery-help-link">
-            Location stops when Tripley is closed? Here’s how to keep it on.
+            Location stops when Spasso is closed? Here’s how to keep it on.
           </Text>
         ) : null}
       </View>
@@ -371,10 +371,10 @@ function StatusBanner({
         <Banner
           tone="danger"
           icon="location"
-          title="Location is off for Tripley"
+          title="Location is off for Spasso"
           action={sharing.supportsBackground ? <Button title="Open settings" small kind="secondary" onPress={sharing.openSettings} /> : undefined}>
           {sharing.supportsBackground
-            ? 'Turn on location for Tripley in Settings (choose "Always").'
+            ? 'Turn on location for Spasso in Settings (choose "Always").'
             : 'Allow location for this site in your browser settings, then reload.'}
         </Banner>
       );
@@ -383,13 +383,13 @@ function StatusBanner({
         <Banner
           tone="warning"
           icon="location"
-          title="Only sharing while Tripley is open"
+          title="Only sharing while Spasso is open"
           action={<Button title="Allow always" small kind="secondary" onPress={sharing.enable} />}>
           Allow location &quot;Always&quot; so friends can see you when the app is closed.
         </Banner>
       ) : (
         <Banner tone="info" icon="location" title="Sharing while this page is open">
-          Install the Tripley app to keep sharing when it&apos;s closed.
+          Install the Spasso app to keep sharing when it&apos;s closed.
         </Banner>
       );
     case 'unavailable':

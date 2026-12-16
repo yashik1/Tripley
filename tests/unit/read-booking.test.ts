@@ -91,7 +91,7 @@ describe('reading a booking', () => {
     const d = deps({ reserve: async () => ({ status: 'pro_required' }) });
     const res = await handleAiRead(post({ trip_id: TRIP, path: `${TRIP}/conf.pdf` }), d, 'ip', BOOKING_SPEC);
     expect(res.status).toBe(402);
-    expect((await res.json()).error.message).toBe('Reading bookings is part of Tripley Pro.');
+    expect((await res.json()).error.message).toBe('Reading bookings is part of Spasso Pro.');
   });
 
   it('knows a PDF from its first bytes, and the path rules', () => {

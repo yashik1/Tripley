@@ -66,7 +66,7 @@ export async function logInWithPassword(email: string, password: string): Promis
  */
 export async function requestPasswordReset(email: string): Promise<void> {
   check(emailProblem(email));
-  if (!isConfigured) throw new Error('Tripley isn’t connected to its server.');
+  if (!isConfigured) throw new Error('Spasso isn’t connected to its server.');
   const client = createClient(config.supabaseUrl, config.supabaseAnonKey, {
     auth: { flowType: 'implicit', persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });

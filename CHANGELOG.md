@@ -2,6 +2,15 @@
 
 What changed, newest first. Details are in each commit; the plan is in `IMPLEMENTATION_PLAN.md` and the current state in `AUDIT_REPORT.md`.
 
+## 16 December 2026: the app is now Spasso
+
+- **New name: Spasso. New tagline: "Where group plans turn into easy memories."** `brand.json` holds both; `scripts/rename.cjs` renamed the name in the app's wording, edge functions, docs and tests.
+- The tagline is the landing page headline and sits under the logo on the log-in and sign-up pages, in the web page's title and description, and in the store listing notes.
+- The "Why Spasso" page moved to `/why-spasso`; `/why-tripley` sends people there.
+- Shared trip pictures download as `spasso-story.jpg` / `spasso-square.jpg`.
+- The database's own messages (the stale-location reminder, the referral month of Pro, the Trip Fun Pro message, the admin page errors) say Spasso (`20261226000000_spasso_name.sql`).
+- Unchanged on purpose: the Android package and iOS bundle id (`app.tripley`), the link scheme, storage keys on people's phones, and the Railway project names.
+
 ## 3 December 2026: ask about this trip
 
 - **"Ask about this trip"**, from the plan tab and the trip overview (`src/app/trip/[id]/ask.tsx`).

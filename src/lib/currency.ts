@@ -1,5 +1,5 @@
 /**
- * Money helpers. All amounts in Tripley are stored as integers in the currency's
+ * Money helpers. All amounts in Spasso are stored as integers in the currency's
  * minor unit (cents, paise, yen...) so that splits always add up exactly.
  */
 

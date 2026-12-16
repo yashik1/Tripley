@@ -71,7 +71,7 @@ describe('search engines', () => {
 
   it('the sitemap lists only public pages', () => {
     const x = sitemapXml('https://tripley.app');
-    expect(x).toContain('<loc>https://tripley.app/why-tripley</loc>');
+    expect(x).toContain('<loc>https://tripley.app/why-spasso</loc>');
     expect(x).toContain('<loc>https://tripley.app/privacy</loc>');
     expect(x).not.toContain('/trip/');
   });
@@ -137,7 +137,7 @@ describe('calendar links (/cal/<token>.ics)', () => {
     expect(JSON.parse(String(calls[0].init.body))).toEqual({ p_token: token, p_trip: trip });
     expect((calls[0].init.headers as Record<string, string>).apikey).toBe('public-anon-key');
     expect(r.status).toBe(200);
-    expect(r.body).toContain('X-WR-CALNAME:Lisbon (Tripley)');
+    expect(r.body).toContain('X-WR-CALNAME:Lisbon (Spasso)');
     expect(r.body).toContain('SUMMARY:Oceanário');
   });
 
@@ -145,7 +145,7 @@ describe('calendar links (/cal/<token>.ics)', () => {
     const empty = (async () => new Response('[]', { status: 200 })) as unknown as typeof fetch;
     const r = await calendarResponse(token, null, 'https://tripley.app', env, empty);
     expect(r.status).toBe(200);
-    expect(r.body).toContain('X-WR-CALNAME:Tripley: my trips');
+    expect(r.body).toContain('X-WR-CALNAME:Spasso: my trips');
     expect(r.body).not.toContain('BEGIN:VEVENT');
     const down = (async () => new Response('nope', { status: 500 })) as unknown as typeof fetch;
     expect((await calendarResponse(token, null, 'https://tripley.app', env, down)).status).toBe(502);

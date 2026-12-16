@@ -15,6 +15,7 @@ import { useState } from 'react';
 import { Linking, Platform, Pressable, Share, Switch, View } from 'react-native';
 
 import { Banner, Button, Card, Chip, LoadError, Loading, Row, Screen, SectionTitle, Segmented, Stack, Text } from '@/components/ui';
+import { APP_SLUG } from '@/brand';
 import { shareCardUrl, shareUrl } from '@/config';
 import { createTripShare, downloadShareCard, listAlbumPhotos, revokeTripShare } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
@@ -216,7 +217,7 @@ function ReadyCard({ link, name, destination, past, onDone }: { link: TripShare;
   const [error, setError] = useState<string | null>(null);
   const url = shareUrl(link.code);
   const text = shareText(name, destination, past);
-  const fileName = `tripley-${format}.jpg`;
+  const fileName = `${APP_SLUG}-${format}.jpg`;
 
   const copyLink = async () => {
     try {

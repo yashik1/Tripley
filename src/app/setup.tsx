@@ -7,7 +7,7 @@ export default function SetupScreen() {
   return (
     <Screen>
       <Text variant="title">Almost there</Text>
-      <Text muted>Tripley needs its backend keys before it can run.</Text>
+      <Text muted>Spasso needs its backend keys before it can run.</Text>
       <Banner tone="warning" title="Missing settings" icon="settings">
         {missing.join(', ')}
       </Banner>

@@ -1,14 +1,14 @@
-# Tripley
+# Spasso
 
-Group trips without the "where are you?" texts and the spreadsheet at the end.
+*Where group plans turn into easy memories.* Group trips without the "where are you?" texts and the spreadsheet at the end.
 
 **Live:** https://web-production-f080e3.up.railway.app (sign up with email and password, or try it as a guest)
 
 - **Live map.** Location is off until you choose to share it on the trip's map, for 1 hour, until tonight or the whole trip; then the group sees each other, even with the app closed (iPhone & Android). Stop anytime; it stops by itself at the time you chose (a job every 5 minutes switches it off and tells you) and when the trip ends. Positions are stored rounded to about 11 m.
 - **Places, pins and arrival alerts.** Pin where you're staying, the airport, a meeting point, a great find or a photo memory. Places with alerts on tell the group "Cleo arrived at Hotel Artemide" (once per 30 minutes, never for where someone already was; each person can turn alerts off).
 - **Find a lost friend.** A big arrow and "Ana is 50 m south of you" for crowds and markets. It turns with the phone's compass where there is one (iPhone, Android, Chrome on Android, Safari on iPhone after a tap).
-- **Invite by link or in the app.** The organizer shares a link or QR code (WhatsApp, SMS…), or invites people already on Tripley by phone number or email. They tap Accept.
-- **Bills split for you.** Whoever paid adds the bill, taps who had which item, and Tripley works out every share: shared items, tax, service, tip, discounts, other currencies. No maths. People who were within 150 m of the payer are picked automatically ("Split between the 2 of you here"), with one tap to include everyone.
+- **Invite by link or in the app.** The organizer shares a link or QR code (WhatsApp, SMS…), or invites people already on Spasso by phone number or email. They tap Accept.
+- **Bills split for you.** Whoever paid adds the bill, taps who had which item, and Spasso works out every share: shared items, tax, service, tip, discounts, other currencies. No maths. People who were within 150 m of the payer are picked automatically ("Split between the 2 of you here"), with one tap to include everyone.
 - **Locked exchange rates.** A foreign-currency bill uses the European Central Bank rate for its date (or one you type), locked when saved and shown on the bill, so later swings never change anyone's share.
 - **More ways to split and pay.** Besides "who had what" and "split equally": exact amounts, percentages (must make 100%) or shares (a couple counts as 2), and bills paid by several people (each says what they paid; every share is divided between the payers in proportion, exact to the cent). `src/lib/split.ts`, migrations `20261213000000_split_modes_enum.sql` and `20261213000100_split_modes_payers.sql`.
 - **Export and history.** Balances → "Export to spreadsheet" saves a CSV of every bill (a column per person), the payments and where everyone stands (web: a download; phones: the share sheet). Each bill shows its history, and trip settings has an Activity log: bills added, edited (what changed) or deleted, payments recorded, confirmed or disputed, people joining and leaving. Written by the database, readable by the trip, editable by nobody; votes stay out of it. `src/lib/export.ts`, `src/lib/audit.ts`, migration `20261214000000_trip_audit.sql`.
@@ -35,7 +35,7 @@ Group trips without the "where are you?" texts and the spreadsheet at the end.
 - **Finding dates together.** The organizer picks the days to choose from and how long the trip is; everyone taps the days they can go (twice for maybe) on a calendar that darkens where more people are free. The best stretches show who can and can't make them, and the organizer sets the trip dates from one, even if not everyone can come. A reminder nudges anyone who hasn't answered (at most twice a day).
 - **Decisions into plans.** Turn bucket-list ideas into a poll in one step, then add the winner to the plan in two taps (it keeps the idea's address and map point, and goes in once even if two people tap at the same time).
 - **Walking route for each day.** The plan measures the day's walk (from the pinned hotel, and back if you like) and suggests a shorter order: booked times stay in time order, sights are fitted where there's time to walk to them, and stops without a map point keep their place. It warns when a booking can't be reached on foot in time. Save the order in a tap (the organizer, or anyone moving only stops they added), walk it in Google Maps, or see it numbered on the trip map. Distances are straight lines between stops with an allowance for streets, so no paid routing service is needed (`src/lib/route.ts`).
-- **Cash kitty.** Pool cash with one person for taxis and street food. Put cash in, spend from it, hand it over; Tripley shows what's left and who holds it, and it flows into everyone's balances so leftovers come back on settling up.
+- **Cash kitty.** Pool cash with one person for taxis and street food. Put cash in, spend from it, hand it over; Spasso shows what's left and who holds it, and it flows into everyone's balances so leftovers come back on settling up.
 - **Works offline.** The web app installs to the home screen and opens without a connection (a service worker keeps the app and recent map tiles; trips, bills and balances are kept on the device). Bills added offline wait on the device and are sent once, exactly once, when you're back online.
 - **Accounts.** Sign up with email and password, log in on any device, reset a forgotten password by email. Guests can try it with just a name and save their account later without losing their trips.
 - **Ranked polls.** Besides one choice or several, a poll can ask everyone to put the options in order; first choices score most (a Borda count) and the winner goes into the plan as usual.
@@ -56,9 +56,9 @@ Group trips without the "where are you?" texts and the spreadsheet at the end.
 - **Forward booking emails.** On a trip's Bookings screen, each person gets a private address (`<inbound>+<token>@…`). A confirmation forwarded there is read by the AI (an attached PDF first, else the email's text) and added as a booking only they see, with the PDF as its document, until they tap "Share with the group"; a notification tells them either way. Same monthly AI allowance; 20 emails a person a day. Off until Postmark is set up (see "Forwarded booking emails" below).
 - **Add to calendar.** Profile → "Add your trips to your calendar": a private link (`/cal/<token>.ics`) that Google Calendar, Apple Calendar and Outlook subscribe to and refresh every few hours, with each trip's dates, plan stops and bookings (others' private bookings left out). The plan screen offers one trip on its own. The web server builds the file (`scripts/ics.cjs`) from `calendar_feed()`, which signed-out callers may use with a valid token only; replacing the link stops the old one.
 - **Trip budget.** The organizer sets the group's budget on the bills tab; everyone sees spent against it, the budget per person and what the money went on. Each bill has a category (stay, getting around, food and drink, activities, shopping, other), guessed from its name until someone picks one. Past the budget, the card says so. Below it, **Spending** (`src/lib/budget-insights.ts`) shows what the group can spend each day to the end, where the pace of the trip so far leads, a bar for each day against the daily budget (tap or hover for details, or show as a list), your share against the budget, and what the stops still to come cost each (other currencies at the rate of the group's latest bill in them, never guessed).
-- **Feedback.** Profile → Send feedback: a message and an optional screenshot, with the screen it came from (as a route, no ids), the app version and the device type. The Tripley team reads it on the admin page (below).
+- **Feedback.** Profile → Send feedback: a message and an optional screenshot, with the screen it came from (as a route, no ids), the app version and the device type. The Spasso team reads it on the admin page (below).
 - **Themes.** Choose how the app looks: System, Light or Dark, and a colour (Teal, Ocean, Sunset, Forest, Lavender, Midnight or Berry), saved to your account so every device matches. The organizer can give a trip a theme (Beach, Ski, City break, Road trip, Camping or Celebration): it sets the trip's colours and cover art and suggests packing, scavenger-hunt and bucket-list ideas. Every colour passes WCAG AA contrast (`tests/unit/theme.test.ts`).
-- **Free + Pro.** Everything is free except the **AI helpers** (Tripley Pro), which share one monthly allowance: **receipt reading** (items, prices, tax and tip filled in), **booking reading** (a confirmation PDF, screenshot or photo becomes a booking to check) **plan drafts** (a day-by-day draft from your bucket list, votes and bookings, for the group to pick from) and **trip questions** ("Ask about this trip"; the trip check on the same screen needs no AI and is free).
+- **Free + Pro.** Everything is free except the **AI helpers** (Spasso Pro), which share one monthly allowance: **receipt reading** (items, prices, tax and tip filled in), **booking reading** (a confirmation PDF, screenshot or photo becomes a booking to check) **plan drafts** (a day-by-day draft from your bucket list, votes and bookings, for the group to pick from) and **trip questions** ("Ask about this trip"; the trip check on the same screen needs no AI and is free).
 
 One codebase (Expo / React Native) runs on iPhone, Android and the web. Backend is Supabase (Postgres, Auth, Realtime, Storage, Edge Functions).
 
@@ -94,7 +94,7 @@ One codebase (Expo / React Native) runs on iPhone, Android and the web. Backend 
 
 - **Browser-only users** share only while the page is open. Browsers don't allow background location.
 - **iPhone:** if someone force-quits the app (swipes it away), iOS can stop updates until it's opened again. Friends see "last seen 25 min ago" and the person gets a "tap to resume" reminder (`nudge_stale_sharers()`, every 15 min).
-- **Android:** some brands' battery savers (Xiaomi, Samsung, OnePlus…) kill background apps. Ask people to turn off battery optimization for Tripley.
+- **Android:** some brands' battery savers (Xiaomi, Samsung, OnePlus…) kill background apps. Ask people to turn off battery optimization for Spasso.
 
 ---
 
@@ -218,7 +218,7 @@ On the `web` service set `ANDROID_CERT_SHA256` (the app signing key's SHA-256 fi
 
 ## Hosting on Railway (current live setup)
 
-Tripley runs in the Railway project **tripley**: the open-source Supabase stack plus the website, all in one project.
+Spasso runs in the Railway project **tripley**: the open-source Supabase stack plus the website, all in one project.
 
 - Website: https://web-production-f080e3.up.railway.app
 - API: https://supabase-production-4a6b.up.railway.app
@@ -260,8 +260,8 @@ Tripley runs in the Railway project **tripley**: the open-source Supabase stack 
 | `GOTRUE_PASSWORD_MIN_LENGTH` | `8` |
 | `GOTRUE_MAILER_AUTOCONFIRM` | `true` for now: accounts work without confirming the email. Set `false` once SMTP works to require confirmation |
 | `GOTRUE_MAILER_URLPATHS_RECOVERY` | `https://${{web.RAILWAY_PUBLIC_DOMAIN}}/reset-password`: the reset email links straight to the website with a one-time token, so it works on any device |
-| `GOTRUE_MAILER_SUBJECTS_RECOVERY` | `Reset your Tripley password` |
-| `GOTRUE_SMTP_SENDER_NAME` | `Tripley` |
+| `GOTRUE_MAILER_SUBJECTS_RECOVERY` | `Reset your Spasso password` |
+| `GOTRUE_SMTP_SENDER_NAME` | `Spasso` |
 | `GOTRUE_SITE_URL` | The `web` URL |
 | `GOTRUE_URI_ALLOW_LIST` | `https://<web>/**,tripley://**,http://localhost:8081/**` |
 
@@ -434,7 +434,7 @@ That lists what would change. Add `--write` to do it: it updates `brand.json` an
 
 Both stores review background location. Suggested wording for the review notes / Play declaration:
 
-> Tripley shows the live location of friends who are on a trip together. Location is off until the user turns it on for a trip, for 1 hour, until tonight or the whole trip; it is shared only with members of that trip, only while the trip is active, and can be stopped at any time from the map. The app needs background location so friends can still see each other when the phone is locked or the app is closed. Only the latest position is stored. It is deleted as soon as the organizer ends the trip, or automatically within 3 days of the trip's end date.
+> Spasso shows the live location of friends who are on a trip together. Location is off until the user turns it on for a trip, for 1 hour, until tonight or the whole trip; it is shared only with members of that trip, only while the trip is active, and can be stopped at any time from the map. The app needs background location so friends can still see each other when the phone is locked or the app is closed. Only the latest position is stored. It is deleted as soon as the organizer ends the trip, or automatically within 3 days of the trip's end date.
 
 Google Play also asks for a short video showing the in-app explanation and permission prompt (Map tab → "Turn on location").
 
@@ -445,7 +445,7 @@ Google Play also asks for a short video showing the in-app explanation and permi
 - Trips nobody else is on are deleted. Shared trips stay: the person leaves, and if they organized one, the longest-standing other member becomes the organizer and is told.
 - Their posts, comments, photos, packing lists, location and sign-in record are deleted. Photos are removed through the Storage API first, so the files themselves go; the database refuses to delete the account while any remain.
 - Bills, payments, plans, ideas and polls stay in shared trips so balances still add up. They show as "Former member", backed by an empty placeholder profile.
-- It does not cancel a Tripley Pro subscription (the screen says so), and a debt to or from the person can no longer be marked as paid from their side.
+- It does not cancel a Spasso Pro subscription (the screen says so), and a debt to or from the person can no longer be marked as paid from their side.
 
 For Google Play's "account deletion URL", link to `https://<your domain>/account-deletion`: a public page with the steps and what is deleted or kept (`src/app/account-deletion.tsx`).
 
@@ -475,7 +475,7 @@ Both are off until their key is set, and both are small clients of our own rathe
 - Functions: `SENTRY_DSN` on `functions`.
 - Native crashes outside JavaScript aren't caught by this; Google Play's Android vitals shows those.
 
-**Usage analytics (PostHog), only with a yes.** The home screen asks once ("Help improve Tripley?"); Profile has the switch. With a yes, `src/lib/analytics.ts` sends screen route patterns (`/trip/[id]/map`) and six named events (`trip_created`, `bill_saved`, `stop_added`, `poll_created`, `feedback_sent`, `invite_shared`) to PostHog's batch endpoint, under a random id made for this install, never the account. Events ask PostHog not to make person profiles or look up location from the IP. A no deletes the id and anything not sent.
+**Usage analytics (PostHog), only with a yes.** The home screen asks once ("Help improve Spasso?"); Profile has the switch. With a yes, `src/lib/analytics.ts` sends screen route patterns (`/trip/[id]/map`) and six named events (`trip_created`, `bill_saved`, `stop_added`, `poll_created`, `feedback_sent`, `invite_shared`) to PostHog's batch endpoint, under a random id made for this install, never the account. Events ask PostHog not to make person profiles or look up location from the IP. A no deletes the id and anything not sent.
 - `EXPO_PUBLIC_POSTHOG_KEY` (the project's public `phc_…` key) and optionally `EXPO_PUBLIC_POSTHOG_HOST` (default `https://eu.i.posthog.com`). In PostHog's project settings, turn on "Discard client IP data" too.
 
 The Privacy Policy describes each only in builds where it's switched on (`CRASH_REPORTS_ON`, `ANALYTICS_ON` in `src/lib/legal.ts`). Update the Play Data safety form the same day (`docs/PLAY_DATA_SAFETY.md`).
@@ -545,7 +545,7 @@ These need your accounts or a decision; the code is ready for them.
 1. **AI model choice.** The AI helpers run on our own Ollama server with a small vision model. If its readings aren't good enough, try a bigger model (`OLLAMA_MODEL=qwen3-vl:8b-instruct`, about 6 GB more memory on `ollama`) or switch to Claude (`AI_PROVIDER=anthropic` plus `ANTHROPIC_API_KEY` on `functions`; update the privacy policy in `src/lib/legal.ts` first).
 2. **Password length.** `GOTRUE_PASSWORD_MIN_LENGTH` is set on the `auth` service; check in Railway that it's at least 8 (the app asks for 8).
 3. **Email.** With SMTP set (see above), turn on email confirmation (`GOTRUE_MAILER_AUTOCONFIRM=false`) and `EXPO_PUBLIC_EMAIL_SENDING=on`.
-4. **Weather licence.** Packing suggestions use MET Norway's Locationforecast: free, commercial use allowed, under CC BY 4.0 (the packing list shows the credit "Weather data from MET Norway"). Their terms ask apps to identify themselves: the phone app sends `Tripley/1.0 (https://<EXPO_PUBLIC_APP_DOMAIN>)` as its User-Agent; browsers can't set one and send the web app's address as the Origin. A trip more than nine days away asks nothing and goes by the season there. `EXPO_PUBLIC_WEATHER_URL` points it at a mirror (the web server allows that host automatically).
+4. **Weather licence.** Packing suggestions use MET Norway's Locationforecast: free, commercial use allowed, under CC BY 4.0 (the packing list shows the credit "Weather data from MET Norway"). Their terms ask apps to identify themselves: the phone app sends `Spasso/1.0 (https://<EXPO_PUBLIC_APP_DOMAIN>)` as its User-Agent; browsers can't set one and send the web app's address as the Origin. A trip more than nine days away asks nothing and goes by the season there. `EXPO_PUBLIC_WEATHER_URL` points it at a mirror (the web server allows that host automatically).
 5. **Wait for CI.** In Railway, web service → Settings → enable "Wait for CI" so a red build never deploys.
 6. **Phones.** New native modules since the last store build (expo-secure-store, expo-file-system): make a new build with EAS (`npx eas-cli@latest build`).
 7. **Store listings.** Copy and the data-safety answers are drafted in `docs/STORE_LISTING.md`.

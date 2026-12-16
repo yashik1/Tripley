@@ -1,4 +1,4 @@
-# Tripley — Complete Analysis, Security Review, Competitive Research & Product Roadmap
+# Spasso — Complete Analysis, Security Review, Competitive Research & Product Roadmap
 
 **Prepared:** November 2026  
 **Repository:** https://github.com/yashik1/Tripley  
@@ -11,7 +11,7 @@ This document consolidates everything: security findings, competitive landscape,
 > - **Phase 1: done.** Polls from ideas and winners into the plan in two taps; single, multiple and **ranked** (Borda) polls; date coordination; a quick start for people who join; the phone session in `expo-secure-store`.
 > - **Phase 2: done.** 2.1 bookings and documents (private-able, linked to plan stops, offline on the device, AI reading of PDFs, screenshots and photos for Pro). 2.2 AI plan drafts (Pro), one-tap clash fixes, weather-based packing suggestions, settle-up reminders. 2.3 rooms and beds with the cost split by room. 2.4 plan stops saved offline (sent once), keep-sharing-on help per Android maker, long lists rendered a page at a time.
 > - **Phase 3: mostly done.** Private trip templates; organizer insights; Pix and PromptPay; referral rewards (a month of Pro for both, up to 6 a year).
-> - **Growth: partly done.** Referral loop; store listing copy and data-safety answers (`docs/STORE_LISTING.md`); SEO basics (social tags, crawlable text, `robots.txt` and `sitemap.xml`) and an honest "Why Tripley" page.
+> - **Growth: partly done.** Referral loop; store listing copy and data-safety answers (`docs/STORE_LISTING.md`); SEO basics (social tags, crawlable text, `robots.txt` and `sitemap.xml`) and an honest "Why Spasso" page.
 > - **Security:** secrets scanning in CI; access and private-bucket checks on every deploy (now including `trip-docs`); new tables have RLS and function-only writes, with database tests for races and privacy.
 > - **Not done, and why:**
 >   - Booking import by forwarding emails needs an inbound-mail service. Screenshots and PDFs cover it for now.
@@ -20,14 +20,14 @@ This document consolidates everything: security findings, competitive landscape,
 >   - Comparison pages that name competitors need claims checked against their current apps.
 >   - Creator and campus channels are marketing work, not code.
 >   - Email confirmation needs SMTP.
->   - AI helpers: done (22 November 2026). They run on Tripley's own Ollama service on Railway, free for everyone for now (README, "AI helpers").
+>   - AI helpers: done (22 November 2026). They run on Spasso's own Ollama service on Railway, free for everyone for now (README, "AI helpers").
 >
 >   The README's "Production checklist" lists each step.
 ---
 
 # Part 1 — Product Overview
 
-## What Tripley is
+## What Spasso is
 
 Group trips without the "where are you?" texts and the spreadsheet at the end.
 
@@ -46,7 +46,7 @@ One codebase (Expo / React Native) runs on iPhone, Android and the web. Backend 
 - **Activity feed, bucket list, polls, packing/tasks, travel passport & memories**.
 - **Offline** — Service worker + local cache; bills queue and send exactly once when back online.
 - **Accounts** — Email/password, guest mode (upgrade later without losing data), optional phone/Google/Apple.
-- **Free + Pro** — Everything free except AI receipt reading (Tripley Pro).
+- **Free + Pro** — Everything free except AI receipt reading (Spasso Pro).
 
 ### Key technical areas
 
@@ -116,20 +116,20 @@ Reference patterns: `docs/SECURITY_REVIEW.md` and migration `supabase/migrations
 
 ## Competitor categories
 
-| Category | Leading apps | Strengths | Weaknesses vs Tripley |
+| Category | Leading apps | Strengths | Weaknesses vs Spasso |
 |----------|--------------|-----------|------------------------|
 | Decision / voting first | TripRelay, SwipeSights, TRIPTI.ai, AvoSquado | Low-friction join, structured voting that generates itineraries | Weak or no live location; weaker real-time money & offline |
 | Map / itinerary builders | Wanderlog (most mentioned), Stippl, Huvver, Lambus, Roadtrippers | Excellent maps, route optimization, booking import | Limited structured voting; location sharing rare or absent; expense tools often basic |
 | Booking consolidators | TripIt | Email → clean itinerary | Almost no group collaboration or money tools |
 | Expense specialists | Splitwise (category leader), Tricount, Splid, Settle Up | Network effects, multi-currency, settle-up | No planning, no location, no itinerary |
-| All-in-one / emerging | TripProf, Triplly, FlowTrip, Trips Together, Claira, WePlanify | Broader feature sets, some AI | Most lack Tripley’s real-time location depth and proximity-aware splitting |
+| All-in-one / emerging | TripProf, Triplly, FlowTrip, Trips Together, Claira, WePlanify | Broader feature sets, some AI | Most lack Spasso’s real-time location depth and proximity-aware splitting |
 
-## Tripley’s positioning opportunity
+## Spasso’s positioning opportunity
 
 **Unique angle:**  
 The only app that keeps the group together *during* the trip (live map + find friend + arrival alerts) *and* settles the money fairly without spreadsheets, while still covering planning.
 
-Most competitors are strong either pre-trip (voting/itinerary) or post-trip (expenses). Few own the *during* experience as well as Tripley does.
+Most competitors are strong either pre-trip (voting/itinerary) or post-trip (expenses). Few own the *during* experience as well as Spasso does.
 
 ---
 
@@ -354,7 +354,7 @@ Own the "during the trip" experience (live map + find friend + fair settle-up) w
 
 ### Growth
 - [x] App Store / Play Store listing optimization (copy and data-safety answers in docs/STORE_LISTING.md)
-- [x] Comparison / SEO content (SEO basics and a "Why Tripley" page; competitor comparisons left out on purpose)
+- [x] Comparison / SEO content (SEO basics and a "Why Spasso" page; competitor comparisons left out on purpose)
 - [ ] Creator & campus channels (marketing, not code)
 - [x] Referral loop
 

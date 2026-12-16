@@ -84,7 +84,7 @@ async function signUp(page, name, email) {
     await ana.getByTestId('emergency-112').waitFor({ timeout: 15000 });
     const card = await ana.getByTestId('emergency-numbers').innerText();
     expect(card.includes('Portugal') && card.includes('Wikidata') && card.includes('check locally'), 'Portugal: 112, from Wikidata, “check locally”');
-    expect((await ana.locator('body').innerText()).includes('Tripley isn’t an emergency service'), 'and it says Tripley isn’t an emergency service');
+    expect((await ana.locator('body').innerText()).includes('Spasso isn’t an emergency service'), 'and it says Spasso isn’t an emergency service');
     expect(asked[0] === 'Lisbon', 'only the place’s name was sent');
     await ana.screenshot({ path: `${SHOTS}/01-safety.png` });
 

@@ -7,7 +7,7 @@ const { buildCalendar, escapeText, fold } = createRequire(import.meta.url)('../.
   fold: (line: string) => string;
 };
 
-const opts = { name: 'Tripley: my trips', domain: 'tripley.app', origin: 'https://tripley.app', now: new Date('2026-11-24T09:30:00Z') };
+const opts = { name: 'Spasso: my trips', domain: 'tripley.app', origin: 'https://tripley.app', now: new Date('2026-11-24T09:30:00Z') };
 const T = 'a1b2c3d4-0000-4000-8000-000000000001';
 const events = [
   { kind: 'trip', id: T, trip_id: T, trip_name: 'Lisbon', title: 'Lisbon', start_day: '2026-12-01', start_time: null, end_day: '2026-12-04', end_time: null, location: 'Lisbon, Portugal', notes: null, reference: null },

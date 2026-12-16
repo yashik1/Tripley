@@ -1,4 +1,4 @@
-# Tripley's edge functions on Supabase's edge runtime (Railway "functions" service).
+# Spasso's edge functions on Supabase's edge runtime (Railway "functions" service).
 # Build context: the repository root. Railway sets PORT; the gateway reaches
 # this service over the private network.
 FROM supabase/edge-runtime:v1.79.3

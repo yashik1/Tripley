@@ -88,7 +88,7 @@ function AskForm({ tripId, trip }: { tripId: string; trip: Trip }) {
     <Screen footer={<Button title="Ask the group" icon="calendar" onPress={ask} loading={busy} testID="dates-ask" />}>
       <Stack gap={space.xs}>
         <Text variant="title">When can everyone go?</Text>
-        <Text muted>Choose the days to pick from. Everyone ticks the days they’re free, and Tripley finds the best dates.</Text>
+        <Text muted>Choose the days to pick from. Everyone ticks the days they’re free, and Spasso finds the best dates.</Text>
       </Stack>
       <Row gap={space.md} align="flex-start">
         <DateTimeField mode="date" label="From" value={start} onChangeText={setStart} min={todayISO()} style={{ flex: 1 }} testID="dates-from" />

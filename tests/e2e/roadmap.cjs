@@ -286,7 +286,7 @@ async function addEqualBill(page, tripId, title, total, opts = {}) {
     const headers = await csp.checkHeaders(home.request, `${BASE}/`);
     expect(/frame-ancestors 'none'/.test(headers['content-security-policy']), 'security headers are sent');
     const manifest = await (await home.request.get(`${BASE}/manifest.json`)).json();
-    expect(manifest.short_name === 'Tripley' && manifest.icons.length === 3, 'web app manifest is served');
+    expect(manifest.short_name === 'Spasso' && manifest.icons.length === 3, 'web app manifest is served');
     expect(!!(await home.locator('link[rel="manifest"]').count()), 'page links the manifest');
 
     csp.assertNone();

@@ -1,4 +1,4 @@
-// AI first-draft plan (Tripley Pro): request handling, the prompt and the
+// AI first-draft plan (Spasso Pro): request handling, the prompt and the
 // checks on what comes back, kept free of Deno and SDK imports so it can be
 // unit tested. Uses the same monthly AI quota as receipt and booking reading
 // (reserved before the AI call, given back if anything fails; a retry with the
@@ -374,7 +374,7 @@ export async function handlePlanDraft(req: Request, deps: PlanDeps, ip = 'unknow
       // Still being written: the app checks back for the result.
       return working(requestId);
     case 'pro_required':
-      return errorResponse(402, 'pro_required', 'AI plan drafts are part of Tripley Pro.');
+      return errorResponse(402, 'pro_required', 'AI plan drafts are part of Spasso Pro.');
     case 'unavailable':
       return errorResponse(503, 'unavailable', 'AI plan drafts are switched off for now.');
     case 'not_member':

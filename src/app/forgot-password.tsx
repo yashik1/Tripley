@@ -35,7 +35,7 @@ export default function ForgotPassword() {
   if (!emailSending) {
     const contact = supportEmail();
     return (
-      <AuthLayout title="Reset your password" subtitle="Tripley can’t send password reset emails yet.">
+      <AuthLayout title="Reset your password" subtitle="Spasso can’t send password reset emails yet.">
         <Banner tone="info" title="What you can do" icon="person">
           {[
             'If you’re still logged in on another phone or browser, open Profile there and choose a new password.',
@@ -54,7 +54,7 @@ export default function ForgotPassword() {
     return (
       <AuthLayout
         title="Check your email"
-        subtitle={`If there's a Tripley account for ${sentTo}, a link to choose a new password is on its way. It works once and expires in an hour.`}>
+        subtitle={`If there's a Spasso account for ${sentTo}, a link to choose a new password is on its way. It works once and expires in an hour.`}>
         <Banner tone="info">Nothing after a few minutes? Check your spam folder, or try again.</Banner>
         <Button title="Back to log in" onPress={() => router.replace('/sign-in')} testID="back-to-login" />
         <AuthSwitch prompt="Wrong address?" action="Try again" onPress={() => setSentTo(null)} />

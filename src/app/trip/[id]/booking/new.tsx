@@ -1,5 +1,5 @@
 /**
- * Add a booking, or edit one (?bookingId=…). After "Let Tripley read a
+ * Add a booking, or edit one (?bookingId=…). After "Let Spasso read a
  * confirmation" it opens filled in from what was read (?read=…), to check
  * before saving, and the file it came from is attached (?docId=…).
  */
@@ -174,7 +174,7 @@ function Form({
       <RouterStack.Screen options={{ title: reviewing ? 'Check the booking' : booking ? 'Edit booking' : 'Add a booking' }} />
       {reviewing ? (
         <Banner tone="info" icon="sparkles" title="Read from your email">
-          Tripley’s AI read this from the email you forwarded. Check the details, especially dates, times and the code, then save. Until then only you see it.
+          Spasso’s AI read this from the email you forwarded. Check the details, especially dates, times and the code, then save. Until then only you see it.
         </Banner>
       ) : null}
       {fromAi ? (

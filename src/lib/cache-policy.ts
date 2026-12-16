@@ -1,5 +1,5 @@
 /**
- * What Tripley keeps on the device for offline use, and for how long. Pure
+ * What Spasso keeps on the device for offline use, and for how long. Pure
  * rules (no storage access) so they can be unit tested.
  *
  * Kept (needed to use the trip offline): trips, members (names and the payment

@@ -1,4 +1,4 @@
-/* Tripley service worker: after the first visit the app opens without a
+/* Spasso service worker: after the first visit the app opens without a
  * connection, and recently seen map tiles still show. API calls (Supabase) are
  * never cached here; the app keeps its own offline copy of trip data and sends
  * bills saved offline when the connection is back. */

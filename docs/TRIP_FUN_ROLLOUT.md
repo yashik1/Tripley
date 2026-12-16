@@ -1,6 +1,6 @@
 # Trip Fun
 
-Trip Fun is one tile on the trip overview ("Trip Fun"). It opens a hub with the seven features that were chosen, each on its own screen, so the overview doesn't get more crowded. The hub uses Tripley's own components, so it follows dark mode and keeps the same readable width on a desktop.
+Trip Fun is one tile on the trip overview ("Trip Fun"). It opens a hub with the seven features that were chosen, each on its own screen, so the overview doesn't get more crowded. The hub uses Spasso's own components, so it follows dark mode and keeps the same readable width on a desktop.
 
 | Feature | What it does | Where the data lives |
 |---|---|---|
@@ -8,7 +8,7 @@ Trip Fun is one tile on the trip overview ("Trip Fun"). It opens a hub with the 
 | **My Travel Passport** | Your countries, cities and destinations (stamps), counts of countries, places, trips and days away, progress toward milestones, a map-free "how much of the world" bar, your badges, and the trips behind each stamp. Finished or ongoing trips can be stamped in one tap. Opened from Profile and from Trip Fun. **Only you see your stamps.** | `passport_stamps` |
 | **Adventure Scavenger Hunt** | The trip's challenges (started from ideas or your own; a trip theme such as Beach or Ski suggests its own first), completed by posting proof (a photo, a find or a story) to the trip feed. Shows how many are done and who did each. This replaced the separate "Challenges" tile. | `trip_challenges`, `challenge_entries` (proof = feed posts) |
 | **Trip Awards** | Eight awards, one vote each per award, never for yourself (the database checks too). Results show as votes come in; the leaders become winners when the trip ends. | `trip_fun_votes` |
-| **Trip Soundtrack** | Song titles, a link (https only, opened outside Tripley) and the moment each song goes with. Tripley never hosts or plays music. | `trip_fun_entries` (`kind = 'soundtrack'`, `link_url`) |
+| **Trip Soundtrack** | Song titles, a link (https only, opened outside Spasso) and the moment each song goes with. Spasso never hosts or plays music. | `trip_fun_entries` (`kind = 'soundtrack'`, `link_url`) |
 | **Food Explorer** | Dishes, restaurants and food experiences, with where, notes and a photo; filter by kind. | `trip_fun_entries` (`kind = 'food'`, `food_kind`, `place_name`, `photo_path`) |
 | **Living Trip Timeline** | Everything in date order, a day at a time: the trip's first and last days, plan stops, posts and photos, memories, food finds and songs. Filter by kind; tap to open. | Read from the tables above |
 

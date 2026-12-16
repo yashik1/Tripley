@@ -1,5 +1,5 @@
 /**
- * Send feedback to the Tripley team: a message, and a screenshot if it helps.
+ * Send feedback to the Spasso team: a message, and a screenshot if it helps.
  * Along with it go the screen it came from (as a route, no ids), the app
  * version and the platform. Nothing about trips, bills or locations.
  */
@@ -65,12 +65,12 @@ export default function Feedback() {
       }>
       <Stack gap={space.sm}>
         <Text variant="title">Tell us what you think</Text>
-        <Text muted>What works, what doesn’t, what you’d like Tripley to do. We read every message.</Text>
+        <Text muted>What works, what doesn’t, what you’d like Spasso to do. We read every message.</Text>
       </Stack>
 
       {sent ? (
         <View testID="feedback-sent">
-          <Banner tone="success">Thank you! Your feedback is with the Tripley team.</Banner>
+          <Banner tone="success">Thank you! Your feedback is with the Spasso team.</Banner>
         </View>
       ) : null}
 

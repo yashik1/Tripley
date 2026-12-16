@@ -31,7 +31,7 @@ export default function Home() {
   if (!session) {
     return (
       <>
-        <RouterStack.Screen options={{ headerShown: false, title: 'Tripley' }} />
+        <RouterStack.Screen options={{ headerShown: false, title: 'Spasso' }} />
         <Landing />
       </>
     );

@@ -1,7 +1,7 @@
 /**
  * Bookings and documents, end to end: a shared flight with its code goes into
  * the plan; a private booking stays private; a PDF is shared, opened, kept on
- * the device and opened again with no connection; Tripley Pro reads a
+ * the device and opened again with no connection; Spasso Pro reads a
  * confirmation into a booking to check and save (the reading service is
  * answered by the test, so no AI is called).
  *
@@ -72,7 +72,7 @@ async function choosePdf(page, testId, name) {
     const ana = await person(browser);
     const anaEmail = `ana.bookings.${stamp}@example.com`;
     await signUp(ana, 'Ana Costa', anaEmail);
-    // Ana has Tripley Pro (bought elsewhere); Ben doesn't.
+    // Ana has Spasso Pro (bought elsewhere); Ben doesn't.
     await db.query(
       `update public.accounts set plan = 'pro', plan_expires_at = now() + interval '30 days' where user_id = (select id from auth.users where email = $1)`,
       [anaEmail],
@@ -109,7 +109,7 @@ async function choosePdf(page, testId, name) {
     await db.query(`update public.trip_feature_catalog set minimum_plan = 'pro' where feature_key = 'ai_helpers'`);
     try {
       await ben.reload();
-      await ben.getByText('Tripley Pro can read a confirmation for you.').waitFor({ timeout: 15000 });
+      await ben.getByText('Spasso Pro can read a confirmation for you.').waitFor({ timeout: 15000 });
       expect((await ben.getByTestId('booking-read-file').count()) === 0, 'switched back to Pro: Ben is offered Pro instead');
     } finally {
       await db.query(`update public.trip_feature_catalog set minimum_plan = 'free' where feature_key = 'ai_helpers'`);
@@ -185,7 +185,7 @@ async function choosePdf(page, testId, name) {
     await ben.getByTestId('doc-Museum tickets').waitFor({ timeout: 15000 });
     expect((await ben.getByTestId('doc-Passport').count()) === 0, 'Ben doesn’t see Ana’s passport');
 
-    console.log('6. Tripley reads a confirmation into a booking (slowly: it checks back)');
+    console.log('6. Spasso reads a confirmation into a booking (slowly: it checks back)');
     let asked = null;
     const read = {
       kind: 'stay',

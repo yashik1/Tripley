@@ -1,5 +1,5 @@
 /**
- * Tripley's small UI kit: consistent spacing, type and colors in light and dark mode.
+ * Spasso's small UI kit: consistent spacing, type and colors in light and dark mode.
  */
 import { Image } from 'expo-image';
 import { Children, useContext, useState, type ReactNode } from 'react';

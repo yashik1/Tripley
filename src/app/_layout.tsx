@@ -137,11 +137,11 @@ function AppNavigator({ fontsReady }: { fontsReady: boolean }) {
         headerBackButtonDisplayMode: 'minimal',
       }}>
       <Stack.Protected guard={!isConfigured} redirectTo="/">
-        <Stack.Screen name="setup" options={{ title: 'Set up Tripley' }} />
+        <Stack.Screen name="setup" options={{ title: 'Set up Spasso' }} />
       </Stack.Protected>
       {/* Public home: the landing page when signed out, your trips when signed in. */}
-      <Stack.Screen name="index" options={{ title: 'Tripley' }} />
-      <Stack.Screen name="home" options={{ headerShown: false, title: 'Tripley' }} />
+      <Stack.Screen name="index" options={{ title: 'Spasso' }} />
+      <Stack.Screen name="home" options={{ headerShown: false, title: 'Spasso' }} />
       {/* Log in / sign up screens go back by themselves once you're signed in (useLeaveWhenSignedIn). */}
       <Stack.Screen name="sign-in" options={{ headerShown: false, title: 'Log in' }} />
       <Stack.Screen name="sign-up" options={{ headerShown: false, title: 'Create your account' }} />
@@ -158,7 +158,7 @@ function AppNavigator({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Screen name="delete-account" options={{ title: 'Delete account' }} />
         <Stack.Screen name="battery-help" options={{ title: 'Keep sharing on' }} />
         <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
-        <Stack.Screen name="pro" options={{ title: 'Tripley Pro', presentation: 'modal' }} />
+        <Stack.Screen name="pro" options={{ title: 'Spasso Pro', presentation: 'modal' }} />
         <Stack.Screen name="explore" options={{ title: 'Explore ideas' }} />
         <Stack.Screen name="feedback" options={{ title: 'Send feedback' }} />
         <Stack.Screen name="admin" options={{ title: 'Admin' }} />
@@ -172,7 +172,7 @@ function AppNavigator({ fontsReady }: { fontsReady: boolean }) {
       <Stack.Screen name="privacy" options={{ title: 'Privacy Policy' }} />
       <Stack.Screen name="terms" options={{ title: 'Terms of Use' }} />
       <Stack.Screen name="account-deletion" options={{ title: 'Delete your account' }} />
-      <Stack.Screen name="why-tripley" options={{ title: 'Why Tripley' }} />
+      <Stack.Screen name="why-spasso" options={{ title: 'Why Spasso' }} />
     </Stack>
   );
 

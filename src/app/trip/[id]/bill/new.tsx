@@ -566,7 +566,7 @@ function BillForm({
             </Row>
             <Text variant="caption" faint>
               {ai.canUse
-                ? 'Kept as proof, and Tripley’s AI can read the items and prices for you.'
+                ? 'Kept as proof, and Spasso’s AI can read the items and prices for you.'
                 : ai.plan === 'needs_pro'
                   ? 'Kept as proof. Pro can read the items for you.'
                   : 'Kept as proof.'}

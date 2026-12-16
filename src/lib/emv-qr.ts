@@ -44,7 +44,7 @@ export function pixPayload({ key, name, amount, city = 'BRASIL' }: { key: string
     tlv('53', '986') +
     (amount && Number(amount) > 0 ? tlv('54', amount) : '') +
     tlv('58', 'BR') +
-    tlv('59', ascii(name, 25) || 'Tripley') +
+    tlv('59', ascii(name, 25) || 'Spasso') +
     tlv('60', ascii(city, 15) || 'BRASIL') +
     tlv('62', tlv('05', '***'));
   return withCrc(body);

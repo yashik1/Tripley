@@ -2,17 +2,18 @@ import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { APP_NAME, APP_TAGLINE } from '@/brand';
 import { space, useTheme } from '@/theme';
 import { Icon } from './Icon';
 import { Field, Row, Screen, Segmented, Stack, Text } from './ui';
 
-/** The Tripley name with its pin, linking to the home page. */
+/** The app's name with its pin, linking to the home page. */
 export function Brand({ size = 20, onPress, testID }: { size?: number; onPress?: () => void; testID?: string }) {
   const t = useTheme();
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel="Tripley home page"
+      accessibilityLabel={`${APP_NAME} home page`}
       onPress={onPress ?? (() => router.replace('/'))}
       hitSlop={8}
       testID={testID}
@@ -29,7 +30,7 @@ export function Brand({ size = 20, onPress, testID }: { size?: number; onPress?:
           }}>
           <Icon name="location" size={size - 4} color={t.primaryText} />
         </View>
-        <Text style={{ fontSize: size, fontWeight: '800', letterSpacing: -0.5 }}>Tripley</Text>
+        <Text style={{ fontSize: size, fontWeight: '800', letterSpacing: -0.5 }}>{APP_NAME}</Text>
       </Row>
     </Pressable>
   );
@@ -44,7 +45,10 @@ export function AuthLayout({ title, subtitle, tab, children }: { title: string; 
   return (
     <Screen edges={['top', 'bottom']}>
       <View style={{ flex: 1, width: '100%', maxWidth: 440, alignSelf: 'center', gap: space.xl, paddingVertical: space.lg }}>
-        <Brand />
+        <Stack gap={space.xs}>
+          <Brand />
+          <Text variant="caption" muted testID="auth-tagline">{APP_TAGLINE}</Text>
+        </Stack>
         <View
           style={{
             backgroundColor: t.surface,

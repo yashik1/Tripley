@@ -31,6 +31,6 @@ export function recapText(d: RecapData, include: RecapSection[]): string {
   if (on.has('decisions') && d.decisions.length) lines.push('', '🗳️ The group decided', ...d.decisions.map((x) => `• ${x.question} → ${x.winner}`));
   if (on.has('stats') && (d.photoCount || d.postCount)) lines.push('', `📸 ${d.photoCount} photos and ${d.postCount} posts shared`);
   if (on.has('spend') && d.totalSpent) lines.push(`💸 ${d.totalSpent} spent together`);
-  lines.push('', 'Planned together with Tripley');
+  lines.push('', 'Planned together with Spasso');
   return lines.join('\n');
 }

@@ -463,7 +463,7 @@ describe('stale location reminders', () => {
     const first = await db.query('select public.nudge_stale_sharers() as n');
     expect(first.rows[0].n).toBe(1);
     const note = await as(sam, (q) => q(`select body from public.notifications where kind = 'location_stale'`));
-    expect(note.rows[0].body).toBe('Your friends last saw you 3 h ago. Open Tripley to keep sharing your location.');
+    expect(note.rows[0].body).toBe('Your friends last saw you 3 h ago. Open Spasso to keep sharing your location.');
     const again = await db.query('select public.nudge_stale_sharers() as n');
     expect(again.rows[0].n).toBe(0);
 

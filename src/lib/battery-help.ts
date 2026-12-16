@@ -6,7 +6,7 @@
  */
 export type BatteryHelp = { vendor: string; name: string; steps: string[]; more: string };
 
-const ALWAYS = 'Location permission: Settings › Apps › Tripley › Permissions › Location › Allow all the time.';
+const ALWAYS = 'Location permission: Settings › Apps › Spasso › Permissions › Location › Allow all the time.';
 
 const HELP: (BatteryHelp & { match: RegExp })[] = [
   {
@@ -14,8 +14,8 @@ const HELP: (BatteryHelp & { match: RegExp })[] = [
     name: 'Samsung',
     match: /samsung/i,
     steps: [
-      'Settings › Apps › Tripley › Battery › choose Unrestricted.',
-      'Settings › Battery › Background usage limits: take Tripley out of Sleeping and Deep sleeping apps, and add it to Never sleeping apps.',
+      'Settings › Apps › Spasso › Battery › choose Unrestricted.',
+      'Settings › Battery › Background usage limits: take Spasso out of Sleeping and Deep sleeping apps, and add it to Never sleeping apps.',
     ],
     more: 'https://dontkillmyapp.com/samsung',
   },
@@ -24,9 +24,9 @@ const HELP: (BatteryHelp & { match: RegExp })[] = [
     name: 'Xiaomi, Redmi and POCO',
     match: /xiaomi|redmi|poco/i,
     steps: [
-      'Settings › Apps › Manage apps › Tripley › Battery saver › No restrictions.',
+      'Settings › Apps › Manage apps › Spasso › Battery saver › No restrictions.',
       'Same page: turn on Autostart.',
-      'In recent apps, hold Tripley’s card and tap the lock, so clearing recent apps doesn’t close it.',
+      'In recent apps, hold Spasso’s card and tap the lock, so clearing recent apps doesn’t close it.',
     ],
     more: 'https://dontkillmyapp.com/xiaomi',
   },
@@ -34,28 +34,28 @@ const HELP: (BatteryHelp & { match: RegExp })[] = [
     vendor: 'oneplus',
     name: 'OnePlus',
     match: /oneplus/i,
-    steps: ['Settings › Battery › Battery optimisation › Tripley › Don’t optimise.', 'In recent apps, lock Tripley’s card.'],
+    steps: ['Settings › Battery › Battery optimisation › Spasso › Don’t optimise.', 'In recent apps, lock Spasso’s card.'],
     more: 'https://dontkillmyapp.com/oneplus',
   },
   {
     vendor: 'huawei',
     name: 'Huawei and Honor',
     match: /huawei|honor/i,
-    steps: ['Settings › Battery › App launch › Tripley: turn off Manage automatically, then turn on Auto-launch, Secondary launch and Run in background.'],
+    steps: ['Settings › Battery › App launch › Spasso: turn off Manage automatically, then turn on Auto-launch, Secondary launch and Run in background.'],
     more: 'https://dontkillmyapp.com/huawei',
   },
   {
     vendor: 'oppo',
     name: 'OPPO and realme',
     match: /oppo|realme/i,
-    steps: ['Settings › Battery › App battery management (or More settings) › Tripley › Allow background activity.', 'Settings › Apps › Auto launch: turn on Tripley.'],
+    steps: ['Settings › Battery › App battery management (or More settings) › Spasso › Allow background activity.', 'Settings › Apps › Auto launch: turn on Spasso.'],
     more: 'https://dontkillmyapp.com/oppo',
   },
   {
     vendor: 'vivo',
     name: 'vivo and iQOO',
     match: /vivo|iqoo/i,
-    steps: ['Settings › Battery › Background power consumption management › Tripley › Allow.', 'i Manager › App manager › Autostart: turn on Tripley.'],
+    steps: ['Settings › Battery › Background power consumption management › Spasso › Allow.', 'i Manager › App manager › Autostart: turn on Spasso.'],
     more: 'https://dontkillmyapp.com/vivo',
   },
 ];
@@ -63,7 +63,7 @@ const HELP: (BatteryHelp & { match: RegExp })[] = [
 const STOCK: BatteryHelp = {
   vendor: 'android',
   name: 'Android',
-  steps: ['Settings › Apps › Tripley › App battery usage › Unrestricted.'],
+  steps: ['Settings › Apps › Spasso › App battery usage › Unrestricted.'],
   more: 'https://dontkillmyapp.com',
 };
 
@@ -72,11 +72,11 @@ export function batteryHelpFor(manufacturer: string | null | undefined, brand?: 
   const text = `${manufacturer ?? ''} ${brand ?? ''}`;
   const hit = HELP.find((h) => h.match.test(text));
   const base = hit ? { vendor: hit.vendor, name: hit.name, steps: hit.steps, more: hit.more } : STOCK;
-  return { ...base, steps: [...base.steps, ALWAYS, 'Battery saver mode (in quick settings) limits sharing too: Tripley switches to its own battery saver instead.'] };
+  return { ...base, steps: [...base.steps, ALWAYS, 'Battery saver mode (in quick settings) limits sharing too: Spasso switches to its own battery saver instead.'] };
 }
 
 export const IOS_HELP = [
-  'Settings › Tripley › Location › Always, with Precise Location on.',
-  'Settings › General › Background App Refresh: on, and on for Tripley.',
+  'Settings › Spasso › Location › Always, with Precise Location on.',
+  'Settings › General › Background App Refresh: on, and on for Spasso.',
   'Low Power Mode slows background updates; they catch up when it’s off.',
 ];

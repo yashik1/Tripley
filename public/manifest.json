@@ -1,7 +1,7 @@
 {
-  "name": "Tripley: group trips",
-  "short_name": "Tripley",
-  "description": "A live map of your friends on the trip, and bills split by who had what.",
+  "name": "Spasso: group trips",
+  "short_name": "Spasso",
+  "description": "Where group plans turn into easy memories: a live map of your friends on the trip, and bills split by who had what.",
   "id": "/",
   "start_url": "/",
   "scope": "/",

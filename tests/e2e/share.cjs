@@ -126,7 +126,7 @@ const codeFrom = async (page) => /\/s\/([0-9a-f]{32})$/.exec((await page.getByTe
       ana.context().waitForEvent('page', { timeout: 30000 }),
       ana.getByTestId('share-instagram').click(),
     ]);
-    expect(igPicture.suggestedFilename() === 'tripley-story.jpg', `Share to Instagram: the story picture (${igPicture.suggestedFilename()})`);
+    expect(igPicture.suggestedFilename() === 'spasso-story.jpg', `Share to Instagram: the story picture (${igPicture.suggestedFilename()})`);
     await igTab.waitForLoadState();
     expect(igTab.url().startsWith('https://www.instagram.com/'), 'and Instagram opens to post it (on a computer)');
     await igTab.close();
@@ -148,7 +148,7 @@ const codeFrom = async (page) => /\/s\/([0-9a-f]{32})$/.exec((await page.getByTe
     await ana.getByTestId('share-image-list').waitFor({ timeout: 10000 });
     expect((await ana.getByTestId('share-link-list').count()) === 0, 'one list open at a time');
     const [saved] = await Promise.all([ana.waitForEvent('download', { timeout: 30000 }), ana.getByTestId('share-save-image').click()]);
-    expect(saved.suggestedFilename() === 'tripley-story.jpg', 'Share image → Save the picture');
+    expect(saved.suggestedFilename() === 'spasso-story.jpg', 'Share image → Save the picture');
     await ana.screenshot({ path: `${SHOTS}/01b-share-options.png` });
 
     console.log('3. Signed out, the public page shows only what Ana chose');

@@ -280,7 +280,7 @@ const TYPES = {
 };
 
 /** Pages anyone can read (the rest needs an account, or is someone's trip). */
-const PUBLIC_PAGES = ['/', '/why-tripley', '/privacy', '/terms', '/account-deletion', '/sign-up', '/sign-in'];
+const PUBLIC_PAGES = ['/', '/why-spasso', '/privacy', '/terms', '/account-deletion', '/sign-up', '/sign-in'];
 
 /** This site's address: the configured domain, else the host the request came to. */
 function publicOrigin(req) {

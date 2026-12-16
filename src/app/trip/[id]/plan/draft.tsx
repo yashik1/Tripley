@@ -54,9 +54,9 @@ export default function DraftPlan() {
     return (
       <Screen>
         <Banner tone="info" icon="sparkles" title="Draft the plan with AI">
-          Tripley Pro drafts a day-by-day plan from your bucket list, polls and bookings, for the group to pick from.
+          Spasso Pro drafts a day-by-day plan from your bucket list, polls and bookings, for the group to pick from.
         </Banner>
-        <Button title="See Tripley Pro" onPress={() => router.push('/pro')} testID="plan-draft-pro" />
+        <Button title="See Spasso Pro" onPress={() => router.push('/pro')} testID="plan-draft-pro" />
       </Screen>
     );
   }
@@ -132,7 +132,7 @@ export default function DraftPlan() {
           </Row>
           <Field label="Anything to keep in mind? (optional)" value={notes} onChangeText={setNotes} placeholder="Museums and food, one beach day, slow mornings" maxLength={300} testID="plan-draft-notes" />
           <Text variant="caption" faint>
-            Uses one of your {ai.monthly} AI requests this month. Written by an open AI model on Tripley’s own servers: your trip isn’t sent to an outside AI
+            Uses one of your {ai.monthly} AI requests this month. Written by an open AI model on Spasso’s own servers: your trip isn’t sent to an outside AI
             company. Longer trips are drafted a few days at a time.
           </Text>
           {busy === 'draft' ? (

@@ -1,4 +1,4 @@
-# Tripley Product Roadmap & Competitive Plan
+# Spasso Product Roadmap & Competitive Plan
 
 **Date:** November 2026  
 **Purpose:** Single source of truth for product improvements, competitive positioning, and growth. Share this file with Claude (or any implementer) to drive changes.
@@ -34,13 +34,13 @@
 
 Most groups still use WhatsApp + Google Docs/Sheets + Splitwise. Dedicated apps specialize:
 
-| Category | Examples | Strengths | Gaps vs Tripley |
+| Category | Examples | Strengths | Gaps vs Spasso |
 |----------|----------|-----------|-----------------|
 | Decision / voting | TripRelay, SwipeSights, TRIPTI.ai, AvoSquado | Low-friction join, structured voting → itinerary | Weak live location & real-time money |
 | Map / itinerary | Wanderlog, Stippl, Huvver, Lambus, Roadtrippers | Maps, route optimization, booking import | Limited voting; almost no live location |
 | Booking consolidator | TripIt | Email → clean itinerary | Almost no group collab or money |
 | Expense only | Splitwise, Tricount, Splid | Network effects, multi-currency | No planning, no location |
-| Emerging all-in-ones | TripProf, Triplly, FlowTrip, Trips Together | Broader features + some AI | Rarely match Tripley’s location depth |
+| Emerging all-in-ones | TripProf, Triplly, FlowTrip, Trips Together | Broader features + some AI | Rarely match Spasso’s location depth |
 
 **Market notes:**
 - Group travel planning apps ≈ $520M (2025), ~7.5% CAGR
@@ -48,7 +48,7 @@ Most groups still use WhatsApp + Google Docs/Sheets + Splitwise. Dedicated apps 
 - Common pain: decision paralysis, money fights, "where is everyone?", tool fragmentation
 - Free tier is table stakes; monetization via Pro (AI, offline, advanced features)
 
-**Tripley’s unique positioning opportunity:**  
+**Spasso’s unique positioning opportunity:**  
 "The only app that keeps the group together *during* the trip (live map + find friend + arrival alerts) *and* settles money fairly, while still covering planning."
 
 ---

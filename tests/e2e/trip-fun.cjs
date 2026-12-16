@@ -134,7 +134,7 @@ const visible = (page, text) => page.locator(`text=${JSON.stringify(text)} >> vi
     await ben.getByTestId('song-open').click();
     await ben.waitForTimeout(300);
     const opened = await ben.evaluate(() => window.__opened);
-    expect(opened.includes('https://open.spotify.com/track/abc123'), `the link opens (https) outside Tripley (${opened.join(', ')})`);
+    expect(opened.includes('https://open.spotify.com/track/abc123'), `the link opens (https) outside Spasso (${opened.join(', ')})`);
 
     console.log('5. Adventure Scavenger Hunt: challenges, one completed with photo proof');
     await ana.goto(`${BASE}/trip/${tripId}/fun`);

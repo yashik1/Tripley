@@ -34,7 +34,7 @@ export default function Profile() {
 function ProfileForm() {
   const t = useTheme();
   const qc = useQueryClient();
-  // Only the Tripley team sees the admin page link.
+  // Only the Spasso team sees the admin page link.
   const admin = useQuery({ queryKey: ['is-app-admin'], queryFn: isAppAdmin, staleTime: 5 * 60_000 });
   const { profile, user, signOut, refreshProfile } = useAuth();
   const account = useAccount();
@@ -152,7 +152,7 @@ function ProfileForm() {
       <Stack gap={space.sm}>
         <SectionTitle>Plan</SectionTitle>
         <Card>
-          <Text variant="heading">{pro ? 'Tripley Pro' : 'Free'}</Text>
+          <Text variant="heading">{pro ? 'Spasso Pro' : 'Free'}</Text>
           <Text muted>
             {pro
               ? `AI receipt and booking reading and plan drafts are on.${

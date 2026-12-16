@@ -1,5 +1,5 @@
 /**
- * "Location stops when Tripley is closed?": what to change on this phone so
+ * "Location stops when Spasso is closed?": what to change on this phone so
  * sharing keeps working in the background (steps for the phone's maker on
  * Android; iPhone settings on iOS).
  */
@@ -36,7 +36,7 @@ export default function BatteryHelpScreen() {
           <Text key={i}>{`${i + 1}. ${s}`}</Text>
         ))}
       </Card>
-      <Button title="Open Tripley’s settings" icon="settings" onPress={() => Linking.openSettings()} testID="battery-open-settings" />
+      <Button title="Open Spasso’s settings" icon="settings" onPress={() => Linking.openSettings()} testID="battery-open-settings" />
       {!ios ? (
         <Button title="More help for this phone" kind="ghost" icon="link" onPress={() => Linking.openURL(help.more)} testID="battery-more" />
       ) : null}

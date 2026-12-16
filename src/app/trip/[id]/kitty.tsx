@@ -85,7 +85,7 @@ function StartKitty({ tripId, me, members, first }: { tripId: string; me: string
     <Card>
       <Text variant="heading">{first ? 'Pool cash in a kitty' : 'Start a new kitty'}</Text>
       <Text muted>
-        Everyone hands cash to one person, who pays for taxis, tips and street food from it. Tripley keeps track of how
+        Everyone hands cash to one person, who pays for taxis, tips and street food from it. Spasso keeps track of how
         much is left and who holds it, and it all comes out right when you settle up.
       </Text>
       <Field label="Name" value={name} onChangeText={setName} maxLength={60} testID="kitty-name" />

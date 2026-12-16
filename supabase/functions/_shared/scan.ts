@@ -132,7 +132,7 @@ export const RECEIPT_SPEC: AiReadSpec = {
   hint: (body) => (typeof body.currency_hint === 'string' && /^[A-Z]{3}$/.test(body.currency_hint) ? body.currency_hint : null),
   messages: {
     missing: 'Missing receipt photo.',
-    proRequired: 'Receipt scanning is part of Tripley Pro.',
+    proRequired: 'Receipt scanning is part of Spasso Pro.',
     unavailable: 'Receipt reading is switched off for now. You can type the items in.',
     quota: (limit) => `You've used all ${limit} scans this month. You can still type the items in.`,
     rateLimited: 'Too many scans in a row. Try again in a minute.',
@@ -156,7 +156,7 @@ export const BOOKING_SPEC: AiReadSpec = {
   hint: (body) => (typeof body.context === 'string' ? body.context.replace(/[\r\n]+/g, ' ').slice(0, 300) || null : null),
   messages: {
     missing: 'Missing booking file.',
-    proRequired: 'Reading bookings is part of Tripley Pro.',
+    proRequired: 'Reading bookings is part of Spasso Pro.',
     unavailable: 'Reading bookings is switched off for now. You can type it in.',
     quota: (limit) => `You've used all ${limit} AI reads this month. You can still type the booking in.`,
     rateLimited: 'Too many in a row. Try again in a minute.',

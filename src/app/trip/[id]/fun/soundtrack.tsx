@@ -1,7 +1,7 @@
 /**
  * Trip Soundtrack: the songs that go with the trip. Each has its title, a
  * link to it (Spotify, Apple Music, YouTube…) and the moment it goes with.
- * Tripley only links out; it never hosts or plays music.
+ * Spasso only links out; it never hosts or plays music.
  */
 import { useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
@@ -86,7 +86,7 @@ export default function Soundtrack() {
         <Field label="The moment it goes with (optional)" value={moment} onChangeText={setMoment} placeholder="Playing in the taxi up to the castle" multiline maxLength={1000} testID="song-moment" />
         {error ? <Banner tone="danger">{error}</Banner> : null}
         <Button title="Add to the soundtrack" icon="add" onPress={add} loading={busy} testID="song-add" />
-        <Text variant="caption" faint>Tripley links to songs; it doesn’t host or play music.</Text>
+        <Text variant="caption" faint>Spasso links to songs; it doesn’t host or play music.</Text>
       </Card>
 
       {!entries.isLoading && !songs.length ? <EmptyState icon="star" title="No songs yet" body="What song will always remind you of this trip?" /> : null}

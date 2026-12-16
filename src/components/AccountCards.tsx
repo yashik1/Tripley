@@ -260,12 +260,12 @@ export function InviteFriendsCard({ guest }: { guest: boolean }) {
   };
   return (
     <Card testID="invite-friends">
-      <Text variant="heading">Invite friends to Tripley</Text>
+      <Text variant="heading">Invite friends to Spasso</Text>
       {guest ? (
         <Text muted>Save your account to get an invite link.</Text>
       ) : (
         <>
-          <Text muted>When a friend signs up with your link and goes on a trip with someone, you both get a month of Tripley Pro (up to 6 a year).</Text>
+          <Text muted>When a friend signs up with your link and goes on a trip with someone, you both get a month of Spasso Pro (up to 6 a year).</Text>
           {code.data ? (
             <Text variant="title" testID="referral-code">{code.data}</Text>
           ) : null}
@@ -275,7 +275,7 @@ export function InviteFriendsCard({ guest }: { guest: boolean }) {
               icon="share"
               kind="secondary"
               small
-              onPress={() => Share.share({ message: `Plan our next trip on Tripley: ${link}` }).catch(() => undefined)}
+              onPress={() => Share.share({ message: `Plan our next trip on Spasso: ${link}` }).catch(() => undefined)}
               testID="referral-share"
               style={{ alignSelf: 'flex-start' }}
             />

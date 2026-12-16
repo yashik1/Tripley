@@ -1,5 +1,5 @@
-// The AI behind Tripley's helpers (receipt reading, booking reading, plan
-// drafts). By default it's an open model on Tripley's own Ollama server, so
+// The AI behind Spasso's helpers (receipt reading, booking reading, plan
+// drafts). By default it's an open model on Spasso's own Ollama server, so
 // files never go to an outside AI company. AI_PROVIDER=anthropic switches to
 // Claude (needs ANTHROPIC_API_KEY, and the privacy policy must say so first).
 //

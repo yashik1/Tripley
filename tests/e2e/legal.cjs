@@ -105,9 +105,9 @@ const path = (page) => new URL(page.url()).pathname;
     const overflow = await mobile.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow <= 0, 'no sideways scrolling at 375px');
     await shot(mobile, 'privacy-phone-dark');
-    await mobile.getByText('Back to Tripley').click();
+    await mobile.getByText('Back to Spasso').click();
     await mobile.getByTestId('hero-signup').waitFor();
-    expect(path(mobile) === '/', '“Back to Tripley” goes home when opened directly');
+    expect(path(mobile) === '/', '“Back to Spasso” goes home when opened directly');
 
     csp.assertNone();
     console.log('\nLegal pages: all checks passed.');

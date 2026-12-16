@@ -135,7 +135,7 @@ export default function BillsTab() {
         <EmptyState
           icon="bills"
           title="No bills yet. Enjoy it while it lasts!"
-          body="Whoever pays adds the bill and taps who had what. Tripley does the maths, no calculator needed."
+          body="Whoever pays adds the bill and taps who had what. Spasso does the maths, no calculator needed."
         />
       ) : (
         <Stack gap={space.sm}>

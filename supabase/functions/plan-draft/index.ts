@@ -5,7 +5,7 @@
 // with the user's Authorization header. Reads the trip as the user (so only
 // what they may see): dates, bucket-list ideas and votes, decided polls, the
 // plan and shared bookings. Reserves one AI request from the monthly allowance,
-// asks the AI (Tripley's own Ollama model by default, see _shared/ai.ts) for a
+// asks the AI (Spasso's own Ollama model by default, see _shared/ai.ts) for a
 // day-by-day draft as structured JSON, keeps only what the app can add
 // (shared/plan-draft.ts cleanDraft) and returns { draft, scans_left }. A slow
 // draft answers 202 { status: "working" } and finishes in the background; the

@@ -1,5 +1,5 @@
 /**
- * Address and place search, so places in Tripley are real ones that can be
+ * Address and place search, so places in Spasso are real ones that can be
  * found on a map. Uses a Photon server (OpenStreetMap data): the free public
  * one at photon.komoot.io by default, or your own via EXPO_PUBLIC_GEOCODER_URL.
  *

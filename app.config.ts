@@ -56,7 +56,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
-    // Added by libraries but never used: Tripley doesn't record audio, change
+    // Added by libraries but never used: Spasso doesn't record audio, change
     // contacts, draw over other apps or write to shared storage. Store
     // reviews ask about every permission an app declares.
     blockedPermissions: [

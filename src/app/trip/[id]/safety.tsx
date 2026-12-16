@@ -2,7 +2,7 @@
  * Safety: local emergency numbers (Wikidata, credited, "check locally"),
  * "Everyone OK?" check-ins, and your own safety card (contact, insurance,
  * medical notes), private unless you share it with the group.
- * Tripley isn't an emergency service, and the page says so first.
+ * Spasso isn't an emergency service, and the page says so first.
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
@@ -29,8 +29,8 @@ export default function Safety() {
   const shared = (cards.data ?? []).filter((c) => c.user_id !== me && c.shared);
   return (
     <Screen>
-      <Banner tone="warning" icon="shield" title="Tripley isn’t an emergency service">
-        In an emergency, call the local emergency number. Tripley can’t call for help or see where you are unless you share your location.
+      <Banner tone="warning" icon="shield" title="Spasso isn’t an emergency service">
+        In an emergency, call the local emergency number. Spasso can’t call for help or see where you are unless you share your location.
       </Banner>
       {trip.destination ? <EmergencyNumbers destination={trip.destination} /> : <Text muted>Add the trip’s destination to see its emergency numbers.</Text>}
       <CheckIns tripId={id} me={me} memberIds={members.map((m) => m.user_id)} nameOf={nameOf} />

@@ -128,8 +128,8 @@ describe('admins', () => {
   });
 
   it('only admins see the admin page', async () => {
-    await expect(overview(ana)).rejects.toThrow(/Only for Tripley admins/);
-    await expect(list(ana)).rejects.toThrow(/Only for Tripley admins/);
+    await expect(overview(ana)).rejects.toThrow(/Only for Spasso admins/);
+    await expect(list(ana)).rejects.toThrow(/Only for Spasso admins/);
     await expect(as(db, null, (q) => q('select public.admin_overview()'))).rejects.toThrow(/permission denied/);
   });
 

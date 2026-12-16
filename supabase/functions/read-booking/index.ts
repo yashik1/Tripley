@@ -6,7 +6,7 @@
 // uploaded (trip-docs bucket). Reserves one AI request from the same monthly
 // allowance as receipt scans, downloads the file as the user (storage rules
 // check trip membership and document privacy), checks it really is a PDF or
-// image, asks the AI (Tripley's own Ollama model by default; it reads a PDF's
+// image, asks the AI (Spasso's own Ollama model by default; it reads a PDF's
 // text, so a scanned PDF needs a screenshot instead) to read it into
 // structured JSON, and returns { booking, scans_left }. A slow read answers
 // 202 { status: "working" } and finishes in the background; the app checks

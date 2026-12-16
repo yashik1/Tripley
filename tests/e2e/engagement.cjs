@@ -90,7 +90,7 @@ async function signUp(page, name, email) {
     await ben.getByTestId('join-trip-code').click();
     await ben.getByTestId('join-code-input').fill('not a link');
     await ben.getByTestId('join-code-go').click();
-    await ben.getByText(/doesn’t look like a Tripley invite/).waitFor();
+    await ben.getByText(/doesn’t look like a Spasso invite/).waitFor();
     ok('a bad code is explained');
     await ben.getByTestId('join-code-input').fill(link);
     await ben.getByTestId('join-code-go').click();

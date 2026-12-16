@@ -5,7 +5,7 @@
 // with the user's Authorization header. Reserves one AI request from the
 // monthly allowance (atomically, in the database), downloads the photo as the
 // user (so storage rules check trip membership), checks it really is an image,
-// asks the AI (Tripley's own Ollama model by default, see _shared/ai.ts) to read
+// asks the AI (Spasso's own Ollama model by default, see _shared/ai.ts) to read
 // it into structured JSON, and returns { receipt, scans_left }. A slow read
 // answers 202 { status: "working" } and finishes in the background; the app
 // checks back with ai_request_status. If anything fails the request is given

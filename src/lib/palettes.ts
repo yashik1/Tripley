@@ -1,9 +1,9 @@
 /**
- * Tripley's colours, with no React or React Native imports (so they can be
+ * Spasso's colours, with no React or React Native imports (so they can be
  * tested on their own): the light and dark base colours and the palettes.
  */
 
-// Tripley's base look: cool graphite neutrals, like a city map at night and
+// Spasso's base look: cool graphite neutrals, like a city map at night and
 // by day, with deep ink text. Colour comes from the palette (Lime by default)
 // and from coral, sky and sunshine accents, used sparingly.
 export const light = {

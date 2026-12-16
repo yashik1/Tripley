@@ -1,4 +1,4 @@
--- Minimal stand-ins for the parts of Supabase that the Tripley migration uses,
+-- Minimal stand-ins for the parts of Supabase that the app's migrations use,
 -- so migrations and RLS can be tested on a plain local Postgres.
 do $$
 begin

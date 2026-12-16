@@ -13,7 +13,7 @@ export default function JoinWithCode() {
   const [error, setError] = useState<string | null>(null);
   const go = () => {
     const code = parseInviteCode(input);
-    if (!code) return setError('That doesn’t look like a Tripley invite. Paste the whole link, or the 12-character code.');
+    if (!code) return setError('That doesn’t look like a Spasso invite. Paste the whole link, or the 12-character code.');
     router.push({ pathname: '/join/[code]', params: { code } });
   };
   return (

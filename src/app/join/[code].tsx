@@ -168,7 +168,7 @@ export default function JoinTrip() {
       )}
       {Platform.OS === 'web' ? (
         <Banner tone="info" title="Get the app for the best experience" icon="location">
-          In the browser your location only updates while this page is open. Install Tripley on your phone to keep sharing when it&apos;s closed.
+          In the browser your location only updates while this page is open. Install Spasso on your phone to keep sharing when it&apos;s closed.
         </Banner>
       ) : null}
     </Screen>

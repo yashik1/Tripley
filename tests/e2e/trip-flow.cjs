@@ -88,7 +88,7 @@ async function signIn(page, local, name) {
     await shot(sam, 'join-preview');
     await sam.getByTestId('join-trip').click();
     await signIn(sam, '5550000002', 'Sam');
-    // After signing up, Tripley finishes joining the invite he opened.
+    // After signing up, Spasso finishes joining the invite he opened.
     await sam.getByTestId('trip-overview').waitFor({ timeout: 20000 });
     expect(true, 'Sam signed up and was taken straight into the trip');
 

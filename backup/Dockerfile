@@ -1,4 +1,4 @@
-# Tripley's nightly backup of the database and the uploaded files (Railway
+# Spasso's nightly backup of the database and the uploaded files (Railway
 # "backup" service, a cron job).
 # Build context: the repository root. pg_dump comes from PostgreSQL 17's client
 # tools: it can dump the database server's version or any older one.

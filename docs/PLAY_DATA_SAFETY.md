@@ -11,7 +11,7 @@ For Play Console → Policy → App content → Data safety. They follow the Pri
 | Do you provide a way for users to request that their data is deleted? | Yes: in the app (Profile → Delete account) and at `https://<your domain>/account-deletion` |
 | Delete account URL | `https://<your domain>/account-deletion` |
 
-"Shared" in Play's sense means sent to another company for its own use. Tripley's service providers (Railway hosting, Expo push delivery, RevenueCat) process data on Tripley's behalf, which Play doesn't count as sharing. Map tiles, place search, weather and exchange rates receive no personal data (only an area of the map, a search, a rounded map point or a currency).
+"Shared" in Play's sense means sent to another company for its own use. Spasso's service providers (Railway hosting, Expo push delivery, RevenueCat) process data on Spasso's behalf, which Play doesn't count as sharing. Map tiles, place search, weather and exchange rates receive no personal data (only an area of the map, a search, a rounded map point or a currency).
 
 "Share this trip" (28 November 2026) makes a public link and picture that the person posts themselves. Play doesn't count data a user chooses to make public as "Shared", so the answers below don't change. The public page shows only what its maker picks (no names, locations, money, bookings or documents) and only photos they added themselves.
 
@@ -24,7 +24,7 @@ For Play Console → Policy → App content → Data safety. They follow the Pri
 | Personal info → Name | Yes | No | Required | App functionality, account management | Shown to the people on your trips |
 | Personal info → Email address | Yes | No | Required for email sign-in (not for guests) | Account management | |
 | Personal info → Phone number | Yes | No | Only with phone sign-in, or a number you invite | Account management, app functionality | |
-| Financial info → Purchase history | Yes | No | Optional | App functionality | Tripley Pro status, through Google Play and RevenueCat |
+| Financial info → Purchase history | Yes | No | Optional | App functionality | Spasso Pro status, through Google Play and RevenueCat |
 | Financial info → Other financial info | Yes | No | Optional | App functionality | Bills, balances, and the payment handles you choose to add (UPI ID, IBAN…). No card or bank logins |
 | Photos and videos → Photos | Yes | No | Optional | App functionality | Receipts, trip photos, covers, feedback screenshots: only what you pick |
 | Files and docs | Yes | No | Optional | App functionality | Booking confirmations you upload, and PDFs attached to booking emails you forward (once forwarding is switched on) |

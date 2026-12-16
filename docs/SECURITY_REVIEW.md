@@ -1,4 +1,4 @@
-# Tripley security and product review (November 2026)
+# Spasso security and product review (November 2026)
 
 > **Update, 24 November 2026:** parts of this review are out of date (CI, the secure session and more were added since). The current state, including new findings and fixes (location sharing now opt-in and time-limited), is in `AUDIT_REPORT.md` at the repository root.
 

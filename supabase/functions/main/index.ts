@@ -1,6 +1,6 @@
 // The functions server's router (Supabase edge runtime, see ../Dockerfile).
 // /<name> runs that function in its own worker, with its own import map
-// (<name>/deno.json). Only Tripley's functions are served.
+// (<name>/deno.json). Only Spasso's functions are served.
 //
 // The AI functions answer within seconds and keep working in the background
 // (EdgeRuntime.waitUntil) while a small model reads, so each worker may live

@@ -1,5 +1,5 @@
 /**
- * Tripley Pro through RevenueCat: App Store / Google Play in-app purchase on
+ * Spasso Pro through RevenueCat: App Store / Google Play in-app purchase on
  * phones, and RevenueCat Web Billing (Stripe) on the web. The server learns
  * about purchases from the revenuecat-webhook function.
  */

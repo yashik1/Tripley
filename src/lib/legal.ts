@@ -81,7 +81,7 @@ export const PRIVACY: LegalDoc = {
   kind: 'privacy',
   title: 'Privacy Policy',
   summary: [
-    'We collect what Tripley needs to run your trips: your name, how you sign in, the trips you’re on and what you add to them.',
+    'We collect what Spasso needs to run your trips: your name, how you sign in, the trips you’re on and what you add to them.',
     'Your location is shared only with people on the same trip, only while the trip is on and you’re sharing. We keep only your latest position, never a history, and delete it after the trip ends.',
     'We don’t sell your data, show ads, or use third-party analytics or advertising trackers.',
     'You can see and change most of your data in the app, delete your account there yourself, and ask us for a copy.',
@@ -92,7 +92,7 @@ export const PRIVACY: LegalDoc = {
       heading: 'Who we are',
       blocks: [
         {
-          text: 'Tripley (“we”, “us”) is an app for planning group trips, seeing your group on a map, and splitting costs. This policy explains what personal data Tripley handles, why, who can see it, how long we keep it, and the choices you have. It applies to the Tripley website and the iPhone and Android apps, wherever in the world you use them.',
+          text: 'Spasso (“we”, “us”) is an app for planning group trips, seeing your group on a map, and splitting costs. This policy explains what personal data Spasso handles, why, who can see it, how long we keep it, and the choices you have. It applies to the Spasso website and the iPhone and Android apps, wherever in the world you use them.',
         },
         {
           text: 'We decide how and why your data is used, which makes us the “controller” (or “data fiduciary” under India’s Digital Personal Data Protection Act). You can reach us using the details under “Contact us”.',
@@ -121,11 +121,11 @@ export const PRIVACY: LegalDoc = {
         },
         {
           lead: 'Safety.',
-          text: 'If you fill in a safety card: an emergency contact, travel insurance details and medical notes. Only you see it unless you choose “Share with the group”. Check-ins (“I’m safe” or “I need help”, with an optional note) are seen by everyone on the trip. To show local emergency numbers, the destination’s name is looked up on Wikidata. Tripley is not an emergency service.',
+          text: 'If you fill in a safety card: an emergency contact, travel insurance details and medical notes. Only you see it unless you choose “Share with the group”. Check-ins (“I’m safe” or “I need help”, with an optional note) are seen by everyone on the trip. To show local emergency numbers, the destination’s name is looked up on Wikidata. Spasso is not an emergency service.',
         },
         {
           lead: 'Money.',
-          text: 'Bills (amounts, items, who had what and who paid), receipt photos, the exchange rate used, payments marked as made, cash kitties, and any payment details you choose to add to your profile, such as a UPI ID, Venmo username or IBAN. Each trip keeps a history of who added, changed or deleted a bill, who recorded or confirmed a payment, and who joined or left; everyone on the trip can see it, and it’s deleted with the trip. Tripley doesn’t process payments and never sees your card details or bank login.',
+          text: 'Bills (amounts, items, who had what and who paid), receipt photos, the exchange rate used, payments marked as made, cash kitties, and any payment details you choose to add to your profile, such as a UPI ID, Venmo username or IBAN. Each trip keeps a history of who added, changed or deleted a bill, who recorded or confirmed a payment, and who joined or left; everyone on the trip can see it, and it’s deleted with the trip. Spasso doesn’t process payments and never sees your card details or bank login.',
         },
         {
           lead: 'Bookings and documents.',
@@ -137,18 +137,18 @@ export const PRIVACY: LegalDoc = {
         },
         {
           lead: 'Templates and invites.',
-          text: 'Trip templates you save (a trip’s plan, ideas, group tasks and your packing list, kept just for you), your invite code, and who joined Tripley with it.',
+          text: 'Trip templates you save (a trip’s plan, ideas, group tasks and your packing list, kept just for you), your invite code, and who joined Spasso with it.',
         },
         {
           lead: 'Posts and photos.',
-          text: 'What you post to a trip’s feed, including photos, places, reactions and comments, and what you add to Trip Fun: scrapbook memories (a caption, a story, the day and photos), food finds (with notes and a photo), and songs with their links. Only people on the trip see these. Tripley links to songs; it never hosts or plays music.',
+          text: 'What you post to a trip’s feed, including photos, places, reactions and comments, and what you add to Trip Fun: scrapbook memories (a caption, a story, the day and photos), food finds (with notes and a photo), and songs with their links. Only people on the trip see these. Spasso links to songs; it never hosts or plays music.',
         },
         {
           lead: 'Your travel passport.',
           text: 'Places you add to your passport (a city or destination, its country, the date and an optional note) and which of your trips each one belongs to. Only you can see your stamps, and you can remove any of them.',
         },
         {
-          lead: 'Tripley Pro.',
+          lead: 'Spasso Pro.',
           text: 'If you subscribe, the app store and our subscription provider tell us your plan and when it renews or ends. We never see your card details. If you get Pro by inviting friends, we record until when. When you use the AI helpers (reading a receipt or a booking, drafting a plan), we keep a record of each request so we can count your monthly allowance.',
         },
         {
@@ -181,7 +181,7 @@ export const PRIVACY: LegalDoc = {
           : []),
         {
           lead: 'Contacts.',
-          text: 'If you pick a friend from your phone’s contacts to invite them, only the phone number you picked is used, to find their Tripley account. We don’t upload or store your address book.',
+          text: 'If you pick a friend from your phone’s contacts to invite them, only the phone number you picked is used, to find their Spasso account. We don’t upload or store your address book.',
         },
         { text: 'We don’t collect anything else from your device, and we don’t buy data about you from anyone.' },
       ],
@@ -192,11 +192,11 @@ export const PRIVACY: LegalDoc = {
       blocks: [
         {
           list: [
-            'To run Tripley: show your trips to the people on them, put your group on the map, split bills, work out balances, and send the notifications you’ve chosen.',
-            'To keep Tripley safe: limit how fast accounts can post or invite, protect accounts, and look into problems and misuse.',
-            `To read receipts, bookings${EMAIL_IMPORT_ON ? ', booking emails you forward' : ''}, draft plans and answer questions about a trip, when you ask: an open AI model that runs on Tripley’s own servers reads the receipt photo or booking file${EMAIL_IMPORT_ON ? ' or email' : ''}, drafts the plan, or answers your question, and the result is kept for one day so the app can use it. Nothing is sent to an outside AI company.`,
+            'To run Spasso: show your trips to the people on them, put your group on the map, split bills, work out balances, and send the notifications you’ve chosen.',
+            'To keep Spasso safe: limit how fast accounts can post or invite, protect accounts, and look into problems and misuse.',
+            `To read receipts, bookings${EMAIL_IMPORT_ON ? ', booking emails you forward' : ''}, draft plans and answer questions about a trip, when you ask: an open AI model that runs on Spasso’s own servers reads the receipt photo or booking file${EMAIL_IMPORT_ON ? ' or email' : ''}, drafts the plan, or answers your question, and the result is kept for one day so the app can use it. Nothing is sent to an outside AI company.`,
             'To answer a question about a trip, the AI reads only what you can see on that trip: its dates, budget and plan from today, bookings shared with the group (without booking codes, addresses, notes or files), spending by category, the bucket list and polls. It doesn’t receive names, anyone’s location, private bookings or documents, and it can’t book, pay, message anyone or change the trip. A stop it suggests is added to the plan only if you choose to add it.',
-            'To manage your subscription and answer your requests, and to read your feedback and improve Tripley. Only the Tripley team sees feedback.',
+            'To manage your subscription and answer your requests, and to read your feedback and improve Spasso. Only the Spasso team sees feedback.',
             'To meet our legal obligations.',
           ],
         },
@@ -214,7 +214,7 @@ export const PRIVACY: LegalDoc = {
           list: [
             'Contract: most processing is needed to provide the service you signed up for.',
             'Consent: sharing your location, the AI helpers, and the device permissions for location, camera, photos, contacts and notifications. You can withdraw consent at any time in the app or in your device settings; this doesn’t affect what was done before.',
-            'Legitimate interests: keeping Tripley secure and preventing misuse, balanced against your rights.',
+            'Legitimate interests: keeping Spasso secure and preventing misuse, balanced against your rights.',
             'Legal obligation: where the law requires us to keep or disclose information.',
           ],
         },
@@ -237,7 +237,7 @@ export const PRIVACY: LegalDoc = {
         },
         {
           lead: 'Service providers.',
-          text: 'These companies process data for us, only to run Tripley:',
+          text: 'These companies process data for us, only to run Spasso:',
         },
         {
           // The AI helpers run on our own Ollama server. If AI_PROVIDER=anthropic is ever
@@ -252,7 +252,7 @@ export const PRIVACY: LegalDoc = {
             'Photon by komoot: address and place search. It receives what you type into a search box, a rough area to search near (such as the trip’s destination) and your IP address, not the location you share.',
             'Frankfurter: exchange rates. No personal data is sent.',
             'MET Norway (the Norwegian Meteorological Institute): the weather forecast for packing suggestions, when a trip starts within about nine days, and the weather at the departure and arrival airports of a flight you’ve booked. It receives the map point of the trip’s destination or of the airport, rounded to about a kilometre, and your IP address, not the trip’s dates, the flight or the location you share.',
-            'Flightradar24 and FlightAware: when you tap “Track live” on a flight, their website opens with the flight number. Tripley sends them nothing else; their own privacy rules apply on their sites.',
+            'Flightradar24 and FlightAware: when you tap “Track live” on a flight, their website opens with the flight number. Spasso sends them nothing else; their own privacy rules apply on their sites.',
             ...(CRASH_REPORTS_ON
               ? ['Sentry: crash reports. It receives the error report described above and your IP address, which it doesn’t store with the report.']
               : []),
@@ -271,16 +271,16 @@ export const PRIVACY: LegalDoc = {
           ],
         },
         {
-          lead: 'Apps you open from Tripley.',
+          lead: 'Apps you open from Spasso.',
           text: 'Pay links open apps such as UPI apps, Venmo or PayPal, and Directions opens Google Maps or Apple Maps. Their own privacy policies apply there.',
         },
         {
           lead: 'When the law requires it.',
-          text: 'We may disclose data to comply with the law, or to protect someone’s safety, our users or Tripley.',
+          text: 'We may disclose data to comply with the law, or to protect someone’s safety, our users or Spasso.',
         },
         {
-          lead: 'If Tripley changes hands.',
-          text: 'If Tripley is merged or sold, your data may pass to the new owner, who must keep the protections in this policy or tell you first.',
+          lead: 'If Spasso changes hands.',
+          text: 'If Spasso is merged or sold, your data may pass to the new owner, who must keep the protections in this policy or tell you first.',
         },
         { text: 'We never sell your personal data.' },
       ],
@@ -297,7 +297,7 @@ export const PRIVACY: LegalDoc = {
             'We keep only your latest position for each trip, not a history of where you’ve been.',
             'When a trip ends, positions are deleted: straight away if the organizer ends it, and otherwise automatically within 3 days of the trip’s end date. Other members stop seeing them the day after the end date.',
             'Leaving a trip deletes your position for that trip straight away.',
-            'In a browser, your location is sent only while the Tripley page is open. On a phone with “Always” access it can continue in the background; you can change this in your phone’s settings.',
+            'In a browser, your location is sent only while the Spasso page is open. On a phone with “Always” access it can continue in the background; you can change this in your phone’s settings.',
           ],
         },
       ],
@@ -365,7 +365,7 @@ export const PRIVACY: LegalDoc = {
       heading: 'International transfers',
       blocks: [
         {
-          text: 'Tripley’s servers are in the United States, and some of our providers process data in other countries. If you use Tripley from elsewhere, your data is transferred to the United States. Where the law requires it, we rely on recognised safeguards, such as the standard contractual clauses in our providers’ data processing terms.',
+          text: 'Spasso’s servers are in the United States, and some of our providers process data in other countries. If you use Spasso from elsewhere, your data is transferred to the United States. Where the law requires it, we rely on recognised safeguards, such as the standard contractual clauses in our providers’ data processing terms.',
         },
       ],
     },
@@ -383,7 +383,7 @@ export const PRIVACY: LegalDoc = {
       heading: 'Children',
       blocks: [
         {
-          text: 'Tripley isn’t for children. You must be at least 16, or older where your local law sets a higher age for using online services without a parent’s consent (for example 18 in India). If you think a child has given us personal data, contact us and we’ll delete it.',
+          text: 'Spasso isn’t for children. You must be at least 16, or older where your local law sets a higher age for using online services without a parent’s consent (for example 18 in India). If you think a child has given us personal data, contact us and we’ll delete it.',
         },
       ],
     },
@@ -392,7 +392,7 @@ export const PRIVACY: LegalDoc = {
       heading: 'Cookies and storage on your device',
       blocks: [
         {
-          text: `Tripley doesn’t use advertising or analytics cookies. The website keeps your sign-in and an offline copy of your trips in your browser’s storage, and its offline helper saves the app’s files and recent map images so Tripley works without a connection.${ANALYTICS_ON ? ' If you say yes to usage analytics, your answer and the random number for this device are kept there too.' : ''} Clearing this site’s data removes them; a guest account can’t be recovered after that.`,
+          text: `Spasso doesn’t use advertising or analytics cookies. The website keeps your sign-in and an offline copy of your trips in your browser’s storage, and its offline helper saves the app’s files and recent map images so Spasso works without a connection.${ANALYTICS_ON ? ' If you say yes to usage analytics, your answer and the random number for this device are kept there too.' : ''} Clearing this site’s data removes them; a guest account can’t be recovered after that.`,
         },
       ],
     },
@@ -414,9 +414,9 @@ export const TERMS: LegalDoc = {
   kind: 'terms',
   title: 'Terms of Use',
   summary: [
-    'Tripley helps groups plan trips, see each other on a map and split costs. It’s free, including (for now) a monthly allowance of AI helpers; Tripley Pro gets a bigger allowance.',
-    'Only share your location with people who know, and never use Tripley to track someone.',
-    'Tripley does the maths but never holds or moves money. Check amounts before you pay anyone.',
+    'Spasso helps groups plan trips, see each other on a map and split costs. It’s free, including (for now) a monthly allowance of AI helpers; Spasso Pro gets a bigger allowance.',
+    'Only share your location with people who know, and never use Spasso to track someone.',
+    'Spasso does the maths but never holds or moves money. Check amounts before you pay anyone.',
     'Locations can be wrong or late. In an emergency, contact local emergency services.',
   ],
   sections: [
@@ -425,13 +425,13 @@ export const TERMS: LegalDoc = {
       heading: 'Agreeing to these terms',
       blocks: [
         {
-          text: 'By creating an account or using Tripley, you agree to these terms and confirm you’ve read our Privacy Policy. If you don’t agree, please don’t use Tripley. “Tripley”, “we” and “us” mean the people who run Tripley.',
+          text: 'By creating an account or using Spasso, you agree to these terms and confirm you’ve read our Privacy Policy. If you don’t agree, please don’t use Spasso. “Spasso”, “we” and “us” mean the people who run Spasso.',
         },
       ],
     },
     {
       id: 'eligibility',
-      heading: 'Who can use Tripley',
+      heading: 'Who can use Spasso',
       blocks: [
         {
           text: 'You must be at least 16, or older where your local law sets a higher age for using online services without a parent’s consent (for example 18 in India). You must be able to agree to these terms where you live, and not be barred by law from using the service.',
@@ -457,9 +457,9 @@ export const TERMS: LegalDoc = {
         {
           list: [
             'Sharing is your choice. Only share with people who know they can see you, and only add people to a trip who want to be on it.',
-            'Never use Tripley to track, monitor, stalk or harass anyone, or to share someone else’s location without their consent. We close accounts that do.',
+            'Never use Spasso to track, monitor, stalk or harass anyone, or to share someone else’s location without their consent. We close accounts that do.',
             'Location, arrival alerts and the friend finder depend on your device, its GPS and your connection. They can be inaccurate, late or unavailable.',
-            'Tripley isn’t a safety or emergency service. In an emergency, contact local emergency services.',
+            'Spasso isn’t a safety or emergency service. In an emergency, contact local emergency services.',
           ],
         },
       ],
@@ -470,12 +470,12 @@ export const TERMS: LegalDoc = {
       blocks: [
         {
           list: [
-            'Tripley works out splits and balances from what members enter. It’s a record-keeping tool, not a bank or payment service, and it never holds or moves money.',
-            'Payments happen in other apps, such as UPI apps, Venmo, PayPal or your bank. Check the amount and the person before you pay. We aren’t responsible for payments made outside Tripley, or for disagreements between members about money.',
+            'Spasso works out splits and balances from what members enter. It’s a record-keeping tool, not a bank or payment service, and it never holds or moves money.',
+            'Payments happen in other apps, such as UPI apps, Venmo, PayPal or your bank. Check the amount and the person before you pay. We aren’t responsible for payments made outside Spasso, or for disagreements between members about money.',
             'Exchange rates are published reference rates or rates entered by members, and can differ from what your bank or card charges.',
             'The AI helpers can make mistakes. Check the items, totals and details before you save.',
-            'A cash kitty only records who is holding the group’s cash. Tripley never holds it.',
-            'Nothing in Tripley is financial, tax or legal advice.',
+            'A cash kitty only records who is holding the group’s cash. Spasso never holds it.',
+            'Nothing in Spasso is financial, tax or legal advice.',
           ],
         },
       ],
@@ -485,7 +485,7 @@ export const TERMS: LegalDoc = {
       heading: 'Your content',
       blocks: [
         {
-          text: 'You own what you add to Tripley: posts, photos, comments, plans and bills. You give us a worldwide, non-exclusive, royalty-free licence to store, copy and show it to the people on your trips, and in any recap or public link you choose to share, only so we can run Tripley. The licence ends when the content is deleted, except for copies that stay in other members’ trip records (such as bills) or that we must keep by law.',
+          text: 'You own what you add to Spasso: posts, photos, comments, plans and bills. You give us a worldwide, non-exclusive, royalty-free licence to store, copy and show it to the people on your trips, and in any recap or public link you choose to share, only so we can run Spasso. The licence ends when the content is deleted, except for copies that stay in other members’ trip records (such as bills) or that we must keep by law.',
         },
         {
           text: 'Only post what you have the right to share, and ask people before posting photos of them where that’s needed.',
@@ -502,9 +502,9 @@ export const TERMS: LegalDoc = {
             'post anything illegal, hateful, harassing, sexually explicit, violent, or that infringes someone else’s rights;',
             'share other people’s personal data without their permission;',
             'spam, impersonate anyone, or mislead people;',
-            'try to break into accounts or systems, get around limits or security, scrape, or reverse engineer Tripley, except where the law allows;',
+            'try to break into accounts or systems, get around limits or security, scrape, or reverse engineer Spasso, except where the law allows;',
             'overload or disrupt the service;',
-            'use Tripley to break the law, including sanctions and export laws.',
+            'use Spasso to break the law, including sanctions and export laws.',
           ],
         },
         {
@@ -514,12 +514,12 @@ export const TERMS: LegalDoc = {
     },
     {
       id: 'pro',
-      heading: 'Tripley Pro',
+      heading: 'Spasso Pro',
       blocks: [
         {
           list: [
             'Pro is a subscription billed by Apple’s App Store, Google Play or, where offered, our web checkout, at the price shown before you buy.',
-            'It renews automatically until you cancel. Cancel at least 24 hours before it renews, in your app store account settings or from Tripley’s Pro screen.',
+            'It renews automatically until you cancel. Cancel at least 24 hours before it renews, in your app store account settings or from Spasso’s Pro screen.',
             'Refunds follow the store’s refund policy, and you keep any rights your local consumer law gives you.',
             'The AI helpers (receipt and booking reading, plan drafts) share a monthly allowance shown in the app. For now everyone gets a smaller allowance for free and Pro gets a bigger one; we may make them Pro-only again, and will say so in the app first. AI can make mistakes: check what it fills in before you save it.',
             'A month of Pro from inviting friends is a gift: it ends by itself, doesn’t renew and isn’t billed.',
@@ -533,23 +533,23 @@ export const TERMS: LegalDoc = {
       heading: 'Other services',
       blocks: [
         {
-          text: 'Tripley works with services run by others, such as maps, payment apps, app stores and sign-in providers. Their terms apply when you use them, and we aren’t responsible for them.',
+          text: 'Spasso works with services run by others, such as maps, payment apps, app stores and sign-in providers. Their terms apply when you use them, and we aren’t responsible for them.',
         },
         {
-          lead: 'If you got Tripley from Apple’s App Store.',
-          text: 'These terms are between you and us, not Apple. Apple isn’t responsible for Tripley or its content, has no obligation to provide support or maintenance for it, and isn’t responsible for any claims about it, including product liability, legal compliance or intellectual property claims. If Tripley fails to meet a warranty that applies, you can tell Apple, which may refund the purchase price; Apple has no other warranty obligation. Apple and its subsidiaries are third-party beneficiaries of these terms and may enforce them against you.',
+          lead: 'If you got Spasso from Apple’s App Store.',
+          text: 'These terms are between you and us, not Apple. Apple isn’t responsible for Spasso or its content, has no obligation to provide support or maintenance for it, and isn’t responsible for any claims about it, including product liability, legal compliance or intellectual property claims. If Spasso fails to meet a warranty that applies, you can tell Apple, which may refund the purchase price; Apple has no other warranty obligation. Apple and its subsidiaries are third-party beneficiaries of these terms and may enforce them against you.',
         },
       ],
     },
     {
       id: 'changes',
-      heading: 'Changes to Tripley and these terms',
+      heading: 'Changes to Spasso and these terms',
       blocks: [
         {
-          text: 'We’re improving Tripley all the time and may add, change or remove features. We try to keep it running, but can’t promise it will always be available or free of errors.',
+          text: 'We’re improving Spasso all the time and may add, change or remove features. We try to keep it running, but can’t promise it will always be available or free of errors.',
         },
         {
-          text: 'If we change these terms in a way that matters, we’ll tell you in the app before the change applies. If you keep using Tripley after that, the new terms apply. If you don’t agree with them, you can stop using Tripley.',
+          text: 'If we change these terms in a way that matters, we’ll tell you in the app before the change applies. If you keep using Spasso after that, the new terms apply. If you don’t agree with them, you can stop using Spasso.',
         },
       ],
     },
@@ -558,7 +558,7 @@ export const TERMS: LegalDoc = {
       heading: 'Ending',
       blocks: [
         {
-          text: 'You can stop using Tripley at any time, and delete your account from your profile. Deleting it doesn’t cancel a Tripley Pro subscription; cancel that in your app store. We may suspend or close an account that seriously or repeatedly breaks these terms, or where the law requires; where it’s reasonable, we’ll tell you why. Parts of these terms that by their nature should continue (such as content licences already used, and limits on liability) continue after that.',
+          text: 'You can stop using Spasso at any time, and delete your account from your profile. Deleting it doesn’t cancel a Spasso Pro subscription; cancel that in your app store. We may suspend or close an account that seriously or repeatedly breaks these terms, or where the law requires; where it’s reasonable, we’ll tell you why. Parts of these terms that by their nature should continue (such as content licences already used, and limits on liability) continue after that.',
         },
       ],
     },
@@ -567,7 +567,7 @@ export const TERMS: LegalDoc = {
       heading: 'Our responsibility to you',
       blocks: [
         {
-          text: 'Tripley is provided “as is”. As far as the law allows, we don’t give any promises beyond those in these terms, including implied promises that it will be fit for a particular purpose.',
+          text: 'Spasso is provided “as is”. As far as the law allows, we don’t give any promises beyond those in these terms, including implied promises that it will be fit for a particular purpose.',
         },
         {
           text: 'As far as the law allows, we aren’t liable for indirect or consequential losses, lost profits or lost data, or for losses caused by payments between members, inaccurate locations, or other people’s content or behaviour. Our total liability for all claims is limited to the greater of what you paid us in the 12 months before the claim and 50 US dollars (or the same in your currency).',
@@ -585,7 +585,7 @@ export const TERMS: LegalDoc = {
           text: 'These terms are governed by the law of the country where you live, and you can bring a claim in the courts where you live. If something goes wrong, please contact us first and we’ll try to put it right.',
         },
         {
-          text: 'If part of these terms can’t be enforced, the rest still applies. If we don’t enforce something straight away, we can still do so later. We may transfer these terms to someone who takes over Tripley, and they must keep your rights under them.',
+          text: 'If part of these terms can’t be enforced, the rest still applies. If we don’t enforce something straight away, we can still do so later. We may transfer these terms to someone who takes over Spasso, and they must keep your rights under them.',
         },
       ],
     },
@@ -597,11 +597,11 @@ export const TERMS: LegalDoc = {
 /** The public page Google Play links to: how to delete your account, and what happens. */
 export const ACCOUNT_DELETION: LegalDoc = {
   kind: 'deletion',
-  title: 'Delete your Tripley account',
+  title: 'Delete your Spasso account',
   summary: [
-    'You can delete your Tripley account yourself, at any time, in the app or on this website. It happens straight away.',
+    'You can delete your Spasso account yourself, at any time, in the app or on this website. It happens straight away.',
     'Your personal data is deleted. Bills, payments and plans on trips you shared with others stay for the group, under “Former member”.',
-    'Deleting your account doesn’t cancel a Tripley Pro subscription. Cancel that in Google Play or the App Store.',
+    'Deleting your account doesn’t cancel a Spasso Pro subscription. Cancel that in Google Play or the App Store.',
   ],
   sections: [
     {
@@ -610,7 +610,7 @@ export const ACCOUNT_DELETION: LegalDoc = {
       blocks: [
         {
           list: [
-            'Open the Tripley app, or log in on this website.',
+            'Open the Spasso app, or log in on this website.',
             'Open your Profile (your picture at the top of the home screen).',
             'At the bottom, tap Delete account.',
             'Read what will happen, type DELETE and confirm.',

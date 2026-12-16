@@ -20,12 +20,12 @@ function features(aiFree: boolean): string[] {
   return aiFree
     ? [
         `AI helpers are free for everyone for now (${AI_FREE_MONTHLY} a month). Pro gets ${AI_PRO_MONTHLY} a month.`,
-        'Snap a receipt and Tripley reads every item, price, tax and tip',
+        'Snap a receipt and Spasso reads every item, price, tax and tip',
         'Booking confirmations read for you, and a first-draft plan from your bucket list',
         'Just tap who had what. No typing.',
       ]
     : [
-        'Snap a receipt and Tripley reads every item, price, tax and tip',
+        'Snap a receipt and Spasso reads every item, price, tax and tip',
         'Booking confirmations read for you, and a first-draft plan from your bucket list',
         'Just tap who had what. No typing.',
         `Up to ${AI_PRO_MONTHLY} AI reads a month`,
@@ -102,7 +102,7 @@ export default function Pro() {
         <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: t.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="sparkles" size={30} color={t.primary} />
         </View>
-        <Text variant="title" center>Tripley Pro</Text>
+        <Text variant="title" center>Spasso Pro</Text>
         <Text muted center>Stop typing bills in. Take a photo and you&apos;re done.</Text>
       </Stack>
       <Card>
@@ -112,7 +112,7 @@ export default function Pro() {
             <Text style={{ flex: 1 }}>{f}</Text>
           </Row>
         ))}
-        <Text variant="caption" faint>Everything else in Tripley stays free: live map, invites, splitting and settling up.</Text>
+        <Text variant="caption" faint>Everything else in Spasso stays free: live map, invites, splitting and settling up.</Text>
       </Card>
 
       {message ? <Banner tone={message.tone}>{message.text}</Banner> : null}
@@ -141,7 +141,7 @@ export default function Pro() {
           {packages.data!.map((pkg) => (
             <Button
               key={pkg.identifier}
-              title={`${pkg.product.title || 'Tripley Pro'} · ${pkg.product.priceString}`}
+              title={`${pkg.product.title || 'Spasso Pro'} · ${pkg.product.priceString}`}
               onPress={() => buy(pkg)}
               loading={busy === pkg.identifier}
             />

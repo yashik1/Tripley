@@ -1,4 +1,4 @@
-# Tripley interactive redesign: implementation report
+# Spasso interactive redesign: implementation report
 
 Branch `feature/tripley-interactive-experience`, built on the security work (PR #1). **Status: merged into the deployed branch `claude/tender-johnson-cscqn1` as PR #3 on 9 November 2026, and live**: Railway applied the five migrations below at 21:43 UTC that day. Later work (privacy and terms, account deletion, real places, polls, route suggestions, CI) went straight to the deployed branch; see the README.
 

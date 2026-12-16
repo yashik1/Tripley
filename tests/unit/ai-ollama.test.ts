@@ -1,5 +1,5 @@
 /**
- * The AI layer (supabase/functions/_shared/ai.ts): Tripley's own Ollama model
+ * The AI layer (supabase/functions/_shared/ai.ts): Spasso's own Ollama model
  * by default, Claude only when switched on. No network: fetch is faked.
  */
 import { describe, expect, it, vi } from 'vitest';
@@ -28,7 +28,7 @@ function fakeFetch(answer: (init: RequestInit) => Response | Promise<Response>) 
 }
 
 describe('settings', () => {
-  it('Ollama on Tripley’s private network by default, with a small vision model', () => {
+  it('Ollama on Spasso’s private network by default, with a small vision model', () => {
     expect(cfg).toEqual({
       provider: 'ollama',
       ollamaUrl: 'http://ollama.railway.internal:11434',

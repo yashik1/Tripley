@@ -1,5 +1,5 @@
 /**
- * Tripley's type: Space Grotesk for words and JetBrains Mono for numbers,
+ * Spasso's type: Space Grotesk for words and JetBrains Mono for numbers,
  * times and codes. Each family is loaded with its weights under one name, so
  * `fontWeight` picks the face on iOS, Android 10+ and the web (older Android
  * shows the regular face). Only the weights used are bundled.

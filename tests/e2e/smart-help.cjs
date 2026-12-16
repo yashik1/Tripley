@@ -1,7 +1,7 @@
 /**
  * Smarter help, end to end: a clashing stop moves to the next free time in one
  * tap; the packing list suggests things for the weather and the journey; whoever
- * is owed money reminds whoever owes; Tripley Pro drafts a plan from the bucket
+ * is owed money reminds whoever owes; Spasso Pro drafts a plan from the bucket
  * list, and the picked stops go into the plan. The weather service and the
  * drafting function are answered by the test (no outside calls, no AI).
  *
@@ -141,7 +141,7 @@ async function addStop(page, tripId, title, from, to) {
     await ana.waitForFunction(() => document.querySelector('[data-testid="pack-weather"]')?.innerText.startsWith('Forecast'), null, { timeout: 15000 });
     expect((await ana.getByTestId('pack-weather').innerText()) === 'Forecast: 3–14 °C, rain on 2 of 3 days.', 'the forecast for Porto on the trip’s dates');
     expect(weatherAsked.length > 0 && weatherAsked.every(({ url }) => url.endsWith('/compact?lat=41.15&lon=-8.61')), 'only the rounded map point was sent: no dates or names');
-    expect(weatherAsked.every(({ headers }) => !headers['user-agent']?.startsWith('Tripley')), 'no extra headers from the browser (MET Norway answers no preflight)');
+    expect(weatherAsked.every(({ headers }) => !headers['user-agent']?.startsWith('Spasso')), 'no extra headers from the browser (MET Norway answers no preflight)');
     expect((await ana.getByTestId('pack-weather-credit').innerText()) === 'Weather data from MET Norway', 'MET Norway is credited');
     for (const want of ['Umbrella or rain jacket', 'Warm coat', 'Hat, gloves and scarf', 'Passport or ID', '3 sets of underwear and socks']) {
       expect((await ana.getByTestId(`pack-suggest-${want}`).count()) === 1, `suggests “${want}”`);

@@ -223,7 +223,7 @@ export default function SignIn() {
   return (
     <AuthLayout
       tab={showPassword ? 'log-in' : undefined}
-      title={showPassword ? 'Log in' : 'Welcome to Tripley'}
+      title={showPassword ? 'Log in' : 'Welcome to Spasso'}
       subtitle={showPassword ? 'Welcome back. Your trips are waiting.' : 'See where your friends are on the trip and split bills without the maths.'}>
       {passwordForm}
       {passwordForm && (codeForm || providerButtons) ? or('or') : null}
@@ -234,7 +234,7 @@ export default function SignIn() {
       {error ? <Banner tone="danger">{error}</Banner> : null}
 
       {showPassword ? (
-        <AuthSwitch prompt="New to Tripley?" action="Create an account" onPress={() => router.replace('/sign-up')} testID="go-signup" />
+        <AuthSwitch prompt="New to Spasso?" action="Create an account" onPress={() => router.replace('/sign-up')} testID="go-signup" />
       ) : null}
 
       {showGuest ? (

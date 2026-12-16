@@ -183,10 +183,10 @@ export default function AskTrip() {
           </Banner>
         ) : !ai.canUse ? (
           <>
-            <Banner tone="info" icon="sparkles" title="Asking the AI is part of Tripley Pro">
+            <Banner tone="info" icon="sparkles" title="Asking the AI is part of Spasso Pro">
               The trip check above is free for everyone.
             </Banner>
-            <Button title="See Tripley Pro" onPress={() => router.push('/pro')} testID="ask-pro" />
+            <Button title="See Spasso Pro" onPress={() => router.push('/pro')} testID="ask-pro" />
           </>
         ) : (
           <>

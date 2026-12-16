@@ -17,7 +17,7 @@ const optionsFor = (state: SharingState): Location.LocationTaskOptions => {
     activityType: Location.ActivityType.Other,
     foregroundService: {
       notificationTitle: `Sharing location with ${names}`,
-      notificationBody: 'Your trip friends can see you. Pause anytime from the map in Tripley.',
+      notificationBody: 'Your trip friends can see you. Pause anytime from the map in Spasso.',
       notificationColor: '#117C78',
       killServiceOnDestroy: false,
     },

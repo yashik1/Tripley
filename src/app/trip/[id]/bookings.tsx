@@ -1,7 +1,7 @@
 /**
  * Bookings and documents: the trip's flights, trains, stays and tickets in one
  * place, each with its confirmation code and files; documents can be kept on
- * this device to open with no signal. Tripley's AI reads a confirmation (PDF,
+ * this device to open with no signal. Spasso's AI reads a confirmation (PDF,
  * screenshot or photo) and fills in the booking (free for now; see ai-access).
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -205,7 +205,7 @@ export default function Bookings() {
       {active && ai.plan !== 'off' ? (
         ai.canUse ? (
           <Card>
-            <Text variant="label">Let Tripley read a confirmation · {AI_BETA}</Text>
+            <Text variant="label">Let Spasso read a confirmation · {AI_BETA}</Text>
             <Text variant="caption" muted>A PDF, a screenshot or a photo of the booking email. You check it before it’s saved.</Text>
             <Row gap={space.sm} style={{ flexWrap: 'wrap' }}>
               <Button title="Choose a file" small icon="sparkles" loading={busy === 'read-file'} onPress={() => readConfirmation(false)} testID="booking-read-file" />
@@ -219,7 +219,7 @@ export default function Bookings() {
           </Card>
         ) : (
           <Text variant="caption" muted>
-            Tripley Pro can read a confirmation for you.{' '}
+            Spasso Pro can read a confirmation for you.{' '}
             <Text variant="caption" color={t.primary} onPress={() => router.push('/pro')}>See Pro</Text>
           </Text>
         )

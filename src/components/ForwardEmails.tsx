@@ -1,6 +1,6 @@
 /**
  * "Forward booking emails": your private address for this trip. A
- * confirmation forwarded there is read by Tripley's AI and added as a booking
+ * confirmation forwarded there is read by Spasso's AI and added as a booking
  * only you see, until you share it. Hidden unless the build has an inbound
  * address (EXPO_PUBLIC_INBOUND_ADDRESS).
  */
@@ -46,7 +46,7 @@ export function ForwardEmailsCard({ tripId }: { tripId: string }) {
     <Card testID="inbox-card">
       <Text variant="label">Forward booking emails</Text>
       <Text variant="caption" muted>
-        Forward a confirmation (flight, train, hotel, tickets) to your own address for this trip, and Tripley adds the booking for you to check. It stays private until you share it.
+        Forward a confirmation (flight, train, hotel, tickets) to your own address for this trip, and Spasso adds the booking for you to check. It stays private until you share it.
       </Text>
       {!open ? (
         <Button title="Show my address" small kind="secondary" icon="mail" onPress={() => setOpen(true)} style={{ alignSelf: 'flex-start' }} testID="inbox-open" />
@@ -75,7 +75,7 @@ export function ForwardEmailsCard({ tripId }: { tripId: string }) {
             <Button title="New address" small kind="ghost" loading={busy} onPress={reset} testID="inbox-reset" />
           </Row>
           <Text variant="caption" faint>
-            Only you should use it: anything sent there is read by Tripley’s AI and counts toward your monthly reads. The email itself isn’t kept; the booking and an attached PDF are.
+            Only you should use it: anything sent there is read by Spasso’s AI and counts toward your monthly reads. The email itself isn’t kept; the booking and an attached PDF are.
           </Text>
         </>
       )}

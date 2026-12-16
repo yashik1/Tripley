@@ -82,9 +82,9 @@ describe('the privacy policy matches what the code does', () => {
     expect(migrations).toContain("'budget', case when v_n >= 3 then");
   });
 
-  it('the safety card is yours alone unless shared; Tripley says it isn’t an emergency service', () => {
+  it('the safety card is yours alone unless shared; Spasso says it isn’t an emergency service', () => {
     expect(privacy).toContain('Only you see it unless you choose “Share with the group”.');
-    expect(privacy).toContain('Tripley is not an emergency service.');
+    expect(privacy).toContain('Spasso is not an emergency service.');
     expect(migrations).toContain('using (user_id = auth.uid() or (shared and public.is_trip_member(trip_id)));');
   });
 

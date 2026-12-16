@@ -3,7 +3,7 @@
  * Locationforecast (free, no key, commercial use allowed with a credit: see
  * WEATHER_CREDIT). Only the destination's map point goes out, rounded to about
  * a kilometre: no dates, names or the location you share. The forecast reaches
- * about nine days ahead; for a trip further out Tripley goes by the season
+ * about nine days ahead; for a trip further out Spasso goes by the season
  * there instead, and asks nothing at all.
  */
 import { weatherHeaders } from './weather-headers';

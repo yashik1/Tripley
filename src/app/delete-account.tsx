@@ -100,7 +100,7 @@ export default function DeleteAccount() {
             </Banner>
           ) : null}
           {p.pro ? (
-            <Banner tone="warning" title="Cancel Tripley Pro separately" icon="ticket">
+            <Banner tone="warning" title="Cancel Spasso Pro separately" icon="ticket">
               Deleting your account doesn’t cancel your subscription. Cancel it in your app store’s subscriptions first, or you’ll keep being charged.
             </Banner>
           ) : null}

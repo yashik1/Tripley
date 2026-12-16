@@ -81,7 +81,7 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
             color={t.primary}
             style={{ fontWeight: '600' }}
             onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}>
-            Back to Tripley
+            Back to Spasso
           </Text>
         </Row>
       </View>

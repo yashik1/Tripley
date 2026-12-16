@@ -287,7 +287,7 @@ export async function handleCopilot(req: Request, deps: CopilotDeps, ip = 'unkno
     case 'in_progress':
       return working(requestId);
     case 'pro_required':
-      return errorResponse(402, 'pro_required', 'Asking about the trip is part of Tripley Pro.');
+      return errorResponse(402, 'pro_required', 'Asking about the trip is part of Spasso Pro.');
     case 'unavailable':
       return errorResponse(503, 'unavailable', 'The AI helpers are switched off for now.');
     case 'not_member':

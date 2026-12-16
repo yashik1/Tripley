@@ -1,4 +1,4 @@
-# Tripley's AI model server (Railway "ollama" service, private network only).
+# Spasso's AI model server (Railway "ollama" service, private network only).
 # Build context: the repository root. The model lives on a volume at /root/.ollama.
 FROM ollama/ollama:0.40.17
 

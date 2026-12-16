@@ -1,5 +1,5 @@
 /**
- * For the Tripley team: the payments milestone (groups on a real trip), a few
+ * For the Spasso team: the payments milestone (groups on a real trip), a few
  * counts, and the feedback people sent. Admins are added in SQL (see
  * migration 20261206000000_feedback_admin); everyone else sees nothing here.
  */
@@ -93,7 +93,7 @@ export default function Admin() {
   if (admin.data !== true) {
     return (
       <Screen>
-        <EmptyState icon="settings" title="Only for the Tripley team" body={admin.error ? errorMessage(admin.error) : 'This page isn’t part of your account.'} />
+        <EmptyState icon="settings" title="Only for the Spasso team" body={admin.error ? errorMessage(admin.error) : 'This page isn’t part of your account.'} />
       </Screen>
     );
   }

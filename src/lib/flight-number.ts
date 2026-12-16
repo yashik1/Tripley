@@ -17,7 +17,7 @@ export function flightNumber(...texts: (string | null | undefined)[]): string | 
 
 /**
  * "Track live": the flight on Flightradar24 (live map, status, delays, gates)
- * and on FlightAware. They're public pages; Tripley only links to them.
+ * and on FlightAware. They're public pages; Spasso only links to them.
  */
 export function trackUrls(flight: string): { flightradar24: string; flightaware: string } {
   const f = flight.replace(/[^A-Za-z0-9]/g, '');

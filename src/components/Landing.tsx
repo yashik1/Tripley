@@ -3,6 +3,7 @@ import { useRef, type ComponentRef, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { APP_TAGLINE } from '@/brand';
 import { FONT } from '@/fonts';
 import { hasAuth } from '@/lib/auth-methods';
 import { paperOf, STEP_STICKERS, STICKERS } from '@/lib/postcard-colours';
@@ -20,7 +21,7 @@ const FEATURES: { icon: IconName; title: string; body: string }[] = [
   { icon: 'navigate', title: 'Find a lost friend', body: 'Lost someone at the market or the festival? A simple arrow points you back to them.' },
   { icon: 'bills', title: 'Split bills item by item', body: 'Who had the lobster? Split each item fairly, with tax, tips, discounts and currencies sorted.' },
   { icon: 'balances', title: 'Settle up in a tap', body: 'See who owes what, minus the awkward “so… about that dinner” texts.' },
-  { icon: 'wallet', title: 'Cash kitty', body: 'Chip in for taxis, snacks and little adventures. Tripley keeps the tally, so nobody has to.' },
+  { icon: 'wallet', title: 'Cash kitty', body: 'Chip in for taxis, snacks and little adventures. Spasso keeps the tally, so nobody has to.' },
   { icon: 'refresh', title: 'Travel in any currency', body: 'Pesos, baht or euros: each bill locks in that day’s exchange rate.' },
   { icon: 'cloudOff', title: 'Works offline', body: 'No signal on the mountain? Keep planning and adding bills. It all syncs when you’re back.' },
   { icon: 'link', title: 'Bring everyone along', body: 'Share a link or a QR code. Friends can hop in straight from a browser, no download needed.' },
@@ -67,8 +68,11 @@ export function Landing() {
   // The postcards take about half the row on wide screens and the full width on phones.
   const inner = Math.min(width - space.lg * 2, 1160);
   const collage = Math.round(wide ? Math.min(600, inner * 0.52) : Math.min(600, inner));
-  // A hand-drawn coral squiggle under "together.".
-  const together = squiggle(t.coral, wide ? 14 : 10);
+  // The tagline is the headline, with a hand-drawn coral squiggle under its last two words.
+  const words = APP_TAGLINE.split(' ');
+  const taglineStart = `${words.slice(0, -2).join(' ')} `;
+  const taglineEnd = `${words.slice(-2).join(' ')}.`;
+  const underline = squiggle(t.coral, wide ? 14 : 10);
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: paper.bg }}>
@@ -79,18 +83,18 @@ export function Landing() {
           <View style={{ paddingHorizontal: space.lg, paddingVertical: 14 }}>
             <Row style={[styles.container, { justifyContent: 'space-between', alignItems: 'center' }]}>
               <Brand onPress={() => scroll.current?.scrollTo({ y: 0, animated: true })} />
-              {signedIn ? <Button title="My trips" icon="trip" small onPress={myTrips} testID="nav-trips" /> : <Row gap={space.sm}><Button title="Log in" kind="secondary" small onPress={logIn} testID="nav-login" />{accounts ? <Button title="Join Tripley" small onPress={signUp} testID="nav-signup" /> : null}</Row>}
+              {signedIn ? <Button title="My trips" icon="trip" small onPress={myTrips} testID="nav-trips" /> : <Row gap={space.sm}><Button title="Log in" kind="secondary" small onPress={logIn} testID="nav-login" />{accounts ? <Button title="Join Spasso" small onPress={signUp} testID="nav-signup" /> : null}</Row>}
             </Row>
           </View>
 
-          {deleted === '1' && !signedIn ? <View style={{ paddingHorizontal: space.lg, paddingTop: space.lg }}><View style={styles.container} testID="account-deleted"><Banner tone="success" title="Your account was deleted" icon="check">Your sign-in details, posts and photos are gone. Thanks for travelling with Tripley.</Banner></View></View> : null}
+          {deleted === '1' && !signedIn ? <View style={{ paddingHorizontal: space.lg, paddingTop: space.lg }}><View style={styles.container} testID="account-deleted"><Banner tone="success" title="Your account was deleted" icon="check">Your sign-in details, posts and photos are gone. Thanks for travelling with Spasso.</Banner></View></View> : null}
 
           <View style={{ paddingHorizontal: space.lg, paddingTop: wide ? 36 : 20, paddingBottom: wide ? 72 : 44 }}>
             {/* Side by side on wide screens; stacked on phones, text first. */}
             <View style={[styles.container, { flexDirection: wide ? 'row' : 'column', alignItems: 'center', gap: wide ? 48 : 32 }]}>
               <View style={[{ gap: 18, alignSelf: 'stretch', justifyContent: 'center' }, wide && { flex: 1 }]}>
                 <Eyebrow>Group trips, minus the chaos</Eyebrow>
-                <Text style={[headline, { color: t.text }]}>Good trips are better <Text style={[headline, together, { color: t.primary }]}>together.</Text></Text>
+                <Text style={[headline, { color: t.text }]} testID="hero-tagline">{taglineStart}<Text style={[headline, underline, { color: t.primary }]}>{taglineEnd}</Text></Text>
                 <Text muted style={{ fontSize: 17, lineHeight: 26, maxWidth: 520 }}>From the first “where should we go?” to the last “send me that photo!” Make the plan, round up your people and go.</Text>
                 <Row gap={space.sm} style={{ flexWrap: 'wrap', marginTop: 4 }}>
                   {signedIn ? <><Button title="Explore my trips" onPress={myTrips} testID="hero-trips" /><Button title="Start a trip" kind="secondary" onPress={() => router.push('/trips/new')} /></> : <><Button title={accounts ? 'Start exploring — it’s free' : 'Get started'} onPress={signUp} testID="hero-signup" /><Button title="I’ve got an account" kind="secondary" onPress={logIn} testID="hero-login" /></>}
@@ -188,7 +192,7 @@ export function Landing() {
           <View style={{ alignItems: 'center', gap: 16, paddingVertical: 16 }}>
             <Eyebrow>Your people. Your places. Your story.</Eyebrow>
             <Text variant="title" center style={{ fontSize: wide ? 42 : 33, letterSpacing: -1 }}>The best part is going together.</Text>
-            <Text muted center style={{ fontSize: 16, maxWidth: 560 }}>Bring your crew onto Tripley. Less herding cats, more making memories.</Text>
+            <Text muted center style={{ fontSize: 16, maxWidth: 560 }}>Bring your crew onto Spasso. Less herding cats, more making memories.</Text>
             {signedIn ? <Button title="Go to my trips" onPress={myTrips} style={{ paddingHorizontal: 24 }} /> : <Row gap={space.sm} style={{ flexWrap: 'wrap', justifyContent: 'center' }}><Button title={accounts ? 'Create your free account' : 'Get started'} onPress={signUp} testID="footer-signup" /><Button title="I’ve got an account" kind="secondary" onPress={logIn} /></Row>}
           </View>
         </Section>
@@ -197,8 +201,8 @@ export function Landing() {
           <Stack gap={space.sm} style={styles.container}>
             <Text variant="caption" faint>Location sharing is optional, visible only to people on your trip and can be stopped at any time.</Text>
             <Row gap={space.lg} style={{ flexWrap: 'wrap' }}>
-              <Text variant="caption" faint>© {new Date().getFullYear()} Tripley</Text>
-              <Link href="/why-tripley" style={{ color: t.textMuted, fontSize: 13, textDecorationLine: 'underline' }} testID="link-why">Why Tripley</Link>
+              <Text variant="caption" faint>© {new Date().getFullYear()} Spasso</Text>
+              <Link href="/why-spasso" style={{ color: t.textMuted, fontSize: 13, textDecorationLine: 'underline' }} testID="link-why">Why Spasso</Link>
               <LegalLinks />
             </Row>
           </Stack>

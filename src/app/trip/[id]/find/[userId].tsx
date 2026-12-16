@@ -48,7 +48,7 @@ export default function FindFriend() {
         <Banner tone="info" icon="location" title={!theirs ? `${first} isn't sharing a location` : 'Waiting for your location'}>
           {!theirs
             ? `When ${first} shares their location on this trip, an arrow here points to them.`
-            : 'Allow location for Tripley so the arrow knows where you are.'}
+            : 'Allow location for Spasso so the arrow knows where you are.'}
         </Banner>
         <Button title="Back to the map" kind="secondary" onPress={() => router.back()} />
       </Screen>

@@ -49,7 +49,7 @@ export default function SettleUp() {
   const [error, setError] = useState<string | null>(null);
   const amountValue = amountText ?? (owed ? minorToInput(owed, base) : '');
 
-  const options = paymentOptions(other?.profile.payment_handles, otherName, owed, base, trip ? `Tripley: ${trip.name}` : 'Tripley');
+  const options = paymentOptions(other?.profile.payment_handles, otherName, owed, base, trip ? `Spasso: ${trip.name}` : 'Spasso');
 
   const submit = async () => {
     const amount = parseAmount(amountValue, base);

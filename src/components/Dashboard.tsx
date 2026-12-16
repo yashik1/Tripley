@@ -112,7 +112,7 @@ export function Dashboard() {
       <RouterStack.Screen
         options={{
           headerShown: true,
-          title: 'Tripley',
+          title: 'Spasso',
           headerStyle: { backgroundColor: paper.bg },
           headerTitle: () => <Brand size={18} onPress={() => router.push('/home')} testID="header-home" />,
         }}

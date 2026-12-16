@@ -35,7 +35,7 @@ export default function Invite() {
 
   if (!trip) return null;
   const link = inviteUrl(trip.invite_code);
-  const text = `${profile?.display_name ?? 'I'} invited you to "${trip.name}" on Tripley. Join here: ${link}`;
+  const text = `${profile?.display_name ?? 'I'} invited you to "${trip.name}" on Spasso. Join here: ${link}`;
 
   const shareLink = async () => {
     if (Platform.OS === 'web' && !navigator.share) {
@@ -50,7 +50,7 @@ export default function Invite() {
   const describe = (r: InviteResult, who: string, smsTo?: string) => {
     switch (r) {
       case 'invited':
-        return setMessage({ tone: 'success', text: `Invitation sent. ${who} will see it in Tripley.` });
+        return setMessage({ tone: 'success', text: `Invitation sent. ${who} will see it in Spasso.` });
       case 'already_member':
         return setMessage({ tone: 'warning', text: `${who} is already on this trip.` });
       case 'already_invited':
@@ -58,7 +58,7 @@ export default function Invite() {
       case 'not_found':
         return setMessage({
           tone: 'warning',
-          text: `${who} isn't on Tripley yet. Send them the link and they can join in a minute.`,
+          text: `${who} isn't on Spasso yet. Send them the link and they can join in a minute.`,
           sms: smsTo,
         });
     }
@@ -128,7 +128,7 @@ export default function Invite() {
       </Card>
 
       <Stack gap={space.sm}>
-        <SectionTitle>Or invite someone already on Tripley</SectionTitle>
+        <SectionTitle>Or invite someone already on Spasso</SectionTitle>
         <Segmented
           value={method}
           onChange={(m) => {
@@ -189,7 +189,7 @@ export default function Invite() {
         </Stack>
       ) : null}
       <Text variant="caption" faint style={{ color: t.textFaint }}>
-        Phone numbers are only used to find people who already use Tripley. Nobody sees your number.
+        Phone numbers are only used to find people who already use Spasso. Nobody sees your number.
       </Text>
     </Screen>
   );

@@ -27,5 +27,5 @@ export function aiAccess(catalogue: Pick<FunFeature, 'feature_key' | 'enabled' |
 export const AI_BETA = 'Beta';
 export const AI_BETA_NOTE = 'Beta: the AI can be slow and get things wrong, so check what it fills in.';
 
-/** Shown while the AI reads: a small model on Tripley's own server takes its time. */
+/** Shown while the AI reads: a small model on Spasso's own server takes its time. */
 export const AI_WAIT_HINT = 'This can take a minute or two. You can keep this screen open.';

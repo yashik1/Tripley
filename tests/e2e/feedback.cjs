@@ -86,7 +86,7 @@ async function signUp(page, name, email) {
     await shot(ana, 'feedback-sent');
 
     await ana.goto(`${BASE}/admin`);
-    await ana.getByText('Only for the Tripley team').waitFor({ timeout: 15000 });
+    await ana.getByText('Only for the Spasso team').waitFor({ timeout: 15000 });
     expect((await ana.getByTestId('admin-milestone').count()) === 0, 'the admin page shows Ana nothing');
 
     console.log('2. Ben, an admin, reads it next to the milestone');

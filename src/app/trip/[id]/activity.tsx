@@ -22,7 +22,7 @@ export default function ActivityLog() {
   return (
     <Screen refreshControl={<RefreshControl refreshing={log.isRefetching} onRefresh={() => void log.refetch()} />}>
       <Text variant="caption" muted>
-        Every change to bills, payments and who’s on the trip, newest first. Kept by Tripley; nobody can edit it. How people voted isn’t shown.
+        Every change to bills, payments and who’s on the trip, newest first. Kept by Spasso; nobody can edit it. How people voted isn’t shown.
       </Text>
       <QueryError what="the activity log" query={log} />
       {log.isLoading ? <Loading /> : null}

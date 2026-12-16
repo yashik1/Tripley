@@ -68,7 +68,7 @@ async function latestEmailTo(address) {
     console.log('1. Landing page explains the app, with sign up and log in');
     const phone = await newPage(browser, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
     await phone.goto(BASE);
-    await phone.getByText('Good trips are better together.').waitFor();
+    await phone.getByTestId('hero-tagline').waitFor();
     await shot(phone, 'landing-phone');
     await phone.screenshot({ path: `${SHOTS}/landing-phone-full.png`, fullPage: true });
     expect(await phone.getByTestId('nav-login').isVisible(), 'Log in is in the top bar on a phone');
@@ -184,8 +184,8 @@ async function latestEmailTo(address) {
     await g2.getByText('Gus road trip').first().waitFor({ timeout: 15000 });
     expect(!(await g2.getByText('Save your account').count()), 'logged in elsewhere: same trip, no guest warning');
     await g2.getByTestId('header-home').click();
-    await g2.getByText('Good trips are better together.').waitFor();
-    expect(!(await g2.getByTestId('nav-login').count()), 'the Tripley logo opens the home page, with "My trips" instead of log in');
+    await g2.getByTestId('hero-tagline').waitFor();
+    expect(!(await g2.getByTestId('nav-login').count()), 'the Spasso logo opens the home page, with "My trips" instead of log in');
     await g2.getByTestId('nav-trips').click();
     await g2.getByText('Gus road trip').first().waitFor();
     ok('"My trips" goes back to the trips page');

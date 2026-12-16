@@ -53,10 +53,10 @@ describe('paymentOptions', () => {
     expect(kinds('USD').at(-1)).toBe('other');
   });
   it('builds a SEPA QR code (EPC) for euro payments', () => {
-    const [sepa] = paymentOptions({ iban: 'de89 3704 0044 0532 0130 00', iban_name: 'Ana Costa' }, 'Ana', 4250, 'EUR', 'Tripley: Lisbon');
+    const [sepa] = paymentOptions({ iban: 'de89 3704 0044 0532 0130 00', iban_name: 'Ana Costa' }, 'Ana', 4250, 'EUR', 'Spasso: Lisbon');
     expect(sepa.kind).toBe('sepa');
     expect(sepa.copyText).toBe('DE89 3704 0044 0532 0130 00');
-    expect(sepa.qr).toBe(['BCD', '002', '1', 'SCT', '', 'Ana Costa', 'DE89370400440532013000', 'EUR42.50', '', '', 'Tripley: Lisbon'].join('\n'));
+    expect(sepa.qr).toBe(['BCD', '002', '1', 'SCT', '', 'Ana Costa', 'DE89370400440532013000', 'EUR42.50', '', '', 'Spasso: Lisbon'].join('\n'));
     const [notEur] = paymentOptions({ iban: 'DE89370400440532013000' }, 'Ana', 4250, 'USD', 'x');
     expect(notEur.qr).toBeUndefined();
     expect(sepaQrPayload({ name: 'X'.repeat(80), iban: 'DE89370400440532013000', amountMinor: 0, note: '' }).split('\n')[5]).toHaveLength(70);
