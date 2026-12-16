@@ -11,7 +11,7 @@ import { useAuth } from '@/providers/AuthProvider';
 import { radius, space, tints, useTheme } from '@/theme';
 import { Brand } from './AuthLayout';
 import { Icon, type IconName } from './Icon';
-import { PaperDots, PostcardCollage, SceneAmalfi, SceneKyoto, SceneLisbon, squiggle, StickerChip } from './PostcardArt';
+import { PaperDots, PostcardCollage, SceneAmalfi, SceneKyoto, SceneLisbon, StickerChip } from './PostcardArt';
 import { LegalLinks } from './Legal';
 import { Banner, Button, Row, Stack, Text } from './ui';
 
@@ -68,11 +68,11 @@ export function Landing() {
   // The postcards take about half the row on wide screens and the full width on phones.
   const inner = Math.min(width - space.lg * 2, 1160);
   const collage = Math.round(wide ? Math.min(600, inner * 0.52) : Math.min(600, inner));
-  // The tagline is the headline, with a hand-drawn coral squiggle under its last two words.
+  // The tagline is the headline, its last two words in the brand colour, and a
+  // camera for the memories (a no-break space keeps it beside the last word).
   const words = APP_TAGLINE.split(' ');
   const taglineStart = `${words.slice(0, -2).join(' ')} `;
   const taglineEnd = `${words.slice(-2).join(' ')}.`;
-  const underline = squiggle(t.coral, wide ? 14 : 10);
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: paper.bg }}>
@@ -94,7 +94,7 @@ export function Landing() {
             <View style={[styles.container, { flexDirection: wide ? 'row' : 'column', alignItems: 'center', gap: wide ? 48 : 32 }]}>
               <View style={[{ gap: 18, alignSelf: 'stretch', justifyContent: 'center' }, wide && { flex: 1 }]}>
                 <Eyebrow>Group trips, minus the chaos</Eyebrow>
-                <Text style={[headline, { color: t.text }]} testID="hero-tagline">{taglineStart}<Text style={[headline, underline, { color: t.primary }]}>{taglineEnd}</Text></Text>
+                <Text style={[headline, { color: t.text }]} testID="hero-tagline">{taglineStart}<Text style={[headline, { color: t.primary }]}>{taglineEnd}</Text>{'\u00A0📸'}</Text>
                 <Text muted style={{ fontSize: 17, lineHeight: 26, maxWidth: 520 }}>From the first “where should we go?” to the last “send me that photo!” Make the plan, round up your people and go.</Text>
                 <Row gap={space.sm} style={{ flexWrap: 'wrap', marginTop: 4 }}>
                   {signedIn ? <><Button title="Explore my trips" onPress={myTrips} testID="hero-trips" /><Button title="Start a trip" kind="secondary" onPress={() => router.push('/trips/new')} /></> : <><Button title={accounts ? 'Start exploring — it’s free' : 'Get started'} onPress={signUp} testID="hero-signup" /><Button title="I’ve got an account" kind="secondary" onPress={logIn} testID="hero-login" /></>}
