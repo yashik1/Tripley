@@ -2,7 +2,7 @@
  * The signed-in home: a welcome, the trip that matters most right now, quick
  * actions, reminders worked out from the group's real data, recent activity,
  * and the rest of your trips. New users get a short onboarding instead.
- * It wears the landing page's "postcards & stickers" look: warm dotted paper,
+ * It wears the landing page's "postcards & stickers" look: warm paper with travel doodles,
  * the featured trip as a stamped postcard, and shortcuts as stickers.
  */
 import { AnalyticsPrompt } from '@/components/Analytics';
@@ -13,7 +13,7 @@ import { Pressable, RefreshControl, View } from 'react-native';
 
 import { Brand } from '@/components/AuthLayout';
 import { Icon, type IconName } from '@/components/Icon';
-import { PaperDots } from '@/components/Paper';
+import { PaperDoodles } from '@/components/Paper';
 import { PostcardCollage, PrintFrame, Stamp, StickerChip, stickerTilt } from '@/components/PostcardArt';
 import { AvatarStack, Postcard, ProgressBar, QuickAction, Skeleton, StatusPill, TripCover } from '@/components/Travel';
 import { cityOf, TripHero } from '@/components/TripHero';
@@ -467,11 +467,11 @@ function Onboarding() {
   ];
   return (
     <Card raised style={{ padding: 0, gap: 0, overflow: 'hidden' }} testID="onboarding">
-      {/* A pile of postcards from trips you could take, on the dotted paper. */}
+      {/* A pile of postcards from trips you could take, on the doodled paper. */}
       <View
         onLayout={(e) => setArt(Math.min(e.nativeEvent.layout.width - 2 * space.lg, 420))}
         style={{ backgroundColor: paper.bg, padding: space.lg, alignItems: 'center', borderBottomWidth: 1, borderBottomColor: paper.line }}>
-        <PaperDots color={paper.dot} id="onboarding-dots" />
+        <PaperDoodles color={paper.dot} id="onboarding-dots" />
         {art > 0 ? <PostcardCollage width={art} testID="home-postcards" /> : null}
       </View>
       <View style={{ padding: space.lg, gap: space.lg }}>

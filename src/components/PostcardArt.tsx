@@ -11,13 +11,13 @@ import Svg, { Circle, Defs, Ellipse, Line, LinearGradient, Path, Polygon, Rect, 
 
 import { FONT } from '@/fonts';
 import { crewColours, PRINT, STICKERS, type Sticker as StickerColours } from '@/lib/postcard-colours';
-import { decorative, PaperDots } from './Paper';
+import { decorative, PaperDoodles } from './Paper';
 import { useTheme } from '@/theme';
 import { Text } from './ui';
 
 const hidden = decorative;
 
-export { PaperDots };
+export { PaperDoodles };
 
 // ------------------------------------------------------------------ scenes
 // Each scene is drawn on a 400 × 260 canvas and fills its box (cropping the

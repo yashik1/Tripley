@@ -11,7 +11,7 @@ import { useAuth } from '@/providers/AuthProvider';
 import { radius, space, tints, useTheme } from '@/theme';
 import { Brand } from './AuthLayout';
 import { Icon, type IconName } from './Icon';
-import { PaperDots, PostcardCollage, SceneAmalfi, SceneKyoto, SceneLisbon, StickerChip } from './PostcardArt';
+import { PaperDoodles, PostcardCollage, SceneAmalfi, SceneKyoto, SceneLisbon, StickerChip } from './PostcardArt';
 import { LegalLinks } from './Legal';
 import { Banner, Button, Row, Stack, Text } from './ui';
 
@@ -68,24 +68,29 @@ export function Landing() {
   // The postcards take about half the row on wide screens and the full width on phones.
   const inner = Math.min(width - space.lg * 2, 1160);
   const collage = Math.round(wide ? Math.min(600, inner * 0.52) : Math.min(600, inner));
-  // The tagline is the headline, its last two words in the brand colour, and a
-  // camera for the memories (a no-break space keeps it beside the last word).
+  // The tagline is the headline, its last two words in the brand colour.
   const words = APP_TAGLINE.split(' ');
   const taglineStart = `${words.slice(0, -2).join(' ')} `;
   const taglineEnd = `${words.slice(-2).join(' ')}.`;
 
+  // The top bar stays put while the page scrolls. In light mode it's the brand
+  // colour with a white name and a sunshine button; in dark mode a raised panel.
+  const light = t.scheme === 'light';
+  const bar = light ? t.primary : t.surface;
+  const main = light ? 'sunshine' : 'primary';
+
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: paper.bg }}>
-      <ScrollView ref={scroll} contentContainerStyle={{ flexGrow: 1 }}>
-        {/* Warm paper with a dot grid behind the header and the hero. */}
+    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: bar }}>
+      <View style={{ backgroundColor: bar, paddingHorizontal: space.lg, paddingVertical: 12, borderBottomWidth: light ? 0 : 1, borderBottomColor: t.border, zIndex: 1 }}>
+        <Row style={[styles.container, { justifyContent: 'space-between', alignItems: 'center' }]}>
+          <Brand inverse={light} onPress={() => scroll.current?.scrollTo({ y: 0, animated: true })} />
+          {signedIn ? <Button title="My trips" icon="trip" kind={main} small onPress={myTrips} testID="nav-trips" /> : <Row gap={space.sm}><Button title="Log in" kind="secondary" small onPress={logIn} testID="nav-login" />{accounts ? <Button title="Join Spasso" kind={main} small onPress={signUp} testID="nav-signup" /> : null}</Row>}
+        </Row>
+      </View>
+      <ScrollView ref={scroll} style={{ backgroundColor: paper.bg }} contentContainerStyle={{ flexGrow: 1 }}>
+        {/* Warm paper with travel doodles behind the hero. */}
         <View style={{ backgroundColor: paper.bg, overflow: 'hidden' }}>
-          <PaperDots color={paper.dot} id="landing-hero-dots" />
-          <View style={{ paddingHorizontal: space.lg, paddingVertical: 14 }}>
-            <Row style={[styles.container, { justifyContent: 'space-between', alignItems: 'center' }]}>
-              <Brand onPress={() => scroll.current?.scrollTo({ y: 0, animated: true })} />
-              {signedIn ? <Button title="My trips" icon="trip" small onPress={myTrips} testID="nav-trips" /> : <Row gap={space.sm}><Button title="Log in" kind="secondary" small onPress={logIn} testID="nav-login" />{accounts ? <Button title="Join Spasso" small onPress={signUp} testID="nav-signup" /> : null}</Row>}
-            </Row>
-          </View>
+          <PaperDoodles color={paper.dot} id="landing-hero-doodles" />
 
           {deleted === '1' && !signedIn ? <View style={{ paddingHorizontal: space.lg, paddingTop: space.lg }}><View style={styles.container} testID="account-deleted"><Banner tone="success" title="Your account was deleted" icon="check">Your sign-in details, posts and photos are gone. Thanks for travelling with Spasso.</Banner></View></View> : null}
 
@@ -94,7 +99,7 @@ export function Landing() {
             <View style={[styles.container, { flexDirection: wide ? 'row' : 'column', alignItems: 'center', gap: wide ? 48 : 32 }]}>
               <View style={[{ gap: 18, alignSelf: 'stretch', justifyContent: 'center' }, wide && { flex: 1 }]}>
                 <Eyebrow>Group trips, minus the chaos</Eyebrow>
-                <Text style={[headline, { color: t.text }]} testID="hero-tagline">{taglineStart}<Text style={[headline, { color: t.primary }]}>{taglineEnd}</Text>{'\u00A0📸'}</Text>
+                <Text style={[headline, { color: t.text }]} testID="hero-tagline">{taglineStart}<Text style={[headline, { color: t.primary }]}>{taglineEnd}</Text></Text>
                 <Text muted style={{ fontSize: 17, lineHeight: 26, maxWidth: 520 }}>From the first “where should we go?” to the last “send me that photo!” Make the plan, round up your people and go.</Text>
                 <Row gap={space.sm} style={{ flexWrap: 'wrap', marginTop: 4 }}>
                   {signedIn ? <><Button title="Explore my trips" onPress={myTrips} testID="hero-trips" /><Button title="Start a trip" kind="secondary" onPress={() => router.push('/trips/new')} /></> : <><Button title={accounts ? 'Start exploring — it’s free' : 'Get started'} onPress={signUp} testID="hero-signup" /><Button title="I’ve got an account" kind="secondary" onPress={logIn} testID="hero-login" /></>}

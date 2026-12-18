@@ -4,7 +4,7 @@
  * behind the content column so text stays readable (WCAG AA) whatever the
  * photo. Wide screens show the photo in the margins; the trip overview lets
  * it glow through at the top, behind the cover. On trip screens the tint and
- * the sheet are the warm dotted paper of the postcards look (src/components/Paper.tsx).
+ * the sheet are the warm doodled paper of the postcards look (src/components/Paper.tsx).
  */
 import { Image } from 'expo-image';
 import { createContext, useId } from 'react';
@@ -14,7 +14,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { BACKDROP_TINT, SHEET_TINT } from '@/lib/palettes';
 import { paperOf } from '@/lib/postcard-colours';
 import { useTheme } from '@/theme';
-import { PaperDots } from './Paper';
+import { PaperDoodles } from './Paper';
 
 /** The photo to put behind every screen of a trip (set by the trip's layout). */
 export const ScreenBackdropContext = createContext<string | null>(null);
@@ -32,7 +32,7 @@ export function PageBackdrop({ url, paper }: { url: string; paper?: boolean }) {
 }
 
 /**
- * Behind the content column: the page colour (or the dotted paper), so text
+ * Behind the content column: the page colour (or the doodled paper), so text
  * reads well. `reveal`: px at the top where the photo fades in.
  */
 export function ContentSheet({ reveal = 0, paper }: { reveal?: number; paper?: boolean }) {
@@ -55,7 +55,7 @@ export function ContentSheet({ reveal = 0, paper }: { reveal?: number; paper?: b
         </Svg>
       ) : null}
       <View style={{ position: 'absolute', top: reveal, left: 0, right: 0, bottom: 0, backgroundColor: bg, opacity: solid }} />
-      {sheet ? <PaperDots color={sheet.dot} id={`${id}dots`} style={{ position: 'absolute', top: reveal, left: 0, right: 0, bottom: 0 }} /> : null}
+      {sheet ? <PaperDoodles color={sheet.dot} id={`${id}dots`} style={{ position: 'absolute', top: reveal, left: 0, right: 0, bottom: 0 }} /> : null}
     </View>
   );
 }

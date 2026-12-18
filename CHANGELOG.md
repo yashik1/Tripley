@@ -2,6 +2,13 @@
 
 What changed, newest first. Details are in each commit; the plan is in `IMPLEMENTATION_PLAN.md` and the current state in `AUDIT_REPORT.md`.
 
+## 18 December 2026: a fresh landing look
+
+- **Travel doodles instead of the dot grid.** The paper behind the landing page, the home dashboard and the trip screens now has little line drawings: friends hand in hand, a dotted route to a pin, a plane, a camper van, a hot air balloon, a palm island and mountains (`src/components/travel-doodles.ts`, drawn by `PaperDoodles` in `Paper.tsx`).
+- **The Spasso name is set in Shrikhand** (`@expo-google-fonts/shrikhand`), wherever the logo shows: the landing page, log-in and sign-up, and the home header.
+- **The landing page top bar** is in the brand colour, with a white logo and a sunshine-yellow "Join Spasso" button. It stays at the top while the page scrolls.
+- The camera emoji after the headline is gone.
+
 ## 16 December 2026: the app is now Spasso
 
 - **New name: Spasso. New tagline: "Where group plans turn into easy memories."** `brand.json` holds both; `scripts/rename.cjs` renamed the name in the app's wording, edge functions, docs and tests.

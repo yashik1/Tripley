@@ -21,7 +21,7 @@ export const unstable_settings = { initialRouteName: '(tabs)' };
 export default function TripLayout() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const t = useTheme();
-  // Every trip screen sits on the warm dotted paper of the postcards look.
+  // Every trip screen sits on the warm doodled paper of the postcards look.
   const paper = paperOf(t);
   const trip = useTrip(id);
   useTripRealtime(id);

@@ -9,7 +9,7 @@ import { ActivityIndicator, FlatList, Pressable, RefreshControl, View } from 're
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FeedPostCard } from '@/components/FeedPost';
-import { PaperDots } from '@/components/Paper';
+import { PaperDoodles } from '@/components/Paper';
 import { Icon, type IconName } from '@/components/Icon';
 import { Skeleton } from '@/components/Travel';
 import { Avatar, Banner, Card, EmptyState, QueryError, Row, Text } from '@/components/ui';
@@ -66,9 +66,9 @@ export default function FeedTab() {
   );
 
   return (
-    // The feed scrolls its own list, so it lays the trip's dotted paper itself.
+    // The feed scrolls its own list, so it lays the trip's doodled paper itself.
     <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: paperOf(t).bg }}>
-      <PaperDots color={paperOf(t).dot} id="feed-dots" />
+      <PaperDoodles color={paperOf(t).dot} id="feed-dots" />
       <FlatList
         testID="feed-list"
         data={posts}

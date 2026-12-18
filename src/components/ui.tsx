@@ -23,11 +23,11 @@ import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { FONT } from '@/fonts';
 import { errorMessage, isNetworkError } from '@/lib/errors';
-import { paperOf } from '@/lib/postcard-colours';
+import { paperOf, STICKERS } from '@/lib/postcard-colours';
 import { colorFor, radius, space, useTheme, type Theme } from '@/theme';
 import { ContentSheet, PageBackdrop, ScreenBackdropContext } from './Backdrop';
 import { Icon, type IconName } from './Icon';
-import { PaperContext, PaperDots } from './Paper';
+import { PaperContext, PaperDoodles } from './Paper';
 
 // ------------------------------------------------------------------ layout
 
@@ -49,7 +49,7 @@ export function Screen({
   refreshControl?: React.ComponentProps<typeof ScrollView>['refreshControl'];
   /** Inside a trip with a photo: how many px at the top let the photo show through (the overview, behind its cover). */
   backdropReveal?: number;
-  /** Warm dotted paper behind the page (home; every trip screen gets it from the trip layout). */
+  /** Warm doodled paper behind the page (home; every trip screen gets it from the trip layout). */
   paper?: boolean;
 }) {
   const t = useTheme();
@@ -72,7 +72,7 @@ export function Screen({
   return (
     <PaperContext.Provider value={papered}>
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: page?.bg ?? t.bg }}>
-      {backdrop ? <PageBackdrop url={backdrop} paper={papered} /> : page ? <PaperDots color={page.dot} id="screen-dots" /> : null}
+      {backdrop ? <PageBackdrop url={backdrop} paper={papered} /> : page ? <PaperDoodles color={page.dot} id="screen-dots" /> : null}
       {scroll ? (
         <ScrollView
           keyboardShouldPersistTaps="handled"
@@ -242,7 +242,7 @@ const textStyles = StyleSheet.create({
 
 // ------------------------------------------------------------------ controls
 
-type ButtonKind = 'primary' | 'secondary' | 'ghost' | 'danger';
+type ButtonKind = 'primary' | 'secondary' | 'ghost' | 'danger' | 'sunshine';
 
 export function Button({
   title,
@@ -307,6 +307,9 @@ function buttonColors(t: Theme, kind: ButtonKind) {
       return { bg: 'transparent', fg: t.primary, border: 'transparent' };
     case 'danger':
       return { bg: t.dangerSoft, fg: t.danger, border: t.dangerSoft };
+    case 'sunshine':
+      // The sunshine sticker: for the main button on a bar in the brand colour.
+      return { bg: STICKERS.sunshine.bg, fg: STICKERS.sunshine.fg, border: STICKERS.sunshine.bg };
   }
 }
 

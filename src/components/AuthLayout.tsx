@@ -3,13 +3,20 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { APP_NAME, APP_TAGLINE } from '@/brand';
+import { FONT } from '@/fonts';
 import { space, useTheme } from '@/theme';
 import { Icon } from './Icon';
 import { Field, Row, Screen, Segmented, Stack, Text } from './ui';
 
-/** The app's name with its pin, linking to the home page. */
-export function Brand({ size = 20, onPress, testID }: { size?: number; onPress?: () => void; testID?: string }) {
+/**
+ * The app's name with its pin, linking to the home page. The name is set in
+ * Shrikhand, like the lettering on an old travel postcard. `inverse` is for a
+ * bar in the brand colour: a white name and pin.
+ */
+export function Brand({ size = 20, onPress, testID, inverse }: { size?: number; onPress?: () => void; testID?: string; inverse?: boolean }) {
   const t = useTheme();
+  const pinBg = inverse ? t.primaryText : t.primary;
+  const pinFg = inverse ? t.primary : t.primaryText;
   return (
     <Pressable
       accessibilityRole="link"
@@ -24,13 +31,18 @@ export function Brand({ size = 20, onPress, testID }: { size?: number; onPress?:
             width: size + 10,
             height: size + 10,
             borderRadius: (size + 10) / 2,
-            backgroundColor: t.primary,
+            backgroundColor: pinBg,
             alignItems: 'center',
             justifyContent: 'center',
           }}>
-          <Icon name="location" size={size - 4} color={t.primaryText} />
+          <Icon name="location" size={size - 4} color={pinFg} />
         </View>
-        <Text style={{ fontSize: size, fontWeight: '800', letterSpacing: -0.5 }}>{APP_NAME}</Text>
+        {/* One weight of the font only, so no bold; a little room on the right for its slant. */}
+        <Text
+          color={inverse ? t.primaryText : t.text}
+          style={{ fontFamily: FONT.brand, fontWeight: '400', fontSize: size + 2, lineHeight: Math.round(size * 1.5), paddingRight: 2 }}>
+          {APP_NAME}
+        </Text>
       </Row>
     </Pressable>
   );
